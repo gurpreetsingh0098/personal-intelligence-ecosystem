@@ -10,7 +10,7 @@
 - [x] Validate MariaDB vector indexing and Kysely 0.29.9 + mysql2 3.24.6 migrations, typed queries and native vector SQL in CI.
 - [x] Add the main GitHub Actions workflow for Biome, TypeScript typechecks/builds, Ruff, Python tests and Docker Compose validation.
 - [x] Establish the initial Biome/Ruff formatting and lint baseline.
-- [ ] Generate and commit the npm workspace lockfile, then change the Node CI install from `npm install` to `npm ci`.
+- [x] Generate and commit the npm v3 workspace lockfile (283 package entries) and switch Node CI to `npm ci`.
 - [ ] Run the MariaDB vector, Kysely data-layer and Valkey AOF POCs locally on Windows/Docker Desktop.
 - [ ] Validate application database pool lifecycle, readiness checks and durable queue-handler idempotency before production integration.
 - [ ] Benchmark MariaDB with actual model embeddings, realistic filters and expected library sizes on the target PC.

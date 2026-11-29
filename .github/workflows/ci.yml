@@ -29,10 +29,8 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
-      # A package-lock.json is not committed yet. This uses npm's workspace
-      # resolution for now; Phase 0 tracks generating and committing the lock.
-      - name: Install workspace dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install locked workspace dependencies
+        run: npm ci --no-audit --no-fund
 
       - name: Lint TypeScript and web code
         run: npm run lint

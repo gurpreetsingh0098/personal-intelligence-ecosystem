@@ -117,7 +117,15 @@ The initial API exposes /health/live and /health/ready. The readiness endpoint c
 | Valkey | 127.0.0.1:6379 |
 | Ollama (optional) | http://127.0.0.1:11434 |
 
-## Quality checks\n\nThe root workspace uses Biome for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff. GitHub Actions runs these checks together with TypeScript typechecks/builds, Python tests and Docker Compose configuration validation.\n\n## Proof-of-concept tests
+## Quality checks
+
+The root workspace uses Biome 2.6.9 for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff 0.17.6. GitHub Actions runs these checks together with TypeScript API/web and shared-contract typechecks, production builds, Python health tests and Docker Compose configuration validation.
+
+The first complete CI baseline passed on November 29, 2026: [workflow run 46291857320](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46291857320).
+
+The root npm workspace lockfile is committed. Use `npm ci` for reproducible installs.
+
+## Proof-of-concept tests
 
 See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB vector, mysql2/Kysely data-layer, and BullMQ/Valkey tests. These are isolated tests and do not install candidate queue or database clients into the production application.
 
