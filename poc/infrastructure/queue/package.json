@@ -12,6 +12,7 @@
     "test:local-aof": "node ./valkey-bullmq.mjs --restart-valkey"
   },
   "dependencies": {
-    "bullmq": "6.7.10"
+    "bullmq": "6.7.10",
+    "ioredis": "6.1.0"
   }
 }

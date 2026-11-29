@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import IORedis from "ioredis";
 import { Queue, QueueEvents, Worker } from "bullmq";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
@@ -26,11 +27,32 @@ const composeArgs = [
 let queue;
 let events;
 let worker;
+let queueConnection;
+let eventsConnection;
+let workerConnection;
 let activeJobs = 0;
 let maximumConcurrency = 0;
 
 const sleep = (milliseconds) =>
   new Promise((resolvePromise) => setTimeout(resolvePromise, milliseconds));
+
+function createRedisClient(label) {
+  const client = new IORedis(connection);
+  client.on("error", (error) => {
+    console.error(`Valkey connection error (${label}): ${error.message}`);
+  });
+  return client;
+}
+
+async function closeRedisClient(client) {
+  if (!client) return;
+  try {
+    if (client.status === "end") return;
+    await client.quit();
+  } catch {
+    client.disconnect();
+  }
+}
 
 async function processJob(job) {
   if (job.name === "retry-until-third-attempt") {
@@ -59,28 +81,82 @@ async function processJob(job) {
 }
 
 async function createClients() {
-  const createdQueue = new Queue(queueName, {
-    connection,
+  const newQueueConnection = createRedisClient("queue");
+  const newEventsConnection = createRedisClient("queue-events");
+  const newQueue = new Queue(queueName, {
+    connection: newQueueConnection,
     defaultJobOptions: {
       removeOnComplete: false,
       removeOnFail: false,
     },
   });
-  const createdEvents = new QueueEvents(queueName, { connection });
-  await Promise.all([createdQueue.waitUntilReady(), createdEvents.waitUntilReady()]);
-  return { queue: createdQueue, events: createdEvents };
+  const newEvents = new QueueEvents(queueName, {
+    connection: newEventsConnection,
+  });
+
+  try {
+    await Promise.all([newQueue.waitUntilReady(), newEvents.waitUntilReady()]);
+    return {
+      queue: newQueue,
+      events: newEvents,
+      queueConnection: newQueueConnection,
+      eventsConnection: newEventsConnection,
+    };
+  } catch (error) {
+    await Promise.all([
+      newQueue.close().catch(() => undefined),
+      newEvents.close().catch(() => undefined),
+      closeRedisClient(newQueueConnection),
+      closeRedisClient(newEventsConnection),
+    ]);
+    throw error;
+  }
 }
 
 async function createWorker() {
-  const createdWorker = new Worker(queueName, processJob, {
-    connection,
+  const newWorkerConnection = createRedisClient("worker");
+  const newWorker = new Worker(queueName, processJob, {
+    connection: newWorkerConnection,
     concurrency: 3,
   });
-  createdWorker.on("error", (error) => {
+  newWorker.on("error", (error) => {
     console.error("BullMQ worker error:", error);
   });
-  await createdWorker.waitUntilReady();
-  return createdWorker;
+
+  try {
+    await newWorker.waitUntilReady();
+    return { worker: newWorker, connection: newWorkerConnection };
+  } catch (error) {
+    await newWorker.close().catch(() => undefined);
+    await closeRedisClient(newWorkerConnection);
+    throw error;
+  }
+}
+
+async function closeWorker() {
+  if (worker) {
+    await worker.close();
+    worker = undefined;
+  }
+  await closeRedisClient(workerConnection);
+  workerConnection = undefined;
+}
+
+async function closeQueueClients() {
+  if (events) {
+    await events.close();
+    events = undefined;
+  }
+  if (queue) {
+    await queue.close();
+    queue = undefined;
+  }
+  await Promise.all([
+    closeRedisClient(eventsConnection),
+    closeRedisClient(queueConnection),
+  ]);
+  eventsConnection = undefined;
+  queueConnection = undefined;
 }
 
 async function restartLocalValkey() {
@@ -115,9 +191,18 @@ async function restartLocalValkey() {
 async function main() {
   console.log(`BullMQ / Valkey POC queue: ${queueName}`);
   console.log(`Valkey endpoint: ${connection.host}:${connection.port}`);
+  console.log("BullMQ receives explicit ioredis client instances for native ESM compatibility.");
 
-  ({ queue, events } = await createClients());
-  worker = await createWorker();
+  ({
+    queue,
+    events,
+    queueConnection,
+    eventsConnection,
+  } = await createClients());
+
+  const workerSetup = await createWorker();
+  worker = workerSetup.worker;
+  workerConnection = workerSetup.connection;
 
   // Duplicate job IDs must not produce two independently processed copies.
   const first = await queue.add(
@@ -162,8 +247,7 @@ async function main() {
   console.log(`PASS: worker concurrency observed at ${maximumConcurrency} (configured maximum 3).`);
 
   // Stop the worker, persist a waiting job, then start a fresh worker process.
-  await worker.close();
-  worker = undefined;
+  await closeWorker();
   const recoveryJob = await queue.add(
     "recovery",
     { marker: "queued-before-worker-restart" },
@@ -172,17 +256,21 @@ async function main() {
   assert.equal(await recoveryJob.getState(), "waiting");
 
   if (restartValkey) {
-    // Close all client connections before restarting the server.
-    await events.close();
-    events = undefined;
-    await queue.close();
-    queue = undefined;
-
+    // Close all clients before restarting the Valkey server.
+    await closeQueueClients();
     await restartLocalValkey();
-    ({ queue, events } = await createClients());
+    ({
+      queue,
+      events,
+      queueConnection,
+      eventsConnection,
+    } = await createClients());
   }
 
-  worker = await createWorker();
+  const recoveredWorker = await createWorker();
+  worker = recoveredWorker.worker;
+  workerConnection = recoveredWorker.connection;
+
   const recoveredJob = await queue.getJob(recoveryJob.id);
   assert.ok(recoveredJob, "waiting job should still exist after worker/server restart");
   const recoveryResult = await recoveredJob.waitUntilFinished(events, 20_000);
@@ -200,16 +288,22 @@ async function main() {
 try {
   await main();
 } finally {
-  if (worker) {
-    await worker.close().catch(() => undefined);
-  }
+  await closeWorker().catch(() => undefined);
   if (events) {
     await events.close().catch(() => undefined);
+    events = undefined;
   }
   if (queue) {
     await queue.obliterate({ force: true }).catch((error) => {
       console.error("Could not remove isolated POC queue:", error);
     });
     await queue.close().catch(() => undefined);
+    queue = undefined;
   }
+  await Promise.all([
+    closeRedisClient(eventsConnection),
+    closeRedisClient(queueConnection),
+  ]);
+  eventsConnection = undefined;
+  queueConnection = undefined;
 }

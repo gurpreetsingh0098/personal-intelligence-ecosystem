@@ -42,7 +42,7 @@ The script:
 2. Creates a disposable table with a 768-dimensional `VECTOR` column.
 3. Inserts 4,096 deterministic normalized vectors.
 4. Builds a cosine VECTOR index.
-5. runs `EXPLAIN` against the documented indexed top-K query shape.
+5. Runs `EXPLAIN` against the documented indexed top-K query shape.
 6. Verifies the expected nearest neighbour and reports a median query time.
 7. Drops the POC table unless `--keep-table` is supplied.
 
@@ -52,7 +52,9 @@ To override connection settings, set `MARIADB_HOST`, `MARIADB_PORT`, `MARIADB_US
 
 ## 3. BullMQ with Valkey
 
-BullMQ 6.7.10 (MIT) is pinned in this isolated POC package. The BullMQ documentation describes Valkey as a compatible server, while its dedicated Redis-compatibility guidance warns that not all alternatives are routinely tested. We therefore require this runtime check before treating the combination as approved.
+BullMQ 6.7.10 (MIT) and ioredis 6.1.0 (MIT) are pinned in this isolated POC package. BullMQ v6 makes ioredis an optional peer dependency rather than installing it automatically. Because this test runs as native ESM, it constructs explicit ioredis client instances and passes them to Queue, QueueEvents and Worker.
+
+BullMQ's documentation describes Valkey as a compatible server, while its dedicated Redis-compatibility guidance warns that not all alternatives are routinely tested. We therefore require this runtime check before treating the combination as approved.
 
 ```powershell
 Push-Location poc/infrastructure/queue
@@ -82,8 +84,12 @@ This command restarts the local Compose `valkey` service. Run it only when the P
 
 ## Automated runtime checks
 
-The GitHub Actions workflow `.github/workflows/infrastructure-poc.yml` runs the MariaDB vector and BullMQ/Valkey checks against pinned service images on GitHub-hosted runners. That verifies basic compatibility in CI; the optional local AOF restart test is still required to validate the exact Compose persistence configuration.
+The GitHub Actions workflow `.github/workflows/infrastructure-poc.yml` runs the MariaDB vector and BullMQ/Valkey checks against pinned service images on GitHub-hosted runners. That verifies core compatibility in CI; the optional local AOF restart test remains necessary to validate the exact Compose persistence configuration.
 
 ## Current status
 
-The harness is committed, but runtime results are **pending** until the GitHub Actions workflow has executed. Adding a candidate or a test script does not mean the component is production-approved. Results and follow-up decisions will be recorded in `docs/OPEN_SOURCE_EVALUATION.md` and ADR 0004.
+- **MariaDB 11.8.10 vector POC:** passed in GitHub Actions on 2026-11-29. The 4,096-row 768-dimensional fixture used the expected vector index and returned the correct nearest neighbour. The runner reported a 2.99 ms median top-10 query time. This is a CI fixture, not a production corpus benchmark.
+- **BullMQ/Valkey:** the first CI attempt exposed a POC setup omission (BullMQ v6's optional ioredis peer dependency). The harness now explicitly constructs and supplies the client; the corrected run is pending.
+- **Local Valkey AOF restart:** not yet executed; requires the user's Docker Desktop environment.
+
+A candidate is not production-approved merely because it appears in this document. Final decisions require successful runtime tests and, where relevant, measurements on representative local data and hardware.

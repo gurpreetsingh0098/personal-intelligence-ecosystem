@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Relational and vector storage | MariaDB Community 11.8.10 LTS | ADOPT, subject to POC | Native vector datatype and HNSW-based vector index are available in the 11.8 LTS line. The POC now checks 768-dimensional vectors and index selection. |
 | Queue datastore | Valkey 8.1.12 | ADOPT for local infrastructure; compatibility POC required | Redis-protocol-compatible datastore under BSD-3-Clause. Replaces the generic Redis image. The chosen release includes a security fix and is available as an Alpine Docker tag. |
-| Queue library | BullMQ 6.7.10 | POC, not production-approved | MIT; current stable version pinned for testing. BullMQ docs describe Valkey as compatible, but its compatibility guide cautions that not all Redis alternatives are routinely tested. The POC validates retry, deduplication, concurrency and worker recovery. |
+| Queue library | BullMQ 6.7.10 + ioredis 6.1.0 | POC, not production-approved | Both MIT. BullMQ v6 makes ioredis an optional peer dependency; the POC pins it explicitly and constructs client instances for native ESM. Valkey compatibility still requires runtime verification. |
 | Video and supported media acquisition | yt-dlp | ADOPT behind adapter, after POC | Broad extractor coverage. Prefer the Python package/source distribution. The project states source and PyPI package are Unlicense; PyInstaller bundles include GPLv3+ components. |
 | Image/gallery acquisition | gallery-dl | CONDITIONAL | Supports image/gallery sites, but GPL-2.0-only requires distribution/licensing review before bundling. |
 | Speech transcription | faster-whisper | ADOPT after POC | MIT implementation using CTranslate2; evaluate speed, language accuracy, timestamps and VRAM use on representative recordings. |
@@ -43,7 +43,7 @@ Known constraints shape the model and query shape:
 - The optimizer needs a bare ORDER BY VEC_DISTANCE_*(column, query_vector) with LIMIT. Wrapping the distance in an arithmetic expression can prevent vector-index selection.
 - Separate incompatible embedding spaces into separate tables.
 
-The POC at `poc/infrastructure/mariadb_vector_poc.py` generates 4,096 deterministic 768-dimensional embeddings, creates the cosine index, checks EXPLAIN selects the index, verifies nearest-neighbour ordering and measures query time. It is wired into GitHub Actions. This is not a production benchmark; repeat it with the selected embedding model and representative library size before locking the final data model.
+The POC at `poc/infrastructure/mariadb_vector_poc.py` generates 4,096 deterministic 768-dimensional embeddings, creates the cosine index, checks EXPLAIN selects the index, verifies nearest-neighbour ordering and measures query time. GitHub Actions passed this fixture on 2026-11-29: insert 4.55 s, index build 3.36 s, EXPLAIN selected `embedding`, nearest neighbour id 1, median top-10 query 2.99 ms. This is a shared GitHub runner fixture, not a production benchmark; repeat it with the selected embedding model, representative library size and the user's local machine before locking the final data model.
 
 References:
 - MariaDB 11.8 maintenance release: https://mariadb.com/resources/blog/mariadb-community-server-q4-2026-maintenance-releases/
@@ -54,16 +54,16 @@ References:
 
 Valkey 8.1.12 was released on November 18, 2026. It is available as `valkey/valkey:8.1.12-alpine` and includes a security fix with upgrade urgency marked SECURITY. Valkey is BSD-3-Clause.
 
-BullMQ 6.7.10 is MIT-licensed. Its quick-start documentation states that BullMQ can use compatible servers such as Valkey. However, the dedicated Redis compatibility guide warns that not every alternative works correctly and describes the vendors the project regularly tests. We will not treat compatibility as proven from protocol similarity alone.
+BullMQ 6.7.10 is MIT-licensed. In v6, ioredis is an optional peer dependency and is no longer installed by BullMQ; the application must add the Redis client explicitly. The POC therefore pins ioredis 6.1.0 (MIT). Because the test uses native ESM, it constructs ioredis client instances and supplies them directly to Queue, QueueEvents and Worker, as BullMQ's client-loading guidance requires. BullMQ's quick-start documentation describes Valkey as a compatible server, but its dedicated Redis compatibility guide warns that not every alternative works correctly and describes the vendors the project regularly tests. We will not treat compatibility as proven from protocol similarity alone.
 
-The POC at `poc/infrastructure/queue/valkey-bullmq.mjs` checks:
+The POC at `poc/infrastructure/queue/valkey-bullmq.mjs` explicitly constructs ioredis clients for native ESM and checks:
 - Duplicate job IDs.
 - Retry attempts and backoff.
 - Configured worker concurrency.
 - A waiting job processed after a worker shutdown/restart.
 - Optional local Compose Valkey restart with AOF enabled, to validate waiting-job recovery across a datastore restart.
 
-The GitHub Actions workflow runs the core tests on pinned service images. The local `test:local-aof` variant remains necessary to validate the exact Compose persistence configuration.
+The first GitHub Actions attempt failed before queue behaviour was exercised because the isolated POC had not installed BullMQ v6's optional ioredis peer dependency. This was a harness setup issue, not a Valkey compatibility result. The corrected harness pins ioredis 6.1.0 and passes constructed instances; its rerun is pending. The local `test:local-aof` variant remains necessary to validate the exact Compose persistence configuration.
 
 References:
 - Valkey 8.1.12 release and Docker tags: https://valkey.io/download/releases/v8-1-12/
