@@ -48,10 +48,33 @@ export const contentSourceSchema = z.object({
   capturedAt: z.iso.datetime(),
 });
 
+export const contentAssetSchema = z.object({
+  id: z.uuid(),
+  role: assetRoleSchema,
+  filename: z.string(),
+  mediaType: z.string(),
+  byteSize: z.number().int().nonnegative(),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+  createdAt: z.iso.datetime(),
+});
+
 export const inboxResponseSchema = z.object({ items: z.array(contentItemSchema) });
 export const contentDetailResponseSchema = z.object({
   item: contentItemSchema,
   sources: z.array(contentSourceSchema),
+  assets: z.array(contentAssetSchema),
+});
+
+export const assetUploadResponseSchema = z.object({
+  asset: contentAssetSchema,
+  duplicate: z.boolean(),
+});
+
+export const assetVerificationResponseSchema = z.object({
+  asset: contentAssetSchema,
+  valid: z.boolean(),
+  actualSha256: z.string().regex(/^[a-f0-9]{64}$/),
+  actualByteSize: z.number().int().nonnegative(),
 });
 
 export type ContentPlatform = z.infer<typeof contentPlatformSchema>;

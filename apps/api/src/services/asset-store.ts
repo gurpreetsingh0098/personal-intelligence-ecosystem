@@ -166,8 +166,12 @@ export class LocalAssetStore implements AssetStorage {
 
   private pathForStorageKey(storageKey: string): string {
     const match = /^sha256\/([a-f0-9]{2})\/([a-f0-9]{64})$/.exec(storageKey);
-    if (!match || match[1] !== match[2].slice(0, 2)) throw new AssetIntegrityError();
-    const target = resolve(this.objectsDirectory, "sha256", match[1], match[2]);
+    const prefix = match?.[1];
+    const digest = match?.[2];
+    if (!match || !prefix || !digest || prefix !== digest.slice(0, 2)) {
+      throw new AssetIntegrityError();
+    }
+    const target = resolve(this.objectsDirectory, "sha256", prefix, digest);
     const pathFromRoot = relative(this.objectsDirectory, target);
     if (!pathFromRoot || pathFromRoot.startsWith(`..${sep}`) || pathFromRoot === "..") {
       throw new AssetIntegrityError();
