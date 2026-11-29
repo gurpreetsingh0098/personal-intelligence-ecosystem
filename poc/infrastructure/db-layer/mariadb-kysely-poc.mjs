@@ -3,13 +3,8 @@ import { promises as fs } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createPool } from "mysql2/promise";
-import {
-  FileMigrationProvider,
-  Kysely,
-  Migrator,
-  MysqlDialect,
-  sql,
-} from "kysely";
+import { Kysely, MysqlDialect, sql } from "kysely";
+import { FileMigrationProvider, Migrator } from "kysely/migration";
 
 const directory = dirname(fileURLToPath(import.meta.url));
 
