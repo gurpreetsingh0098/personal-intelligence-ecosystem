@@ -170,12 +170,9 @@ export default function App() {
     return items.filter((item) => {
       if (filter !== "all" && item.kind !== filter) return false;
       if (!normalizedSearch) return true;
-      const searchable = [
-        item.title,
-        item.summary ?? "",
-        item.rawText ?? "",
-        item.canonicalUrl ?? "",
-      ].join(" ").toLocaleLowerCase();
+      const searchable = [item.title, item.summary ?? "", item.rawText ?? "", item.canonicalUrl ?? ""]
+        .join(" ")
+        .toLocaleLowerCase();
       return searchable.includes(normalizedSearch);
     });
   }, [filter, items, search]);
@@ -187,7 +184,9 @@ export default function App() {
   const handleCaptureCreated = useCallback((item: ContentItemDto, duplicate: boolean) => {
     setItems((current) => [item, ...current.filter((existing) => existing.id !== item.id)].slice(0, 50));
     setSelectedId(item.id);
-    setNotice(duplicate ? "This item was already saved. Its existing entry is open." : "Added to your inbox.");
+    setNotice(
+      duplicate ? "This item was already saved. Its existing entry is open." : "Added to your inbox.",
+    );
     setCaptureOpen(false);
   }, []);
 
@@ -195,7 +194,9 @@ export default function App() {
     <main className="app-shell">
       <aside className="sidebar">
         <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true">PI</div>
+          <div className="brand-mark" aria-hidden="true">
+            PI
+          </div>
           <div>
             <div className="brand-name">Personal Intelligence</div>
             <div className="brand-caption">LOCAL WORKSPACE</div>
@@ -210,7 +211,9 @@ export default function App() {
         <nav className="sidebar-nav" aria-label="Primary navigation">
           <p className="nav-label">WORKSPACE</p>
           <a className="nav-item active" href="#inbox" aria-current="page">
-            <span className="nav-icon" aria-hidden="true">▤</span>
+            <span className="nav-icon" aria-hidden="true">
+              ▤
+            </span>
             <span>Inbox</span>
             <span className="nav-count">{items.length}</span>
           </a>
@@ -238,8 +241,12 @@ export default function App() {
             Workspace <span aria-hidden="true">/</span> <strong>Inbox</strong>
           </div>
           <div className="topbar-right">
-            <span className="local-pill"><span aria-hidden="true">●</span> LOCAL FIRST</span>
-            <span className="topbar-mark" aria-hidden="true">PI</span>
+            <span className="local-pill">
+              <span aria-hidden="true">●</span> LOCAL FIRST
+            </span>
+            <span className="topbar-mark" aria-hidden="true">
+              PI
+            </span>
           </div>
         </header>
 
@@ -249,8 +256,8 @@ export default function App() {
               <p className="eyebrow">CAPTURE · REVIEW</p>
               <h1>Your inbox</h1>
               <p className="page-description">
-                A calm place for the links and notes worth keeping. Open an item to inspect its
-                original content and where it came from.
+                A calm place for the links and notes worth keeping. Open an item to inspect its original
+                content and where it came from.
               </p>
             </div>
             <button
@@ -266,7 +273,9 @@ export default function App() {
           {notice ? (
             <div className="notice" role="status">
               <span>{notice}</span>
-              <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>×</button>
+              <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>
+                ×
+              </button>
             </div>
           ) : null}
 
@@ -305,16 +314,20 @@ export default function App() {
                     aria-label="Search recent captures"
                   />
                   {search ? (
-                    <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>×</button>
+                    <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+                      ×
+                    </button>
                   ) : null}
                 </label>
                 <fieldset className="filter-row">
                   <legend className="sr-only">Filter captures</legend>
-                  {([
-                    ["all", "All"],
-                    ["link", "Links"],
-                    ["text", "Notes"],
-                  ] as const).map(([value, label]) => (
+                  {(
+                    [
+                      ["all", "All"],
+                      ["link", "Links"],
+                      ["text", "Notes"],
+                    ] as const
+                  ).map(([value, label]) => (
                     <button
                       className={`filter-button${filter === value ? " selected" : ""}`}
                       type="button"
@@ -345,14 +358,20 @@ export default function App() {
                   </div>
                 ) : inboxState === "error" ? (
                   <div className="state-card error-state" role="alert">
-                    <div className="state-symbol" aria-hidden="true">!</div>
+                    <div className="state-symbol" aria-hidden="true">
+                      !
+                    </div>
                     <h3>We couldn’t load your inbox</h3>
                     <p>{inboxError}</p>
-                    <button className="secondary-button" type="button" onClick={refreshInbox}>Try again</button>
+                    <button className="secondary-button" type="button" onClick={refreshInbox}>
+                      Try again
+                    </button>
                   </div>
                 ) : items.length === 0 ? (
                   <div className="state-card empty-state">
-                    <div className="state-symbol" aria-hidden="true">＋</div>
+                    <div className="state-symbol" aria-hidden="true">
+                      ＋
+                    </div>
                     <h3>Nothing here yet</h3>
                     <p>Save a link or a note and it will appear here, ready for you to review.</p>
                     <button className="secondary-button" type="button" onClick={() => setCaptureOpen(true)}>
@@ -361,7 +380,9 @@ export default function App() {
                   </div>
                 ) : visibleItems.length === 0 ? (
                   <div className="state-card empty-state">
-                    <div className="state-symbol" aria-hidden="true">⌕</div>
+                    <div className="state-symbol" aria-hidden="true">
+                      ⌕
+                    </div>
                     <h3>No matching captures</h3>
                     <p>Try another search or switch the content filter.</p>
                     <button
@@ -391,13 +412,17 @@ export default function App() {
                         <span className="capture-row-content">
                           <span className="capture-row-meta">
                             <span className="kind-label">{kindLabel(item.kind)}</span>
-                            <span className={`status-label status-${item.status}`}>{statusLabel(item.status)}</span>
+                            <span className={`status-label status-${item.status}`}>
+                              {statusLabel(item.status)}
+                            </span>
                             <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
                           </span>
                           <span className="capture-row-title">{item.title}</span>
                           <span className="capture-row-preview">{previewText(item)}</span>
                         </span>
-                        <span className="row-chevron" aria-hidden="true">›</span>
+                        <span className="row-chevron" aria-hidden="true">
+                          ›
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -414,14 +439,21 @@ export default function App() {
             <section className="detail-panel" aria-label="Content detail">
               {detailState === "idle" ? (
                 <div className="detail-empty">
-                  <div className="detail-empty-mark" aria-hidden="true">↖</div>
+                  <div className="detail-empty-mark" aria-hidden="true">
+                    ↖
+                  </div>
                   <p className="panel-eyebrow">CONTENT PREVIEW</p>
                   <h2>Select a capture</h2>
-                  <p>Choose something from your inbox to inspect its original text, saved link and source history.</p>
+                  <p>
+                    Choose something from your inbox to inspect its original text, saved link and source
+                    history.
+                  </p>
                 </div>
               ) : detailState === "loading" ? (
                 <div className="detail-loading" role="status" aria-label="Loading content detail">
-                  <button className="back-button" type="button" onClick={() => setSelectedId(null)}>← Back to inbox</button>
+                  <button className="back-button" type="button" onClick={() => setSelectedId(null)}>
+                    ← Back to inbox
+                  </button>
                   <span className="detail-skeleton-line short" />
                   <span className="detail-skeleton-line title" />
                   <span className="detail-skeleton-line" />
@@ -430,17 +462,17 @@ export default function App() {
                 </div>
               ) : detailState === "error" ? (
                 <div className="state-card error-state detail-error" role="alert">
-                  <div className="state-symbol" aria-hidden="true">!</div>
+                  <div className="state-symbol" aria-hidden="true">
+                    !
+                  </div>
                   <h3>Unable to open this item</h3>
                   <p>{detailError}</p>
-                  <button
-                    className="secondary-button"
-                    type="button"
-                    onClick={retryDetail}
-                  >
+                  <button className="secondary-button" type="button" onClick={retryDetail}>
                     Try again
                   </button>
-                  <button className="back-button" type="button" onClick={() => setSelectedId(null)}>← Back to inbox</button>
+                  <button className="back-button" type="button" onClick={() => setSelectedId(null)}>
+                    ← Back to inbox
+                  </button>
                 </div>
               ) : detail ? (
                 <ContentDetail detail={detail} onBack={() => setSelectedId(null)} />
@@ -448,7 +480,9 @@ export default function App() {
                 <div className="detail-empty">
                   <h2>Content not available</h2>
                   <p>This item may have been removed. Refresh the inbox to see the latest records.</p>
-                  <button className="secondary-button" type="button" onClick={refreshInbox}>Refresh inbox</button>
+                  <button className="secondary-button" type="button" onClick={refreshInbox}>
+                    Refresh inbox
+                  </button>
                 </div>
               )}
             </section>
@@ -461,9 +495,7 @@ export default function App() {
         </div>
       </section>
 
-      {captureOpen ? (
-        <CaptureDialog onClose={closeCapture} onCreated={handleCaptureCreated} />
-      ) : null}
+      {captureOpen ? <CaptureDialog onClose={closeCapture} onCreated={handleCaptureCreated} /> : null}
     </main>
   );
 }
@@ -473,7 +505,9 @@ function ContentDetail({ detail, onBack }: { detail: ContentDetailDto; onBack: (
   return (
     <div className="detail-content">
       <div className="detail-toolbar">
-        <button className="back-button" type="button" onClick={onBack}>← Back to inbox</button>
+        <button className="back-button" type="button" onClick={onBack}>
+          ← Back to inbox
+        </button>
         <span className="detail-id">Saved item</span>
       </div>
 
@@ -485,7 +519,9 @@ function ContentDetail({ detail, onBack }: { detail: ContentDetailDto; onBack: (
       <h2 className="detail-title">{item.title}</h2>
       <div className="detail-metadata">
         <span>Added {formatDateTime(item.createdAt)}</span>
-        <span className="metadata-divider" aria-hidden="true">·</span>
+        <span className="metadata-divider" aria-hidden="true">
+          ·
+        </span>
         <span>Updated {formatDateTime(item.updatedAt)}</span>
       </div>
 
@@ -531,7 +567,9 @@ function ContentDetail({ detail, onBack }: { detail: ContentDetailDto; onBack: (
           <div className="source-list">
             {detail.sources.map((source) => (
               <article className="source-record" key={source.id}>
-                <div className="source-record-icon" aria-hidden="true">↗</div>
+                <div className="source-record-icon" aria-hidden="true">
+                  ↗
+                </div>
                 <div className="source-record-copy">
                   <div className="source-record-heading">
                     <strong>{platformLabel(source.platform)}</strong>
@@ -646,12 +684,22 @@ function CaptureDialog({
             <p className="eyebrow">SAVE TO YOUR WORKSPACE</p>
             <h2 id="capture-title">New capture</h2>
           </div>
-          <button className="dialog-close" type="button" onClick={onClose} disabled={saving} aria-label="Close dialog">×</button>
+          <button
+            className="dialog-close"
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            aria-label="Close dialog"
+          >
+            ×
+          </button>
         </header>
 
         <form onSubmit={handleSubmit}>
           <label className="form-field">
-            <span>Link URL <small>OPTIONAL</small></span>
+            <span>
+              Link URL <small>OPTIONAL</small>
+            </span>
             <input
               ref={urlInputRef}
               type="url"
@@ -668,7 +716,9 @@ function CaptureDialog({
           </label>
 
           <label className="form-field">
-            <span>Text or note <small>OPTIONAL</small></span>
+            <span>
+              Text or note <small>OPTIONAL</small>
+            </span>
             <textarea
               value={text}
               onChange={(event) => {
@@ -684,14 +734,25 @@ function CaptureDialog({
           </label>
 
           <p className="capture-disclaimer" id="capture-description">
-            A link and/or text is saved with its source record. Page extraction and local asset downloads are not connected yet.
+            A link and/or text is saved with its source record. Page extraction and local asset downloads are
+            not connected yet.
           </p>
 
-          {error ? <p className="form-error" role="alert">{error}</p> : null}
+          {error ? (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          ) : null}
 
           <footer className="dialog-footer">
-            <button className="secondary-button" type="button" onClick={onClose} disabled={saving}>Cancel</button>
-            <button className="primary-button" type="submit" disabled={saving || (!url.trim() && !text.trim())}>
+            <button className="secondary-button" type="button" onClick={onClose} disabled={saving}>
+              Cancel
+            </button>
+            <button
+              className="primary-button"
+              type="submit"
+              disabled={saving || (!url.trim() && !text.trim())}
+            >
               {saving ? "Saving…" : "Save to inbox"}
             </button>
           </footer>

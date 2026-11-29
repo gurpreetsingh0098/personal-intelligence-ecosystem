@@ -20,11 +20,7 @@ function getErrorMessage(value: unknown): string | undefined {
   return typeof error.message === "string" ? error.message : undefined;
 }
 
-async function request<T>(
-  path: string,
-  schema: RuntimeSchema<T>,
-  init: RequestInit = {},
-): Promise<T> {
+async function request<T>(path: string, schema: RuntimeSchema<T>, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(endpoint(path), {
@@ -62,10 +58,7 @@ export function getContentDetail(id: string, signal?: AbortSignal): Promise<Cont
   return request(`/api/inbox/${encodeURIComponent(id)}`, contentDetailResponseSchema, { signal });
 }
 
-export function createCapture(
-  input: CreateCaptureInput,
-  idempotencyKey: string,
-): Promise<CaptureResultDto> {
+export function createCapture(input: CreateCaptureInput, idempotencyKey: string): Promise<CaptureResultDto> {
   return request("/api/captures", captureResultSchema, {
     method: "POST",
     headers: { "Idempotency-Key": idempotencyKey },
