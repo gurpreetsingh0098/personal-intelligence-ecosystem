@@ -117,10 +117,7 @@ export async function uploadContentAsset(
   }
 }
 
-export async function getAssetRecord(
-  db: Kysely<DatabaseSchema>,
-  assetId: string,
-): Promise<AssetRow> {
+export async function getAssetRecord(db: Kysely<DatabaseSchema>, assetId: string): Promise<AssetRow> {
   const asset = await db.selectFrom("assets").selectAll().where("id", "=", assetId).executeTakeFirst();
   if (!asset) throw new AssetNotFoundError();
   return asset;

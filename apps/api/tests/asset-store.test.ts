@@ -4,11 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  AssetIntegrityError,
-  AssetTooLargeError,
-  LocalAssetStore,
-} from "../src/services/asset-store.js";
+import { AssetIntegrityError, AssetTooLargeError, LocalAssetStore } from "../src/services/asset-store.js";
 
 describe("LocalAssetStore", () => {
   let root: string;
@@ -68,8 +64,8 @@ describe("LocalAssetStore", () => {
 
   it("rejects storage keys outside the internal content-addressed format", async () => {
     await expect(store.openReadStream("../outside")).rejects.toBeInstanceOf(AssetIntegrityError);
-    await expect(
-      store.verify("sha256/aa/" + "b".repeat(64), "b".repeat(64), 1, 1024),
-    ).rejects.toBeInstanceOf(AssetIntegrityError);
+    await expect(store.verify("sha256/aa/" + "b".repeat(64), "b".repeat(64), 1, 1024)).rejects.toBeInstanceOf(
+      AssetIntegrityError,
+    );
   });
 });

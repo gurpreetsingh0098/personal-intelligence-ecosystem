@@ -20,7 +20,12 @@ export interface AssetIntegrityResult {
 
 export interface AssetStorage {
   put(source: Readable, maxBytes: number): Promise<StoredAssetObject>;
-  verify(storageKey: string, expectedSha256: string, expectedByteSize: number, maxBytes: number): Promise<AssetIntegrityResult>;
+  verify(
+    storageKey: string,
+    expectedSha256: string,
+    expectedByteSize: number,
+    maxBytes: number,
+  ): Promise<AssetIntegrityResult>;
   openReadStream(storageKey: string): Promise<ReadStream>;
 }
 
@@ -136,7 +141,10 @@ export class LocalAssetStore implements AssetStorage {
     return createReadStream(objectPath);
   }
 
-  private async inspectObject(objectPath: string, maxBytes: number): Promise<{ sha256: string; byteSize: number }> {
+  private async inspectObject(
+    objectPath: string,
+    maxBytes: number,
+  ): Promise<{ sha256: string; byteSize: number }> {
     let file;
     try {
       file = await lstat(objectPath);

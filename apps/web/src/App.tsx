@@ -196,14 +196,17 @@ export default function App() {
     if (selectedId) loadDetail(selectedId);
   }, [loadDetail, selectedId]);
 
-  const handleAssetUploaded = useCallback((duplicate: boolean) => {
-    if (selectedId) loadDetail(selectedId);
-    setNotice(
-      duplicate
-        ? "This file is already attached to the item."
-        : "File stored locally and checksum recorded.",
-    );
-  }, [loadDetail, selectedId]);
+  const handleAssetUploaded = useCallback(
+    (duplicate: boolean) => {
+      if (selectedId) loadDetail(selectedId);
+      setNotice(
+        duplicate
+          ? "This file is already attached to the item."
+          : "File stored locally and checksum recorded.",
+      );
+    },
+    [loadDetail, selectedId],
+  );
 
   const handleCaptureCreated = useCallback((item: ContentItemDto, duplicate: boolean) => {
     setItems((current) => [item, ...current.filter((existing) => existing.id !== item.id)].slice(0, 50));
@@ -658,7 +661,11 @@ function ContentDetail({
         <p className="asset-help">
           Files are stored locally as-is. This does not extract links or download media from websites.
         </p>
-        {assetError ? <p className="form-error" role="alert">{assetError}</p> : null}
+        {assetError ? (
+          <p className="form-error" role="alert">
+            {assetError}
+          </p>
+        ) : null}
 
         {detail.assets.length > 0 ? (
           <div className="asset-list">
@@ -666,10 +673,14 @@ function ContentDetail({
               const state = verification[asset.id];
               return (
                 <article className="asset-record" key={asset.id}>
-                  <div className="asset-file-mark" aria-hidden="true">↧</div>
+                  <div className="asset-file-mark" aria-hidden="true">
+                    ↧
+                  </div>
                   <div className="asset-record-copy">
                     <strong>{asset.filename}</strong>
-                    <span>{asset.role} · {formatBytes(asset.byteSize)} · {asset.mediaType}</span>
+                    <span>
+                      {asset.role} · {formatBytes(asset.byteSize)} · {asset.mediaType}
+                    </span>
                     <code title={asset.sha256}>SHA-256 {asset.sha256.slice(0, 16)}…</code>
                     {state ? (
                       <span className={"asset-verification " + state} role="status">

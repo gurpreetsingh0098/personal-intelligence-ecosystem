@@ -155,12 +155,9 @@ describe("GET /api/inbox", () => {
   });
 });
 
-
 describe("local asset storage API", () => {
   it("stores, deduplicates, verifies and downloads an attached file", async () => {
-    const capture = await request(app)
-      .post("/api/captures")
-      .send({ text: "Asset test parent item." });
+    const capture = await request(app).post("/api/captures").send({ text: "Asset test parent item." });
     expect(capture.status).toBe(201);
 
     const bytes = Buffer.from("the original bytes are preserved");
@@ -209,9 +206,7 @@ describe("local asset storage API", () => {
   });
 
   it("rejects an upload above the configured size limit", async () => {
-    const capture = await request(app)
-      .post("/api/captures")
-      .send({ text: "Size limit test parent." });
+    const capture = await request(app).post("/api/captures").send({ text: "Size limit test parent." });
     expect(capture.status).toBe(201);
 
     const response = await request(app)

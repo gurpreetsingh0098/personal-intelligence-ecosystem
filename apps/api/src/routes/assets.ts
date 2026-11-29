@@ -56,7 +56,8 @@ function mediaTypeFromHeader(value: string | undefined): string {
     candidate &&
     candidate.length <= 255 &&
     /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(candidate)
-  ) return candidate;
+  )
+    return candidate;
   return "application/octet-stream";
 }
 
@@ -177,7 +178,7 @@ export function createAssetsRouter(
       response.setHeader("Content-Length", String(asset.byte_size));
       response.setHeader(
         "Content-Disposition",
-        "attachment; filename=\"" + filename.ascii + "\"; filename*=UTF-8''" + filename.encoded,
+        'attachment; filename="' + filename.ascii + "\"; filename*=UTF-8''" + filename.encoded,
       );
       response.setHeader("X-Content-Type-Options", "nosniff");
       response.setHeader("Cache-Control", "private, no-store");
