@@ -64,8 +64,8 @@ describe("LocalAssetStore", () => {
 
   it("rejects storage keys outside the internal content-addressed format", async () => {
     await expect(store.openReadStream("../outside")).rejects.toBeInstanceOf(AssetIntegrityError);
-    await expect(
-      store.verify(`sha256/aa/${"b".repeat(64)}`, "b".repeat(64), 1, 1024),
-    ).rejects.toBeInstanceOf(AssetIntegrityError);
+    await expect(store.verify(`sha256/aa/${"b".repeat(64)}`, "b".repeat(64), 1, 1024)).rejects.toBeInstanceOf(
+      AssetIntegrityError,
+    );
   });
 });
