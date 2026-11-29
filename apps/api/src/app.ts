@@ -21,7 +21,16 @@ app.use((_request, response) => {
   response.status(404).json({ error: { code: "NOT_FOUND", message: "Route not found" } });
 });
 
-app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
-  console.error("Unhandled request error", error);
-  response.status(500).json({ error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred" } });
-});
+app.use(
+  (
+    error: unknown,
+    _request: express.Request,
+    response: express.Response,
+    _next: express.NextFunction,
+  ) => {
+    console.error("Unhandled request error", error);
+    response.status(500).json({
+      error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred" },
+    });
+  },
+);

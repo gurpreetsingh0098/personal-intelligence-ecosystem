@@ -33,5 +33,13 @@
         "organizeImports": "on"
       }
     }
+  },
+  "files": {
+    "includes": [
+      "**/*.js",
+      "**/*.jsx",
+      "**/*.ts",
+      "**/*.tsx"
+    ]
   }
 }
