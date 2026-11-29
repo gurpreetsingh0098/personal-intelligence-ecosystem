@@ -66,7 +66,7 @@ export class LocalAssetStore implements AssetStorage {
     }
 
     await mkdir(this.stagingDirectory, { recursive: true, mode: 0o700 });
-    const temporaryPath = join(this.stagingDirectory, randomUUID() + ".part");
+    const temporaryPath = join(this.stagingDirectory, `${randomUUID()}.part`);
     const hash = createHash("sha256");
     let byteSize = 0;
 
@@ -93,7 +93,7 @@ export class LocalAssetStore implements AssetStorage {
       }
 
       const sha256 = hash.digest("hex");
-      const storageKey = "sha256/" + sha256.slice(0, 2) + "/" + sha256;
+      const storageKey = `sha256/${sha256.slice(0, 2)}/${sha256}`;
       const destinationPath = this.pathForStorageKey(storageKey);
       await mkdir(dirname(destinationPath), { recursive: true, mode: 0o700 });
 
@@ -130,13 +130,7 @@ export class LocalAssetStore implements AssetStorage {
 
   async openReadStream(storageKey: string): Promise<ReadStream> {
     const objectPath = this.pathForStorageKey(storageKey);
-    let file;
-    try {
-      file = await lstat(objectPath);
-    } catch (error) {
-      if (this.errorCode(error) === "ENOENT") throw new AssetObjectNotFoundError();
-      throw error;
-    }
+    const file = await this.statObject(objectPath);
     if (!file.isFile() || file.isSymbolicLink()) throw new AssetIntegrityError();
     return createReadStream(objectPath);
   }
@@ -145,13 +139,7 @@ export class LocalAssetStore implements AssetStorage {
     objectPath: string,
     maxBytes: number,
   ): Promise<{ sha256: string; byteSize: number }> {
-    let file;
-    try {
-      file = await lstat(objectPath);
-    } catch (error) {
-      if (this.errorCode(error) === "ENOENT") throw new AssetObjectNotFoundError();
-      throw error;
-    }
+    const file = await this.statObject(objectPath);
     if (!file.isFile() || file.isSymbolicLink() || file.size > maxBytes) {
       throw new AssetIntegrityError();
     }
@@ -167,12 +155,21 @@ export class LocalAssetStore implements AssetStorage {
     return { sha256: hash.digest("hex"), byteSize };
   }
 
+  private async statObject(objectPath: string) {
+    try {
+      return await lstat(objectPath);
+    } catch (error) {
+      if (this.errorCode(error) === "ENOENT") throw new AssetObjectNotFoundError();
+      throw error;
+    }
+  }
+
   private pathForStorageKey(storageKey: string): string {
     const match = /^sha256\/([a-f0-9]{2})\/([a-f0-9]{64})$/.exec(storageKey);
     if (!match || match[1] !== match[2].slice(0, 2)) throw new AssetIntegrityError();
     const target = resolve(this.objectsDirectory, "sha256", match[1], match[2]);
     const pathFromRoot = relative(this.objectsDirectory, target);
-    if (!pathFromRoot || pathFromRoot.startsWith(".." + sep) || pathFromRoot === "..") {
+    if (!pathFromRoot || pathFromRoot.startsWith(`..${sep}`) || pathFromRoot === "..") {
       throw new AssetIntegrityError();
     }
     return target;

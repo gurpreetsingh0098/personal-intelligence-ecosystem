@@ -63,10 +63,10 @@ function previewText(item: ContentItemDto): string {
 }
 
 function formatBytes(value: number): string {
-  if (value < 1024) return value + " B";
-  if (value < 1024 * 1024) return (value / 1024).toFixed(1) + " KB";
-  if (value < 1024 * 1024 * 1024) return (value / (1024 * 1024)).toFixed(1) + " MB";
-  return (value / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+  if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(value / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 function platformLabel(platform: string): string {
@@ -683,7 +683,7 @@ function ContentDetail({
                     </span>
                     <code title={asset.sha256}>SHA-256 {asset.sha256.slice(0, 16)}…</code>
                     {state ? (
-                      <span className={"asset-verification " + state} role="status">
+                      <span className={`asset-verification ${state}`} role="status">
                         {state === "checking"
                           ? "Checking file integrity…"
                           : state === "valid"

@@ -11,7 +11,7 @@ import { createDatabase } from "../src/db/database.js";
 import { migrateDatabase } from "../src/db/migrate.js";
 
 const db = createDatabase(appConfig);
-const assetRoot = join(tmpdir(), "pie-api-assets-" + randomUUID());
+const assetRoot = join(tmpdir(), `pie-api-assets-${randomUUID()}`);
 const app = createApp({
   db,
   webOrigin: appConfig.WEB_ORIGIN,
@@ -162,7 +162,7 @@ describe("local asset storage API", () => {
 
     const bytes = Buffer.from("the original bytes are preserved");
     const upload = await request(app)
-      .post("/api/inbox/" + capture.body.item.id + "/assets")
+      .post(`/api/inbox/${capture.body.item.id}/assets`)
       .set("Content-Type", "text/plain")
       .set("X-File-Name", encodeURIComponent("original note.txt"))
       .send(bytes);
@@ -178,7 +178,7 @@ describe("local asset storage API", () => {
     expect(upload.body.asset.sha256).toMatch(/^[a-f0-9]{64}$/);
 
     const duplicate = await request(app)
-      .post("/api/inbox/" + capture.body.item.id + "/assets")
+      .post(`/api/inbox/${capture.body.item.id}/assets`)
       .set("Content-Type", "text/plain")
       .set("X-File-Name", encodeURIComponent("second copy.txt"))
       .send(bytes);
@@ -186,7 +186,7 @@ describe("local asset storage API", () => {
     expect(duplicate.body.duplicate).toBe(true);
     expect(duplicate.body.asset.id).toBe(upload.body.asset.id);
 
-    const detail = await request(app).get("/api/inbox/" + capture.body.item.id);
+    const detail = await request(app).get(`/api/inbox/${capture.body.item.id}`);
     expect(detail.status).toBe(200);
     expect(detail.body.assets).toHaveLength(1);
     expect(detail.body.assets[0].sha256).toBe(upload.body.asset.sha256);
@@ -210,7 +210,7 @@ describe("local asset storage API", () => {
     expect(capture.status).toBe(201);
 
     const response = await request(app)
-      .post("/api/inbox/" + capture.body.item.id + "/assets")
+      .post(`/api/inbox/${capture.body.item.id}/assets`)
       .set("Content-Type", "application/octet-stream")
       .set("X-File-Name", "too-large.bin")
       .send(Buffer.alloc(65, 1));

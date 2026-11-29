@@ -29,11 +29,13 @@ function parseFilename(value: string | undefined): string | undefined {
     return undefined;
   }
 
-  const name = decoded
-    .normalize("NFC")
-    .split(/[\\/]/)
-    .pop()
-    ?.replace(/[\u0000-\u001f\u007f]/g, "")
+  const finalPathComponent = decoded.normalize("NFC").split(/[\\/]/).pop() ?? "";
+  const name = Array.from(finalPathComponent)
+    .filter((character) => {
+      const codePoint = character.codePointAt(0) ?? 0;
+      return codePoint >= 0x20 && codePoint !== 0x7f;
+    })
+    .join("")
     .trim();
   if (!name || name === "." || name === "..") return undefined;
   return Array.from(name).slice(0, 255).join("");
@@ -41,7 +43,7 @@ function parseFilename(value: string | undefined): string | undefined {
 
 function encodeRfc5987(value: string): string {
   return encodeURIComponent(value).replace(/[!'()*]/g, (character) => {
-    return "%" + character.charCodeAt(0).toString(16).toUpperCase();
+    return `%${character.charCodeAt(0).toString(16).toUpperCase()}`;
   });
 }
 
@@ -178,7 +180,7 @@ export function createAssetsRouter(
       response.setHeader("Content-Length", String(asset.byte_size));
       response.setHeader(
         "Content-Disposition",
-        'attachment; filename="' + filename.ascii + "\"; filename*=UTF-8''" + filename.encoded,
+        `attachment; filename="${filename.ascii}"; filename*=UTF-8''${filename.encoded}`,
       );
       response.setHeader("X-Content-Type-Options", "nosniff");
       response.setHeader("Cache-Control", "private, no-store");
