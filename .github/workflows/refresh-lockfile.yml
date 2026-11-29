@@ -8,7 +8,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 concurrency:
   group: temporary-lockfile-refresh-${{ github.ref }}
@@ -34,6 +35,24 @@ jobs:
 
       - name: Verify clean reproducible install
         run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Commit regenerated workspace lockfile
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "package-lock.json is already synchronized."
+          else
+            git commit -m "build: synchronize npm workspace lockfile"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Dispatch CI for the lockfile commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "${GITHUB_REF_NAME}"
 
       - name: Publish generated lockfile artifact
         uses: actions/upload-artifact@v7
