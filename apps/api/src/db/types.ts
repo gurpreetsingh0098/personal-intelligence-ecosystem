@@ -11,9 +11,9 @@ export interface ContentItemsTable {
   raw_text: string | null;
   canonical_url: string | null;
   canonical_url_hash: string | null;
-  created_at: Generated<DateTimeColumn>;
-  updated_at: Generated<DateTimeColumn>;
-  deleted_at: Generated<DateTimeColumn | null>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+  deleted_at: Generated<Date | null>;
 }
 
 export interface SourceRecordsTable {
@@ -27,7 +27,7 @@ export interface SourceRecordsTable {
   captured_at: DateTimeColumn;
   idempotency_key: string | null;
   request_hash: string | null;
-  created_at: Generated<DateTimeColumn>;
+  created_at: Generated<Date>;
 }
 
 export interface DatabaseSchema {

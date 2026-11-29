@@ -61,8 +61,8 @@ function toDto(row: ContentRow): ContentItemDto {
     summary: row.summary,
     rawText: row.raw_text,
     canonicalUrl: row.canonical_url,
-    createdAt: new Date(row.created_at).toISOString(),
-    updatedAt: new Date(row.updated_at).toISOString(),
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
   };
 }
 
@@ -314,7 +314,7 @@ export async function getContent(
       originalUrl: source.original_url,
       integration: source.integration,
       senderLabel: source.sender_label,
-      capturedAt: new Date(source.captured_at).toISOString(),
+      capturedAt: source.captured_at.toISOString(),
     })),
   };
 }
