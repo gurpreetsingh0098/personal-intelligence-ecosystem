@@ -1,0 +1,17 @@
+{
+  "name": "pie-infrastructure-queue-poc",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Isolated BullMQ and Valkey compatibility proof of concept",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node ./valkey-bullmq.mjs",
+    "test:local-aof": "node ./valkey-bullmq.mjs --restart-valkey"
+  },
+  "dependencies": {
+    "bullmq": "6.7.10"
+  }
+}

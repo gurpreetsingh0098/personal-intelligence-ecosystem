@@ -25,11 +25,11 @@ A local-first personal intelligence platform for capturing information from soci
 | Processing service | Python, FastAPI | Media, OCR, transcription, vision and document processing |
 | Relational and vector storage | MariaDB 11.8 LTS | Source of truth, full-text search and initial vector retrieval |
 | Job datastore | Valkey | Queue coordination and transient job state |
-| Queue library | BullMQ (preferred candidate; POC pending) | Retries, concurrency, scheduling and worker coordination |
+| Queue library | BullMQ (POC pending) | Retries, concurrency, scheduling and worker coordination |
 | Local inference | Ollama (optional) | Local language and vision model runtime |
 | Original assets | Local filesystem | Original media and derived artifacts, addressed by stable asset IDs |
 
-MariaDB 11.8 is selected because its native vector feature is generally available in the 11.8 LTS series. Qdrant is no longer a mandatory first-release service; it remains a fallback if benchmarks or multi-vector requirements exceed MariaDB's fit. Valkey replaces the generic Redis image in the local stack. See the architecture decision and open-source evaluation.
+MariaDB 11.8.10 is selected for the initial relational and vector-search layer. Qdrant is not a mandatory first-release service; it remains a fallback if benchmarks justify it. Valkey 8.1.12 replaces the generic Redis image. BullMQ is still undergoing runtime compatibility validation and is not yet a production application dependency.
 
 This is a **modular monolith with a separately deployable processing service**, not a microservices-first system. Keep the initial number of moving parts low.
 
@@ -46,6 +46,8 @@ This is a **modular monolith with a separately deployable processing service**, 
       docker-compose.yml   Local infrastructure dependencies
       .env.example         Local environment template
       mariadb/             Optional first-boot database scripts
+    poc/
+      infrastructure/      Disposable infrastructure proofs of concept
     docs/
       ARCHITECTURE.md
       DATA_MODEL.md
@@ -115,6 +117,10 @@ The initial API exposes /health/live and /health/ready. The readiness endpoint c
 | Valkey | 127.0.0.1:6379 |
 | Ollama (optional) | http://127.0.0.1:11434 |
 
+## Proof-of-concept tests
+
+See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB vector and BullMQ/Valkey tests. These are isolated tests and do not install candidate queue or database clients into the production application.
+
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
@@ -128,7 +134,7 @@ The initial API exposes /health/live and /health/ready. The readiness endpoint c
 
 ## Development status
 
-This repository is an architecture-first starter scaffold. It does not yet implement production ingestion, social-platform extraction, AI processing, semantic retrieval, chat, agents or domain workspaces. The open-source decisions in the evaluation document are not all production integrations: items marked POC or candidate must pass a proof of concept before adoption. See the roadmap for planned delivery.
+This repository is an architecture-first starter scaffold. It does not yet implement production ingestion, social-platform extraction, AI processing, semantic retrieval, chat, agents or domain workspaces. The infrastructure POC workflow must pass before the database and queue choices are considered validated for implementation.
 
 ## Brand status
 

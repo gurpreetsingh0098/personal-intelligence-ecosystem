@@ -8,59 +8,69 @@
 
 | Capability | Candidate / existing project | Decision | Reason |
 |---|---|---|---|
-| Relational and vector storage | MariaDB Community 11.8 LTS | ADOPT | Native vector datatype and HNSW-based vector index are generally available in the 11.8 LTS line. It removes a mandatory separate vector database for the first release. |
-| Queue datastore | Valkey 8.1.12 | ADOPT | Redis-protocol-compatible datastore under BSD-3-Clause. Use instead of the generic Redis image. |
-| Queue library | BullMQ | POC, preferred | MIT; TypeScript and Python SDKs; Valkey is a supported backend; retries, concurrency, scheduling, cancellation and flow dependencies. Validate its worker model and restart behaviour locally before adding dependencies. |
-| Video acquisition | yt-dlp | ADOPT behind adapter, after POC | Broad extractor coverage and Unlicense source/package. Use the Python package/source distribution, not PyInstaller-bundled executables without reviewing their GPLv3+ licensing. |
+| Relational and vector storage | MariaDB Community 11.8.10 LTS | ADOPT, subject to POC | Native vector datatype and HNSW-based vector index are available in the 11.8 LTS line. The POC now checks 768-dimensional vectors and index selection. |
+| Queue datastore | Valkey 8.1.12 | ADOPT for local infrastructure; compatibility POC required | Redis-protocol-compatible datastore under BSD-3-Clause. Replaces the generic Redis image. The chosen release includes a security fix and is available as an Alpine Docker tag. |
+| Queue library | BullMQ 6.7.10 | POC, not production-approved | MIT; current stable version pinned for testing. BullMQ docs describe Valkey as compatible, but its compatibility guide cautions that not all Redis alternatives are routinely tested. The POC validates retry, deduplication, concurrency and worker recovery. |
+| Video and supported media acquisition | yt-dlp | ADOPT behind adapter, after POC | Broad extractor coverage. Prefer the Python package/source distribution. The project states source and PyPI package are Unlicense; PyInstaller bundles include GPLv3+ components. |
+| Image/gallery acquisition | gallery-dl | CONDITIONAL | Supports image/gallery sites, but GPL-2.0-only requires distribution/licensing review before bundling. |
 | Speech transcription | faster-whisper | ADOPT after POC | MIT implementation using CTranslate2; evaluate speed, language accuracy, timestamps and VRAM use on representative recordings. |
-| Document understanding | Docling | POC, preferred | MIT; strong layout-aware document parsing. Compare with MarkItDown and Unstructured on the documents we actually save. |
-| OCR | PaddleOCR / Tesseract | POC | PaddleOCR is Apache-2.0; Tesseract is Apache-2.0. Benchmark screenshots, diagrams, subtitles and low-resolution social media images before selecting a default. |
+| Document understanding | Docling | POC, preferred | MIT; strong layout-aware document parsing. Compare with MarkItDown and Unstructured on documents we actually save. |
+| OCR | PaddleOCR / Tesseract | POC | PaddleOCR is Apache-2.0; Tesseract is Apache-2.0. Benchmark screenshots, diagrams, subtitles and low-resolution social-media images before selecting a default. |
 | Screenshot-to-interface | screenshot-to-code | POC | MIT; existing screenshot/mockup-to-frontend generation can accelerate the Design Studio. Assess output quality, provider requirements and sandbox safety. |
-| Local model runtime | Ollama | ADOPT as optional provider | MIT runtime with a local HTTP API. Model weights and model-specific terms must be assessed separately. |
-| Image/gallery acquisition | gallery-dl | CONDITIONAL | GPL-2.0-only. Keep out of the default application bundle until distribution/licence implications and platform access rules are reviewed. |
-| External vector store | Qdrant | DEFER | Apache-2.0 and capable, but MariaDB 11.8 has native vectors. Add Qdrant only if measurable retrieval, filtering, multi-vector or scaling requirements justify the extra service. |
-| Trading backtesting | QuantConnect LEAN | POC as optional adapter | Apache-2.0. Valuable for a separate research/backtest integration; it does not replace our own composable strategy schema or MT4/MQL execution model. |
+| Local model runtime | Ollama 0.40.19 | ADOPT as optional provider | Verified stable release and MIT runtime. Model weights and model-specific terms must be assessed separately. |
+| External vector store | Qdrant | DEFER | Apache-2.0 and capable, but MariaDB 11.8 has native vectors. Add Qdrant only if measured retrieval, filtering, multi-vector or scaling requirements justify it. |
+| Trading backtesting | QuantConnect LEAN | POC as optional adapter | Apache-2.0. Valuable for a separate backtest integration; it does not replace our own composable strategy schema or MT4/MQL execution model. |
 | Telegram connector | grammY | ADOPT when Telegram integration starts | MIT TypeScript bot framework; wrap behind our connector contract. |
 | Discord connector | discord.js | ADOPT when Discord integration starts | Apache-2.0; use only in servers/channels where the bot is authorized and has the required intents. |
 | Browser extension | WXT | POC | MIT cross-browser extension framework. Evaluate when capture/share integration is implemented. |
-| Knowledge workflow reference | Memex | REFERENCE, do not adopt as the application base | MIT and unusually close to our use case, but its current data/acquisition model does not provide the durable original-media/evidence pipeline required here. |
-| General RAG framework | Haystack / LlamaIndex | DEFER | Both are mature options (Apache-2.0 / MIT respectively), but first implement retrieval over our canonical content and provenance contracts. Avoid adopting both or outsourcing the data model. |
+| Knowledge workflow reference | Memex | REFERENCE, do not adopt as application base | MIT and unusually close to our use case, but current acquisition/data model does not provide the durable original-media/evidence pipeline required here. |
+| General RAG framework | Haystack / LlamaIndex | DEFER | Mature Apache-2.0 / MIT options. First implement retrieval over our canonical content and provenance contracts; avoid adopting both. |
 | Complete knowledge apps | AnythingLLM / RAGFlow | REJECT as product foundation | They overlap with the application UI, storage, retrieval and agent surface we intend to own. Reuse focused components only after separate evaluation. |
-| Full chat UI | Open WebUI | REJECT for embedding without a separate licence review | Its additional branding requirements make it a poor default for embedding/white-labelling. |
+| Full chat UI | Open WebUI | REJECT for embedding without separate licence review | Additional branding requirements make it a poor default for embedding/white-labelling. |
 
 ## Current infrastructure decision
 
-### MariaDB instead of MariaDB + mandatory Qdrant
+### MariaDB 11.8.10 instead of MariaDB + mandatory Qdrant
 
-The existing scaffold used MariaDB 11.4 plus a Qdrant container. MariaDB Community 11.8 makes its native VECTOR type and VECTOR INDEX generally available in an LTS release. The initial implementation uses a modified HNSW algorithm and supports Euclidean and cosine distance.
+MariaDB Community Server 11.8 is an LTS series with native vector support. Version 11.8.10 was released on November 16, 2026 and is the current maintenance release in that series at this evaluation date. The first release therefore keeps relational metadata and embeddings in MariaDB, removing a mandatory vector service.
 
-The first release will therefore keep content metadata and initial embeddings in MariaDB 11.8.10. This reduces the mandatory service count and keeps item metadata, permissions and semantic vectors close together.
-
-Known constraints must shape the schema and queries:
+Known constraints shape the model and query shape:
 
 - Vector indexes are dimension-specific.
-- An indexed vector column requires a fixed dimension and NOT NULL values.
+- An indexed vector column must be NOT NULL.
 - Only one vector index is allowed per table.
-- The index is built for either cosine or Euclidean distance; query using the matching distance function.
-- The optimizer needs the vector-distance ORDER BY in ascending order with LIMIT in the indexed query shape. Wrapping the distance or using a range predicate incorrectly can result in a table scan.
+- Each vector index is configured for cosine or Euclidean distance; query with the matching function.
+- The optimizer needs a bare ORDER BY VEC_DISTANCE_*(column, query_vector) with LIMIT. Wrapping the distance in an arithmetic expression can prevent vector-index selection.
+- Separate incompatible embedding spaces into separate tables.
 
-Use separate embedding tables for incompatible model/dimension spaces. Add Qdrant later only if a representative benchmark demonstrates a material advantage or the schema limitations become impractical.
-
-References:
-- MariaDB vector overview: https://mariadb.com/docs/server/reference/sql-structure/vectors/vector-overview
-- MariaDB CREATE TABLE with vectors: https://mariadb.com/docs/server/reference/sql-structure/vectors/create-table-with-vectors
-- MariaDB 11.8 release overview: https://mariadb.com/docs/release-notes/community-server/11.8/what-is-mariadb-118
-
-### Valkey + BullMQ instead of an unspecified Redis service
-
-The previous Compose file used redis:7-alpine, a floating major tag with a licensing history that is less straightforward for a project intended to remain freely reusable. Valkey is a Redis-compatible continuation under BSD-3-Clause. Pin Valkey 8.1.12 and use BullMQ as the preferred queue library candidate.
-
-BullMQ documents Valkey as a compatible backend and provides TypeScript and Python SDKs. Its delivery semantics are at-least-once, so handlers must be idempotent and application-level durable job state must remain in MariaDB. The queue is coordination, not our source of truth.
+The POC at `poc/infrastructure/mariadb_vector_poc.py` generates 4,096 deterministic 768-dimensional embeddings, creates the cosine index, checks EXPLAIN selects the index, verifies nearest-neighbour ordering and measures query time. It is wired into GitHub Actions. This is not a production benchmark; repeat it with the selected embedding model and representative library size before locking the final data model.
 
 References:
-- Valkey project and licence: https://github.com/valkey-io/valkey
-- Valkey 8.1.12 release: https://valkey.io/download/releases/v8-1-12/
-- BullMQ architecture and supported datastores: https://docs.bullmq.io/
+- MariaDB 11.8 maintenance release: https://mariadb.com/resources/blog/mariadb-community-server-q4-2026-maintenance-releases/
+- MariaDB vector table/index syntax: https://mariadb.com/docs/server/reference/sql-structure/vectors/create-table-with-vectors
+- MariaDB vector index/query guidance: https://mariadb.org/projects/mariadb-vector/
+
+### Valkey 8.1.12 + BullMQ 6.7.10
+
+Valkey 8.1.12 was released on November 18, 2026. It is available as `valkey/valkey:8.1.12-alpine` and includes a security fix with upgrade urgency marked SECURITY. Valkey is BSD-3-Clause.
+
+BullMQ 6.7.10 is MIT-licensed. Its quick-start documentation states that BullMQ can use compatible servers such as Valkey. However, the dedicated Redis compatibility guide warns that not every alternative works correctly and describes the vendors the project regularly tests. We will not treat compatibility as proven from protocol similarity alone.
+
+The POC at `poc/infrastructure/queue/valkey-bullmq.mjs` checks:
+- Duplicate job IDs.
+- Retry attempts and backoff.
+- Configured worker concurrency.
+- A waiting job processed after a worker shutdown/restart.
+- Optional local Compose Valkey restart with AOF enabled, to validate waiting-job recovery across a datastore restart.
+
+The GitHub Actions workflow runs the core tests on pinned service images. The local `test:local-aof` variant remains necessary to validate the exact Compose persistence configuration.
+
+References:
+- Valkey 8.1.12 release and Docker tags: https://valkey.io/download/releases/v8-1-12/
+- Valkey licence: https://github.com/valkey-io/valkey
+- BullMQ Valkey compatibility note: https://docs.bullmq.io/quick-start
+- BullMQ compatibility guidance: https://docs.bullmq.io/guide/redis-tm-compatibility
+- BullMQ 6.7.10: https://www.npmjs.com/package/bullmq
 
 ## Feature-by-feature findings
 
@@ -151,42 +161,45 @@ Repositories:
 - https://github.com/Mintplex-Labs/anything-llm
 - https://github.com/infiniflow/ragflow
 
+## Other infrastructure and POC dependencies
+
+- Ollama `0.40.19` is a verified stable release and MIT runtime. Model weights have individual terms. https://github.com/ollama/ollama/releases/tag/v0.40.19
+- PyMySQL `1.2.4` is MIT-licensed and is used only by the database POC client. https://pypi.org/project/PyMySQL/
+- GitHub Actions checkout/setup-node/setup-python are pinned to major v7 in the POC workflow and run with Node 24.
+
 ## What is approved now versus still pending
 
-Approved infrastructure decisions:
-- MariaDB Community 11.8.10 LTS for relational data and the first vector-search implementation.
-- Valkey 8.1.12 as the queue datastore.
-- Ollama as an optional inference provider; model weights are reviewed separately.
+Approved infrastructure choices:
+- MariaDB Community 11.8.10 for relational data and initial vector search, pending successful runtime POC.
+- Valkey 8.1.12 as the local queue datastore.
+- Ollama 0.40.19 as an optional local inference provider; model weights are reviewed separately.
 
-Preferred implementation candidates, not yet installed:
-- BullMQ for job queues.
-- yt-dlp through its Python package/source distribution for permitted media acquisition.
-- faster-whisper for transcription.
-- Docling for document parsing.
-- PaddleOCR/Tesseract selected only after benchmark.
-
-Proof-of-concept candidates:
-- screenshot-to-code.
-- LEAN as a backtest adapter.
+Proof-of-concept only:
+- BullMQ 6.7.10 with Valkey 8.1.12.
+- MariaDB native vector index performance at our target dimension/corpus size.
+- yt-dlp, faster-whisper, Docling, PaddleOCR/Tesseract.
+- screenshot-to-code and LEAN.
 - grammY, discord.js and WXT when connector development begins.
-- Haystack versus LlamaIndex if a separate retrieval orchestration framework becomes necessary.
 
 Deferred or conditional:
 - Qdrant if MariaDB vector search is insufficient.
 - gallery-dl pending licensing/distribution review.
-- Any model weights, FFmpeg binary builds or downloaded executables without an individual supply-chain/licence check.
+- Any model weights, FFmpeg binary builds or downloaded executables without individual supply-chain/licence checks.
 
-No third-party application, model or package is considered fully integrated merely because it appears in this document.
+No third-party application, model or package is considered production-integrated merely because it appears in this document.
 
-## Proof-of-concept acceptance criteria
+## Evaluation record template
 
-Before production adoption, record:
+For each significant decision, record:
+- Feature and requirements.
+- Search date and search terms.
+- Candidate repositories and alternatives.
+- Exact version/commit assessed.
+- Licence and applicable third-party terms.
+- Maintenance and security findings.
+- Proof-of-concept results and hardware used.
+- Decision: ADOPT / WRAP / EXTEND / FORK / BUILD / REJECT.
+- Reason, known limitations and replacement plan.
+- Owner and date for reassessment.
 
-1. Exact release, commit and artefact used.
-2. Licence of source, binary distribution, transitive dependencies and model weights.
-3. Windows/Docker compatibility.
-4. Quality on representative inputs from our own use cases.
-5. Runtime, throughput, CPU/GPU memory and storage.
-6. Failure, cancellation, retry and recovery behaviour.
-7. Security boundaries and network access requirements.
-8. Clear adapter/interface and replacement path.
+Revisit adopted dependencies when they become archived, materially change licence, accumulate unresolved security issues, stop supporting our target environment or are no longer fit for purpose.

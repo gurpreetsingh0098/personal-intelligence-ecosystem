@@ -8,13 +8,14 @@
 - [x] Make open-source landscape research mandatory before feature implementation.
 - [x] Complete the first-pass reuse evaluation and record build-versus-reuse decisions.
 - [x] Select MariaDB 11.8 LTS native vector search for the initial vector layer; defer Qdrant pending benchmarks.
-- [x] Replace the Redis image with Valkey; select BullMQ as the preferred queue-library proof-of-concept.
-- [ ] Run a local MariaDB 11.8 vector-index proof of concept with representative dimensions and retrieval queries.
-- [ ] Run a BullMQ + Valkey proof of concept on Windows/Docker, including retry, cancellation, restart recovery and idempotency.
-- [ ] Benchmark transcription, OCR and document extraction candidates on representative files and the target GPU.
+- [x] Replace the Redis image with Valkey; select BullMQ as the preferred queue-library POC.
+- [x] Add repeatable MariaDB vector and BullMQ/Valkey proof-of-concept harnesses.
+- [ ] Execute and review both GitHub Actions POC jobs.
+- [ ] Run the local Valkey AOF restart test with the Compose configuration.
+- [ ] Benchmark transcription, OCR and document extraction candidates on representative files and target GPU.
 - [ ] Validate screenshot-to-code prototype quality and safe preview isolation.
 - [ ] Establish database migration strategy and access layer.
-- [ ] Pin and install application dependencies, generate lockfiles, then add CI, formatting, linting and tests.
+- [ ] Pin and install application dependencies, generate lockfiles, then add main application CI, formatting, linting and tests.
 - [ ] Add local secret/configuration validation and setup verification.
 
 ## Phase 1 — Capture and library vertical slice
@@ -25,7 +26,8 @@
 - [ ] Implement local asset storage and checksum verification.
 - [ ] Integrate permitted web-page extraction behind an adapter.
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
-- [ ] Add a durable BullMQ job lifecycle and processing progress UI after the queue POC.
+- [ ] Adopt BullMQ/Valkey only if its POC passes; otherwise evaluate the PostgreSQL queue backend or another supported datastore.
+- [ ] Implement a durable job lifecycle and processing progress UI.
 - [ ] Implement full-text search and tags/collections.
 - [ ] Add a grounded chat flow over one content item.
 - [ ] Add native MariaDB vector search after its POC; do not add Qdrant unless the benchmark requires it.
@@ -47,7 +49,7 @@
 
 - [ ] Telegram capture bot (evaluate grammY).
 - [ ] Discord bot for explicitly authorized servers/channels (evaluate discord.js).
-- [ ] WhatsApp share-to-capture and supported exports using permitted official/user-assisted paths.
+- [ ] WhatsApp share-to-capture and supported exports.
 - [ ] Browser extension / share target (evaluate WXT).
 - [ ] Additional platform adapters based on official API access and permitted acquisition methods.
 - [ ] Cross-content concept and project relationships.
