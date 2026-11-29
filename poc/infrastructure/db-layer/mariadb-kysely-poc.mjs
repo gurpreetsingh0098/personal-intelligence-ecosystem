@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createPool } from "mysql2/promise";
+import { createPool } from "mysql2";
 import { Kysely, MysqlDialect, sql } from "kysely";
 import { FileMigrationProvider, Migrator } from "kysely/migration";
 
@@ -43,6 +43,8 @@ if (!config.password) {
   throw new Error("MARIADB_PASSWORD is missing. Configure infra/.env or environment variables.");
 }
 
+// Kysely's built-in MysqlDialect consumes mysql2's callback-style Pool.
+// Kysely wraps connection/query callbacks in Promises internally.
 const pool = createPool({
   host: config.host,
   port: config.port,
@@ -51,6 +53,7 @@ const pool = createPool({
   database: config.database,
   waitForConnections: true,
   connectionLimit: 4,
+  connectTimeout: 15000,
   queueLimit: 0,
   enableKeepAlive: true,
   keepAliveInitialDelay: 0,
@@ -60,6 +63,10 @@ const db = new Kysely({
   dialect: new MysqlDialect({ pool }),
 });
 
+const promisesFileSystem = {
+  readdir: (directoryPath) => fs.readdir(directoryPath),
+};
+
 async function migrateToLatest() {
   const migrator = new Migrator({
     db,
@@ -67,39 +74,40 @@ async function migrateToLatest() {
       fs: promisesFileSystem,
       path: { join },
       migrationFolder: join(directory, "migrations"),
-      // fileURLToPath/pathToFileURL is important for native ESM on Windows.
+      // Use file URLs so native ESM works with absolute Windows paths.
       import: (filePath) => import(pathToFileURL(filePath).href),
     }),
-    // MariaDB DDL implicitly commits, so don't wrap schema changes in a
-    // transaction that cannot roll back CREATE/ALTER TABLE.
+    // MariaDB DDL implicitly commits.
     disableTransactions: true,
   });
 
   const result = await migrator.migrateToLatest();
   if (result.error) throw result.error;
+
   const failures = (result.results ?? []).filter((item) => item.status !== "Success");
   if (failures.length > 0) {
-    throw new Error(`Kysely migration failure: ${failures.map((item) => item.migrationName).join(", ")}`);
+    throw new Error(
+      "Kysely migration failure: " + failures.map((item) => item.migrationName).join(", "),
+    );
   }
+
   assert.ok((result.results ?? []).length >= 1, "expected at least one migration to execute");
   return result.results ?? [];
 }
 
-const promisesFileSystem = {
-  readdir: (directoryPath) => fs.readdir(directoryPath),
-};
-
 async function main() {
+  console.log("POC 1/5: connect to MariaDB using mysql2 callback pool");
   const versionRows = await sql`SELECT VERSION() AS version`.execute(db);
-  console.log(`Connected to MariaDB ${versionRows.rows[0].version} using mysql2 + Kysely.`);
+  console.log("Connected to MariaDB " + versionRows.rows[0].version + " using mysql2 + Kysely.");
 
+  console.log("POC 2/5: run Kysely FileMigrationProvider and Migrator");
   const migrations = await migrateToLatest();
-  console.log(`PASS: Kysely FileMigrationProvider applied ${migrations.length} migration(s).`);
+  console.log("PASS: Kysely applied " + migrations.length + " migration(s).");
 
-  // Persist real MariaDB VECTOR values using VEC_FromText. Keep the query
-  // parameterized; no vector text or content is interpolated into SQL.
+  console.log("POC 3/5: exercise native MariaDB vector DDL and typed query");
   const vectorA = "[1,0,0,0,0,0,0,0]";
   const vectorB = "[0,1,0,0,0,0,0,0]";
+
   await sql`
     INSERT INTO pie_kysely_vector_records (id, title, embedding)
     VALUES
@@ -107,7 +115,6 @@ async function main() {
       (2, "orthogonal vector", VEC_FromText(${vectorB}))
   `.execute(db);
 
-  // Verify regular type-safe query construction through Kysely's MySQL dialect.
   const relational = await db
     .selectFrom("pie_kysely_vector_records")
     .select(["id", "title"])
@@ -118,6 +125,7 @@ async function main() {
   assert.equal(relational.title, "known nearest vector");
   console.log("PASS: Kysely typed SELECT query executed.");
 
+  console.log("POC 4/5: query MariaDB native VECTOR functions");
   const vectorResults = await sql`
     SELECT
       id,
@@ -133,6 +141,7 @@ async function main() {
   assert.ok(Math.abs(Number(vectorResults.rows[0].distance)) < 0.000001);
   console.log("PASS: MariaDB native VECTOR functions execute through Kysely + mysql2.");
 
+  console.log("POC 5/5: verify MariaDB native vector index selection");
   const explain = await sql`
     EXPLAIN
     SELECT id
@@ -149,7 +158,7 @@ async function main() {
 try {
   await main();
 } finally {
-  // This runs only in the dedicated POC database. Clean up even when a test fails.
+  // This script runs only against the dedicated disposable POC database.
   await sql`DROP TABLE IF EXISTS pie_kysely_vector_records`.execute(db).catch(() => undefined);
   await sql`DROP TABLE IF EXISTS kysely_migration_lock`.execute(db).catch(() => undefined);
   await sql`DROP TABLE IF EXISTS kysely_migration`.execute(db).catch(() => undefined);
