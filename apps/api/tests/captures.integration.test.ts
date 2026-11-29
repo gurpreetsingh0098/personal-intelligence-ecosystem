@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
+import { Readable } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { appConfig } from "../src/config.js";
 import { createApp } from "../src/app.js";
+import { reconcileAssetStore } from "../src/services/asset-reconciliation.js";
 import { LocalAssetStore } from "../src/services/asset-store.js";
 import { createDatabase } from "../src/db/database.js";
 import { migrateDatabase } from "../src/db/migrate.js";
@@ -218,5 +220,83 @@ describe("local asset storage API", () => {
     expect(response.status).toBe(413);
     expect(response.body.error.code).toBe("ASSET_TOO_LARGE");
     expect(await db.selectFrom("assets").select("id").execute()).toHaveLength(0);
+  });
+
+  it("reports unreferenced and missing objects without modifying the store", async () => {
+    const root = join(tmpdir(), `pie-reconcile-assets-${randomUUID()}`);
+    const storage = new LocalAssetStore(root);
+
+    try {
+      const capture = await request(app).post("/api/captures").send({ text: "Asset reconciliation parent." });
+      expect(capture.status).toBe(201);
+
+      const liveBytes = Buffer.from("live referenced object");
+      const orphanBytes = Buffer.from("unreferenced object candidate");
+      const live = await storage.put(Readable.from([liveBytes]), 1024);
+      const orphan = await storage.put(Readable.from([orphanBytes]), 1024);
+      const missingDigest = "b".repeat(64);
+      const invalidStorageKey = "invalid/storage-key";
+      const createdAt = new Date();
+
+      await db
+        .insertInto("assets")
+        .values([
+          {
+            id: randomUUID(),
+            content_id: capture.body.item.id,
+            role: "original",
+            storage_key: live.storageKey,
+            original_filename: "live.bin",
+            media_type: "application/octet-stream",
+            byte_size: live.byteSize,
+            sha256: live.sha256,
+            created_at: createdAt,
+          },
+          {
+            id: randomUUID(),
+            content_id: capture.body.item.id,
+            role: "preview",
+            storage_key: `sha256/bb/${missingDigest}`,
+            original_filename: "missing.bin",
+            media_type: "application/octet-stream",
+            byte_size: 12,
+            sha256: missingDigest,
+            created_at: createdAt,
+          },
+          {
+            id: randomUUID(),
+            content_id: capture.body.item.id,
+            role: "thumbnail",
+            storage_key: invalidStorageKey,
+            original_filename: "invalid.bin",
+            media_type: "application/octet-stream",
+            byte_size: 8,
+            sha256: "c".repeat(64),
+            created_at: createdAt,
+          },
+        ])
+        .execute();
+
+      const report = await reconcileAssetStore(db, storage, { maxObjects: 100 });
+
+      expect(report.complete).toBe(true);
+      expect(report.mode).toBe("read-only");
+      expect(report.destructiveActionsPerformed).toBe(false);
+      expect(report.unreferencedObjects.map((object) => object.storageKey)).toContain(orphan.storageKey);
+      expect(report.unreferencedObjects.map((object) => object.storageKey)).not.toContain(live.storageKey);
+      expect(report.missingReferencedObjects).toContain(`sha256/bb/${missingDigest}`);
+      expect(report.invalidReferencedStorageKeys).toContain(invalidStorageKey);
+      await expect(storage.getObjectInfo(orphan.storageKey)).resolves.toEqual({
+        byteSize: orphanBytes.byteLength,
+      });
+
+      const bounded = await reconcileAssetStore(db, storage, { maxObjects: 1 });
+      expect(bounded.complete).toBe(false);
+      expect(bounded.scanCoverage.referencesComplete).toBe(false);
+      expect(bounded.unreferencedObjects).toEqual([]);
+      expect(bounded.scanned.uniqueReferences).toBeLessThanOrEqual(1);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });
