@@ -160,25 +160,33 @@ async function closeQueueClients() {
 }
 
 async function restartLocalValkey() {
-  console.log("Restarting the local Compose Valkey service to test AOF recovery...");
-  execFileSync("docker", [...composeArgs, "restart", "valkey"], {
+  const containerName = process.env.POC_VALKEY_CONTAINER_NAME;
+  console.log(
+    containerName
+      ? `Restarting Valkey container ${containerName} to test AOF recovery...`
+      : "Restarting the local Compose Valkey service to test AOF recovery...",
+  );
+
+  const restartArgs = containerName
+    ? ["restart", containerName]
+    : [...composeArgs, "restart", "valkey"];
+  execFileSync("docker", restartArgs, {
     cwd: repositoryRoot,
     stdio: "inherit",
   });
 
+  const pingArgs = containerName
+    ? ["exec", containerName, "valkey-cli", "ping"]
+    : [...composeArgs, "exec", "-T", "valkey", "valkey-cli", "ping"];
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
     try {
-      const output = execFileSync(
-        "docker",
-        [...composeArgs, "exec", "-T", "valkey", "valkey-cli", "ping"],
-        {
-          cwd: repositoryRoot,
-          encoding: "utf8",
-          stdio: ["ignore", "pipe", "ignore"],
-          timeout: 3_000,
-        },
-      );
+      const output = execFileSync("docker", pingArgs, {
+        cwd: repositoryRoot,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 3_000,
+      });
       if (output.trim() === "PONG") return;
     } catch {
       // The container can briefly be unavailable while Docker restarts it.
@@ -256,6 +264,9 @@ async function main() {
   assert.equal(await recoveryJob.getState(), "waiting");
 
   if (restartValkey) {
+    // The default Valkey AOF policy fsyncs once per second. Wait for the waiting-job
+    // write to reach the append-only log before deliberately restarting the server.
+    await sleep(1_500);
     // Close all clients before restarting the Valkey server.
     await closeQueueClients();
     await restartLocalValkey();

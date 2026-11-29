@@ -84,7 +84,7 @@ This command restarts the local Compose `valkey` service. Run it only when the P
 
 ## Automated runtime checks
 
-The GitHub Actions workflow `.github/workflows/infrastructure-poc.yml` runs the MariaDB vector and BullMQ/Valkey checks against pinned service images on GitHub-hosted runners. That verifies core compatibility in CI; the optional local AOF restart test remains necessary to validate the exact Compose persistence configuration.
+The GitHub Actions workflow `.github/workflows/infrastructure-poc.yml` runs the MariaDB vector check against a pinned service image. For BullMQ, it creates a temporary Valkey 8.1.12 container with append-only persistence enabled, runs the full queue test, restarts that actual container, verifies the waiting job survives, and removes the container even if the test fails. The local `test:local-aof` command exercises the same restart path against the Compose service.
 
 ## Current status
 

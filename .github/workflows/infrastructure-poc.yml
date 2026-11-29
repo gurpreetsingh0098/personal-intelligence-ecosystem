@@ -69,22 +69,13 @@ jobs:
         run: python poc/infrastructure/mariadb_vector_poc.py --rows 4096
 
   bullmq-valkey:
-    name: BullMQ 6.7.10 with Valkey 8.1.12
+    name: BullMQ 6.7.10 with Valkey 8.1.12 AOF recovery
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      valkey:
-        image: valkey/valkey:8.1.12-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd="valkey-cli ping"
-          --health-interval=5s
-          --health-timeout=3s
-          --health-retries=20
     env:
       VALKEY_HOST: 127.0.0.1
       VALKEY_PORT: 6379
+      POC_VALKEY_CONTAINER_NAME: pie-infrastructure-poc-valkey
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -95,10 +86,33 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
-      - name: Install isolated POC dependency
+      - name: Start Valkey with append-only persistence
+        run: |
+          docker run --detach \
+            --name "${POC_VALKEY_CONTAINER_NAME}" \
+            --publish 6379:6379 \
+            valkey/valkey:8.1.12-alpine \
+            valkey-server --appendonly yes
+
+          for attempt in $(seq 1 30); do
+            if docker exec "${POC_VALKEY_CONTAINER_NAME}" valkey-cli ping 2>/dev/null | grep -qx PONG; then
+              echo "Valkey is ready."
+              exit 0
+            fi
+            sleep 1
+          done
+
+          docker logs "${POC_VALKEY_CONTAINER_NAME}"
+          exit 1
+
+      - name: Install isolated POC dependencies
         working-directory: poc/infrastructure/queue
         run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock
 
-      - name: Verify BullMQ and Valkey queue behaviour
+      - name: Verify BullMQ, retries, concurrency and Valkey AOF recovery
         working-directory: poc/infrastructure/queue
-        run: npm test
+        run: npm run test:local-aof
+
+      - name: Remove Valkey POC container
+        if: always()
+        run: docker rm --force "${POC_VALKEY_CONTAINER_NAME}" >/dev/null 2>&1 || true
