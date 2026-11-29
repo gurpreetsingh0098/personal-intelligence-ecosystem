@@ -27,7 +27,7 @@
 - [x] Implement inbox listing and content-detail API with source provenance.
 - [x] Build the API-backed Inbox and content-detail UI with URL/text capture, client-side recent-item filters, contract validation, provenance display and explicit load/error/empty states.
 - [x] Implement bounded local asset storage, content-addressed SHA-256 checksums, metadata persistence, safe attachment download and explicit integrity verification.
-- [ ] Validate Windows/Docker host-volume durability and implement reference-aware orphan-file collection before production use.
+- [ ] Validate Windows/Docker host-volume durability and implement reference-aware orphan-file collection before production use (design and race-safety gates in ADR 0008).
 - [ ] Integrate permitted web-page extraction behind an adapter.
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
 - [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
