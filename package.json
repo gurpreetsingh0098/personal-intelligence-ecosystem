@@ -1,0 +1,21 @@
+{
+  "name": "personal-intelligence-ecosystem",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local-first personal intelligence ecosystem",
+  "workspaces": [
+    "apps/web",
+    "apps/api",
+    "packages/contracts"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @pie/web",
+    "dev:api": "npm run dev --workspace @pie/api",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=24.0.0",
+    "npm": ">=10.0.0"
+  }
+}

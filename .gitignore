@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Builds and caches
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+infra/.env
+
+# Local application data and media
+.data/
+data/
+storage/
+media/
+assets-local/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+
+# Logs and temp
+*.log
+logs/
+tmp/
+temp/
+
+# Test outputs
+playwright-report/
+test-results/
