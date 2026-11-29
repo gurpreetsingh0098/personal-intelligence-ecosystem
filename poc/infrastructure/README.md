@@ -88,8 +88,8 @@ The GitHub Actions workflow `.github/workflows/infrastructure-poc.yml` runs the 
 
 ## Current status
 
-- **MariaDB 11.8.10 vector POC:** passed in GitHub Actions on 2026-11-29. The 4,096-row 768-dimensional fixture used the expected vector index and returned the correct nearest neighbour. The runner reported a 2.99 ms median top-10 query time. This is a CI fixture, not a production corpus benchmark.
-- **BullMQ/Valkey:** the first CI attempt exposed a POC setup omission (BullMQ v6's optional ioredis peer dependency). The harness now explicitly constructs and supplies the client; the corrected run is pending.
-- **Local Valkey AOF restart:** not yet executed; requires the user's Docker Desktop environment.
+- **MariaDB 11.8.10 vector POC:** passed in three GitHub Actions executions on 2026-11-29. The 4,096-row 768-dimensional fixture repeatedly used the expected vector index and returned the correct nearest neighbour. Median top-10 queries ranged from 2.92 to 3.75 ms on shared runners. This is a CI fixture, not a production corpus benchmark.
+- **BullMQ 6.7.10 + ioredis 6.1.0 + Valkey 8.1.12:** passed GitHub Actions on 2026-11-29. The log confirms job-ID deduplication, retry/backoff, concurrency capped at 3, worker restart recovery, and a waiting job surviving an actual AOF-enabled Valkey container restart. [Workflow run](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46289342095).
+- **Local Windows Docker validation:** still pending. Repeat the MariaDB vector test and `npm run test:local-aof` against the exact local Compose setup before integrating these choices into application workflows.
 
 A candidate is not production-approved merely because it appears in this document. Final decisions require successful runtime tests and, where relevant, measurements on representative local data and hardware.

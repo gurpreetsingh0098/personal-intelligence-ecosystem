@@ -169,14 +169,15 @@ Repositories:
 
 ## What is approved now versus still pending
 
-Approved infrastructure choices:
-- MariaDB Community 11.8.10 for relational data and initial vector search, pending successful runtime POC.
-- Valkey 8.1.12 as the local queue datastore.
+Validated for the initial prototype (CI proofs of concept passed):
+- MariaDB Community 11.8.10 for relational data and the initial 768-dimensional vector-search path. Actual embedding and representative-corpus performance on the target PC remain to be measured.
+- Valkey 8.1.12 as the local queue datastore, including an AOF-backed restart test in CI.
+- BullMQ 6.7.10 with ioredis 6.1.0 as the prototype queue adapter. CI verifies deduplication, retries/backoff, concurrency, worker restart and queue recovery after a Valkey AOF container restart. Local Windows/Docker validation is still required before application integration.
 - Ollama 0.40.19 as an optional local inference provider; model weights are reviewed separately.
 
-Proof-of-concept only:
-- BullMQ 6.7.10 with Valkey 8.1.12.
-- MariaDB native vector index performance at our target dimension/corpus size.
+Still requiring representative workload proof-of-concept:
+- MariaDB retrieval with the selected embedding model, realistic filters and corpus size on the target PC.
+- Application-level job idempotency, cancellation, reconciliation and crash recovery before production use of the queue.
 - yt-dlp, faster-whisper, Docling, PaddleOCR/Tesseract.
 - screenshot-to-code and LEAN.
 - grammY, discord.js and WXT when connector development begins.

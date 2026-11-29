@@ -8,10 +8,11 @@
 - [x] Make open-source landscape research mandatory before feature implementation.
 - [x] Complete the first-pass reuse evaluation and record build-versus-reuse decisions.
 - [x] Select MariaDB 11.8 LTS native vector search for the initial vector layer; defer Qdrant pending benchmarks.
-- [x] Replace the Redis image with Valkey; select BullMQ as the preferred queue-library POC.
+- [x] Replace the Redis image with Valkey; select BullMQ as the preferred queue library for the prototype.
 - [x] Add repeatable MariaDB vector and BullMQ/Valkey proof-of-concept harnesses.
-- [ ] Execute and review both GitHub Actions POC jobs.
-- [ ] Run the local Valkey AOF restart test with the Compose configuration.
+- [x] Execute and review both GitHub Actions POC jobs.
+- [x] Add and pass the CI Valkey AOF container-restart recovery test.
+- [ ] Run the local MariaDB vector and Valkey AOF smoke tests in Windows Docker Desktop.
 - [ ] Benchmark transcription, OCR and document extraction candidates on representative files and target GPU.
 - [ ] Validate screenshot-to-code prototype quality and safe preview isolation.
 - [ ] Establish database migration strategy and access layer.
@@ -26,7 +27,7 @@
 - [ ] Implement local asset storage and checksum verification.
 - [ ] Integrate permitted web-page extraction behind an adapter.
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
-- [ ] Adopt BullMQ/Valkey only if its POC passes; otherwise evaluate the PostgreSQL queue backend or another supported datastore.
+- [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
 - [ ] Implement a durable job lifecycle and processing progress UI.
 - [ ] Implement full-text search and tags/collections.
 - [ ] Add a grounded chat flow over one content item.
