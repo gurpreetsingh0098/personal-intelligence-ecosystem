@@ -191,13 +191,13 @@ describe("local asset storage API", () => {
     expect(detail.body.assets).toHaveLength(1);
     expect(detail.body.assets[0].sha256).toBe(upload.body.asset.sha256);
 
-    const verification = await request(app).post("/api/assets/" + upload.body.asset.id + "/verify");
+    const verification = await request(app).post(`/api/assets/${upload.body.asset.id}/verify`);
     expect(verification.status).toBe(200);
     expect(verification.body.valid).toBe(true);
     expect(verification.body.actualSha256).toBe(upload.body.asset.sha256);
     expect(verification.body.actualByteSize).toBe(bytes.byteLength);
 
-    const download = await request(app).get("/api/assets/" + upload.body.asset.id + "/download");
+    const download = await request(app).get(`/api/assets/${upload.body.asset.id}/download`);
     expect(download.status).toBe(200);
     expect(download.headers["content-disposition"]).toContain("attachment");
     expect(download.headers["x-content-type-options"]).toBe("nosniff");
