@@ -72,6 +72,43 @@ jobs:
       - name: Run API integration tests against MariaDB
         run: npm run test:api
 
+
+  format_bootstrap:
+    name: Temporary Biome formatter bootstrap
+    if: \${{ github.event.head_commit.message != 'chore: apply Biome formatting' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install locked workspace dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Apply the repository Biome formatter
+        run: npm run format
+
+      - name: Commit formatter output
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes required."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps packages
+          git commit -m "chore: apply Biome formatting"
+          git push origin HEAD:main
+
   python:
     name: Python processor — Ruff and tests
     runs-on: ubuntu-latest
