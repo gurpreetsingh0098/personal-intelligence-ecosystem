@@ -1,0 +1,118 @@
+# ADR 0008: Asset lifecycle, orphan collection and local-volume durability
+
+- Status: Proposed
+- Date: 2026-11-30
+- Scope: Follow-up to ADR 0007; no storage format or API behavior changes in this decision
+
+## Context
+
+ADR 0007 introduced a local content-addressed asset store. Original bytes are published at a deterministic SHA-256 key and metadata references them from the MariaDB `assets` table. Equal byte streams can be referenced by multiple content rows. Publishing a file and inserting its metadata cannot be one atomic transaction across a filesystem and MariaDB.
+
+The current upload path can therefore leave a physical object without a metadata row if the database write fails after publication. Parent content deletion also cascades metadata rows without deleting object files. Deleting a file from an upload error handler is unsafe: another concurrent upload or existing content row may reference the same digest.
+
+The store also relies on filesystem semantics (staging, sync, hard-link publication, directory creation and cleanup) that GitHub-hosted Linux CI does not establish for Windows NTFS, Docker Desktop bind mounts or named volumes.
+
+## Open-source and platform evaluation
+
+Search date: 2026-11-30.
+
+| Candidate | Evidence / fit | Decision |
+|---|---|---|
+| Node.js built-in filesystem, streams and crypto | Already used by `LocalAssetStore`; exposes streaming, file handles, `fsync`, hard links and directory enumeration without another runtime dependency. | ADOPT for the local adapter; add narrowly scoped lifecycle operations. Validate behavior on the actual Windows/Docker target. |
+| [tus-node-server](https://github.com/tus/tus-node-server) / [tus protocol](https://tus.io/) | Supports resumable uploads, but does not solve cross-store metadata/object lifecycle or safe orphan collection. | DEFER; revisit only when interrupted large uploads are a demonstrated requirement. |
+| S3-compatible object storage | Can provide lifecycle policies and object-store durability, but adds a service and changes the single-machine local-first operational model. | DEFER; keep the existing adapter boundary. |
+| [The Update Framework (TUF)](https://github.com/theupdateframework/python-tuf) | Addresses secure software update metadata, not content-addressed user asset garbage collection. | REJECT as unrelated. |
+| [OpenContainers distribution / ORAS](https://github.com/oras-project/oras) | OCI artifact stores and registries solve a different distribution/indexing problem and do not provide the desired MariaDB reference transaction. | REJECT as unnecessary for this local asset lifecycle. |
+
+No additional dependency is justified. The critical requirement is a cross-resource lifecycle protocol, not a more elaborate upload parser or object-store SDK.
+
+## Decision
+
+### 1. Keep MariaDB as the reference authority
+
+The `assets` table remains the authoritative set of live references. Physical object existence alone never implies liveness, and the collector must not trust a process-local reference counter.
+
+Do not add a denormalized reference count until measurements show that a grouped database query is insufficient. A count would introduce a second consistency invariant across insert, duplicate handling, parent cascade, restore and future asset reassignment.
+
+### 2. Add a two-phase, grace-period collector
+
+The collector is a maintenance operation, not part of upload or delete request handling.
+
+1. Enumerate only valid object paths under `objects/sha256/<prefix>/<digest>`. Never follow symlinks; reject malformed prefixes, digest names and non-regular files.
+2. For each candidate, query MariaDB for a live `assets.storage_key` reference. A key with one or more rows is live and must never be removed.
+3. For an unreferenced candidate, record a first-seen time in a durable local collector journal (or equivalent database maintenance record) and leave the object untouched.
+4. On a later pass after a configurable grace period, re-check the MariaDB reference immediately before removal. If a reference exists, clear the candidate record. If the object is still unreferenced, remove it and record the outcome.
+5. Make every pass idempotent. Missing objects, already-cleared journal rows and concurrent collector invocations must be safe.
+6. Keep a dry-run mode that reports candidate count, bytes and planned removals without changing data.
+7. Apply bounded batch size, elapsed-time and disk-scan limits. Emit structured counts and failures; never log filenames from untrusted metadata.
+
+The grace period protects against ordinary request/transaction timing and backup/restore workflows; it is not a substitute for a race-free writer protocol.
+
+### 3. Close the writer/collector race before enabling deletion
+
+A second upload can publish an object while the collector is between its final reference query and filesystem unlink. A simple final SQL check is therefore insufficient.
+
+Before enabling destructive collection, introduce a per-object lifecycle lock shared by publishers and the collector. The lock must be cross-process and cross-instance for all API processes using the same asset root. The protocol must be:
+
+- Publisher: acquire digest lock, publish or verify the object, commit metadata row, then release lock.
+- Collector: acquire the same digest lock, re-check live references in MariaDB, remove only when no reference exists, then release lock.
+- Lock acquisition must be bounded and crash-safe; stale locks must not permanently block an object.
+- The lock implementation must be compatible with Windows and Docker Desktop shared storage. Do not assume POSIX advisory-lock semantics.
+- If a reliable cross-process lock cannot be established for the selected filesystem, do not enable deletion on that filesystem. Keep dry-run diagnostics and surface an explicit unsupported-storage warning.
+
+The lock does not make a MariaDB transaction and filesystem operation atomic. It serializes every writer and collector that honors this protocol, while the grace period and repeated reference check provide recovery from crashes.
+
+### 4. Make cleanup auditable and conservative
+
+- Never recursively delete the asset root or staging root.
+- Never delete staging files unless they are older than a separate staging TTL and are not associated with an active upload. Use a distinct policy from published-object GC.
+- Keep deletion results and failures in structured logs and a durable audit record.
+- Keep a configurable maximum object count and byte budget per run.
+- Make the first production default dry-run only. Require explicit configuration to enable destructive deletion.
+- Provide a restore/reconciliation command that can report metadata rows with missing objects and objects without metadata references.
+- Do not automatically recreate or silently discard metadata rows when discrepancies are found.
+
+### 5. Verify Windows and Docker volume durability
+
+Run a manual, documented matrix on the target Windows machine:
+
+| Scenario | Expected observation |
+|---|---|
+| Local NTFS directory | Stream, sync, hard-link publish, verify and read succeed; no partial final object |
+| Docker Desktop bind mount | Same behavior across container restart and Windows host restart |
+| Docker named volume | Same behavior across container restart; volume persists when the container is recreated |
+| Duplicate concurrent uploads | One valid object; all committed metadata references resolve to it |
+| API termination during staging | Only a stale `.part` file remains; no published partial object |
+| API termination after publish but before metadata commit | Reconciliation finds an unreferenced object; GC only removes it after grace and lock re-check |
+| MariaDB unavailable during collector | Collector fails closed and deletes nothing |
+| Two collector processes | No duplicate/racing destructive operations |
+| File tampering or missing object | Verification/reconciliation reports the mismatch without destructive repair |
+
+Capture OS, Node, Docker Desktop, filesystem and volume type, test commands, results and any limitations. Do not mark this acceptance complete from hosted CI alone.
+
+## Consequences
+
+- The initial storage contract remains compatible; a future maintenance interface can be added without changing API asset DTOs.
+- A local collector can reclaim leaked files only after a safe cross-process lock protocol is available.
+- MariaDB remains the authority for reference liveness; no fragile reference counter is introduced.
+- The grace period, dry run, conservative defaults and audit trail reduce accidental data loss.
+- Windows/Docker durability remains an explicit manual acceptance gate.
+- If the storage backend cannot provide the required locking semantics, destructive GC stays disabled for that backend.
+
+## Implementation sequence
+
+1. Add read-only reconciliation and GC dry-run reporting.
+2. Add cross-process per-digest locking with Windows/Docker tests.
+3. Add grace-period journal and a re-checking collector behind an opt-in setting.
+4. Add failure injection tests for publisher/collector races and process termination.
+5. Execute the Windows/Docker durability matrix.
+6. Enable destructive collection only after the above evidence is recorded.
+
+## Acceptance criteria
+
+- No asset object is removed while any MariaDB asset row references its storage key.
+- The collector fails closed when MariaDB is unavailable or lock acquisition fails.
+- Concurrent uploads and collectors cannot race into deleting a newly referenced object.
+- Dry-run reports candidates without modifying objects or records.
+- Repeated collection passes are idempotent.
+- Windows and Docker Desktop behavior is documented from actual target-machine tests.
