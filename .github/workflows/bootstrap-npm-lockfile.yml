@@ -49,19 +49,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --create "$branch"
-          git rm .github/workflows/bootstrap-npm-lockfile.yml
-          python - <<'PY'
-          from pathlib import Path
-
-          path = Path(".github/workflows/ci.yml")
-          content = path.read_text(encoding="utf-8")
-          old = "run: npm install --no-audit --no-fund"
-          new = "run: npm ci --no-audit --no-fund"
-          if content.count(old) != 1:
-              raise SystemExit("Expected exactly one npm install CI command; refusing unsafe replacement.")
-          path.write_text(content.replace(old, new), encoding="utf-8", newline="\n")
-          PY
-          git add package-lock.json .github/workflows/ci.yml
+          git add package-lock.json
           git commit -m "build: add reproducible npm workspace lockfile"
           git push --set-upstream origin "$branch"
           echo "Review branch created: $branch"
