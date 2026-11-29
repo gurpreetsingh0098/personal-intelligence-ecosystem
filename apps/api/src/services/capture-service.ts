@@ -1,0 +1,316 @@
+import { createHash, randomUUID } from "node:crypto";
+import type { Kysely, Selectable } from "kysely";
+import type { CreateCaptureInput } from "@pie/contracts/capture";
+import type { ContentItemsTable, DatabaseSchema } from "../db/types.js";
+
+type ContentRow = Selectable<ContentItemsTable>;
+
+export interface ContentItemDto {
+  id: string;
+  kind: string;
+  status: string;
+  title: string;
+  summary: string | null;
+  rawText: string | null;
+  canonicalUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CaptureResult {
+  item: ContentItemDto;
+  duplicate: boolean;
+}
+
+export class IdempotencyConflictError extends Error {
+  constructor() {
+    super("The Idempotency-Key has already been used with a different request.");
+    this.name = "IdempotencyConflictError";
+  }
+}
+
+function sha256(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
+
+export function normalizeCaptureUrl(value: string): string {
+  const url = new URL(value.trim());
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new Error("Only HTTP(S) URLs can be captured.");
+  }
+  if (url.username || url.password) {
+    throw new Error("URLs containing embedded credentials cannot be captured.");
+  }
+
+  url.hash = "";
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^utm_/i.test(key) || ["fbclid", "gclid", "igshid"].includes(key.toLowerCase())) {
+      url.searchParams.delete(key);
+    }
+  }
+  url.searchParams.sort();
+  return url.toString();
+}
+
+function toDto(row: ContentRow): ContentItemDto {
+  return {
+    id: row.id,
+    kind: row.kind,
+    status: row.status,
+    title: row.title,
+    summary: row.summary,
+    rawText: row.raw_text,
+    canonicalUrl: row.canonical_url,
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString()
+  };
+}
+
+function defaultTitle(input: CreateCaptureInput, canonicalUrl: string | null): string {
+  if (canonicalUrl) return new URL(canonicalUrl).hostname;
+  const firstLine = input.text?.split(/\r?\n/, 1)[0]?.trim();
+  return (firstLine || "Saved note").slice(0, 512);
+}
+
+function sourceValues(
+  input: CreateCaptureInput,
+  sourceId: string,
+  contentId: string,
+  idempotencyHash: string | null,
+  requestHash: string | null
+) {
+  return {
+    id: sourceId,
+    content_id: contentId,
+    platform: input.platformHint ?? (input.url ? "web" : "manual"),
+    original_url: input.url ?? null,
+    integration: input.sourceContext?.integration ?? null,
+    external_message_id: input.sourceContext?.externalMessageId ?? null,
+    sender_label: input.sourceContext?.senderLabel ?? null,
+    captured_at: input.sourceContext?.capturedAt ? new Date(input.sourceContext.capturedAt) : new Date(),
+    idempotency_key: idempotencyHash,
+    request_hash: requestHash
+  };
+}
+
+async function findByIdempotency(
+  db: Kysely<DatabaseSchema>,
+  idempotencyHash: string
+): Promise<{ item: ContentRow; requestHash: string | null } | undefined> {
+  const row = await db
+    .selectFrom("source_records")
+    .innerJoin("content_items", "content_items.id", "source_records.content_id")
+    .select([
+      "content_items.id",
+      "content_items.kind",
+      "content_items.status",
+      "content_items.title",
+      "content_items.summary",
+      "content_items.raw_text",
+      "content_items.canonical_url",
+      "content_items.canonical_url_hash",
+      "content_items.created_at",
+      "content_items.updated_at",
+      "content_items.deleted_at",
+      "source_records.request_hash"
+    ])
+    .where("source_records.idempotency_key", "=", idempotencyHash)
+    .executeTakeFirst();
+
+  if (!row) return undefined;
+
+  return {
+    item: {
+      id: row.id,
+      kind: row.kind,
+      status: row.status,
+      title: row.title,
+      summary: row.summary,
+      raw_text: row.raw_text,
+      canonical_url: row.canonical_url,
+      canonical_url_hash: row.canonical_url_hash,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      deleted_at: row.deleted_at
+    },
+    requestHash: row.request_hash
+  };
+}
+
+async function findByUrlHash(
+  db: Kysely<DatabaseSchema>,
+  urlHash: string
+): Promise<ContentRow | undefined> {
+  return db.selectFrom("content_items")
+    .selectAll()
+    .where("canonical_url_hash", "=", urlHash)
+    .where("deleted_at", "is", null)
+    .executeTakeFirst();
+}
+
+function isDuplicateKeyError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: unknown; errno?: unknown };
+  return candidate.code === "ER_DUP_ENTRY" || candidate.errno === 1062;
+}
+
+async function recordDuplicateSource(
+  db: Kysely<DatabaseSchema>,
+  input: CreateCaptureInput,
+  existing: ContentRow,
+  idempotencyHash: string | null,
+  requestHash: string | null
+): Promise<CaptureResult> {
+  try {
+    await db.insertInto("source_records")
+      .values(sourceValues(input, randomUUID(), existing.id, idempotencyHash, requestHash))
+      .execute();
+  } catch (error) {
+    if (isDuplicateKeyError(error) && idempotencyHash) {
+      const prior = await findByIdempotency(db, idempotencyHash);
+      if (prior) {
+        if (prior.requestHash !== requestHash) throw new IdempotencyConflictError();
+        return { item: toDto(prior.item), duplicate: true };
+      }
+    }
+    throw error;
+  }
+
+  return { item: toDto(existing), duplicate: true };
+}
+
+export async function createCapture(
+  db: Kysely<DatabaseSchema>,
+  input: CreateCaptureInput,
+  idempotencyKey?: string
+): Promise<CaptureResult> {
+  const canonicalUrl = input.url ? normalizeCaptureUrl(input.url) : null;
+  const urlHash = canonicalUrl ? sha256(canonicalUrl) : null;
+  const idempotencyHash = idempotencyKey ? sha256(idempotencyKey.trim()) : null;
+  const requestFingerprint = idempotencyHash
+    ? sha256(JSON.stringify({ ...input, url: canonicalUrl }))
+    : null;
+
+  if (idempotencyHash) {
+    const existing = await findByIdempotency(db, idempotencyHash);
+    if (existing) {
+      if (existing.requestHash !== requestFingerprint) throw new IdempotencyConflictError();
+      return { item: toDto(existing.item), duplicate: true };
+    }
+  }
+
+  if (urlHash) {
+    const existing = await findByUrlHash(db, urlHash);
+    if (existing) {
+      if (existing.canonical_url !== canonicalUrl) {
+        throw new Error("Canonical URL hash collision detected.");
+      }
+      return recordDuplicateSource(db, input, existing, idempotencyHash, requestFingerprint);
+    }
+  }
+
+  const contentId = randomUUID();
+  const now = new Date();
+  try {
+    await db.transaction().execute(async (trx) => {
+      await trx.insertInto("content_items").values({
+        id: contentId,
+        kind: input.url ? "link" : "text",
+        status: "received",
+        title: defaultTitle(input, canonicalUrl),
+        summary: null,
+        raw_text: input.text ?? null,
+        canonical_url: canonicalUrl,
+        canonical_url_hash: urlHash,
+        created_at: now,
+        updated_at: now
+      }).execute();
+
+      await trx.insertInto("source_records")
+        .values(sourceValues(input, randomUUID(), contentId, idempotencyHash, requestFingerprint))
+        .execute();
+    });
+  } catch (error) {
+    if (!isDuplicateKeyError(error)) throw error;
+
+    if (idempotencyHash) {
+      const existing = await findByIdempotency(db, idempotencyHash);
+      if (existing) {
+        if (existing.requestHash !== requestFingerprint) throw new IdempotencyConflictError();
+        return { item: toDto(existing.item), duplicate: true };
+      }
+    }
+
+    if (urlHash) {
+      const existing = await findByUrlHash(db, urlHash);
+      if (existing && existing.canonical_url === canonicalUrl) {
+        return recordDuplicateSource(db, input, existing, idempotencyHash, requestFingerprint);
+      }
+    }
+
+    throw error;
+  }
+
+  const created = await db.selectFrom("content_items").selectAll()
+    .where("id", "=", contentId)
+    .executeTakeFirstOrThrow();
+
+  return { item: toDto(created), duplicate: false };
+}
+
+export async function getInbox(
+  db: Kysely<DatabaseSchema>,
+  limit = 50
+): Promise<ContentItemDto[]> {
+  const rows = await db.selectFrom("content_items")
+    .selectAll()
+    .where("deleted_at", "is", null)
+    .orderBy("created_at", "desc")
+    .orderBy("id", "desc")
+    .limit(limit)
+    .execute();
+
+  return rows.map(toDto);
+}
+
+export interface ContentDetailDto {
+  item: ContentItemDto;
+  sources: Array<{
+    id: string;
+    platform: string;
+    originalUrl: string | null;
+    integration: string | null;
+    senderLabel: string | null;
+    capturedAt: string;
+  }>;
+}
+
+export async function getContent(
+  db: Kysely<DatabaseSchema>,
+  id: string
+): Promise<ContentDetailDto | undefined> {
+  const item = await db.selectFrom("content_items").selectAll()
+    .where("id", "=", id)
+    .where("deleted_at", "is", null)
+    .executeTakeFirst();
+  if (!item) return undefined;
+
+  const sources = await db.selectFrom("source_records")
+    .select(["id", "platform", "original_url", "integration", "sender_label", "captured_at"])
+    .where("content_id", "=", id)
+    .orderBy("captured_at", "desc")
+    .orderBy("id", "desc")
+    .execute();
+
+  return {
+    item: toDto(item),
+    sources: sources.map((source) => ({
+      id: source.id,
+      platform: source.platform,
+      originalUrl: source.original_url,
+      integration: source.integration,
+      senderLabel: source.sender_label,
+      capturedAt: new Date(source.captured_at).toISOString()
+    }))
+  };
+}
