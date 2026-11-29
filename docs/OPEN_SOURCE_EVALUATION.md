@@ -8,10 +8,10 @@
 
 | Capability | Candidate / existing project | Decision | Reason |
 |---|---|---|---|
-| Relational and vector storage | MariaDB Community 11.8.10 LTS | ADOPT, subject to POC | Native vector datatype and HNSW-based vector index are available in the 11.8 LTS line. The POC now checks 768-dimensional vectors and index selection. |
-| Queue datastore | Valkey 8.1.12 | ADOPT for local infrastructure; compatibility POC required | Redis-protocol-compatible datastore under BSD-3-Clause. Replaces the generic Redis image. The chosen release includes a security fix and is available as an Alpine Docker tag. |
-| Queue library | BullMQ 6.7.10 + ioredis 6.1.0 | POC, not production-approved | Both MIT. BullMQ v6 makes ioredis an optional peer dependency; the POC pins it explicitly and constructs client instances for native ESM. Valkey compatibility still requires runtime verification. |
-| Video and supported media acquisition | yt-dlp | ADOPT behind adapter, after POC | Broad extractor coverage. Prefer the Python package/source distribution. The project states source and PyPI package are Unlicense; PyInstaller bundles include GPLv3+ components. |
+| Relational and vector storage | MariaDB Community 11.8.10 LTS | ADOPT for initial prototype; target workload benchmark pending | Native vector datatype and HNSW-based vector index are available in the 11.8 LTS line. CI verified 768-dimensional vectors, index selection and nearest-neighbour results. Benchmark with the production embedding model and representative library size on the target PC before freezing the data model. |
+| Queue datastore | Valkey 8.1.12 | ADOPT for initial prototype; CI AOF recovery test passed | Redis-protocol-compatible datastore under BSD-3-Clause. Replaces the generic Redis image. CI verified a waiting job survives restart of an AOF-enabled container. Repeat the smoke test on Windows/Docker Desktop. |
+| Queue library | BullMQ 6.7.10 + ioredis 6.1.0 | ADOPT for initial prototype; application integration pending | Both MIT. CI verified deduplication, retry/backoff, concurrency, worker restart and recovery after an AOF-enabled Valkey restart. Keep behind a first-party queue interface; validate local Windows behavior and application-level idempotency before production use. |
+| TypeScript data access and migrations | Kysely 0.29.9 + mysql2 3.24.6 | ADOPT for initial prototype; local validation pending | Both MIT. CI verified the MariaDB 11.8.10 callback-pool connection, Kysely migration, typed query, native vector functions and vector-index selection. |\n| Video and supported media acquisition | yt-dlp | ADOPT behind adapter, after POC | Broad extractor coverage. Prefer the Python package/source distribution. The project states source and PyPI package are Unlicense; PyInstaller bundles include GPLv3+ components. |
 | Image/gallery acquisition | gallery-dl | CONDITIONAL | Supports image/gallery sites, but GPL-2.0-only requires distribution/licensing review before bundling. |
 | Speech transcription | faster-whisper | ADOPT after POC | MIT implementation using CTranslate2; evaluate speed, language accuracy, timestamps and VRAM use on representative recordings. |
 | Document understanding | Docling | POC, preferred | MIT; strong layout-aware document parsing. Compare with MarkItDown and Unstructured on documents we actually save. |
@@ -43,7 +43,7 @@ Known constraints shape the model and query shape:
 - The optimizer needs a bare ORDER BY VEC_DISTANCE_*(column, query_vector) with LIMIT. Wrapping the distance in an arithmetic expression can prevent vector-index selection.
 - Separate incompatible embedding spaces into separate tables.
 
-The POC at `poc/infrastructure/mariadb_vector_poc.py` generates 4,096 deterministic 768-dimensional embeddings, creates the cosine index, checks EXPLAIN selects the index, verifies nearest-neighbour ordering and measures query time. GitHub Actions passed this fixture on 2026-11-29: insert 4.55 s, index build 3.36 s, EXPLAIN selected `embedding`, nearest neighbour id 1, median top-10 query 2.99 ms. This is a shared GitHub runner fixture, not a production benchmark; repeat it with the selected embedding model, representative library size and the user's local machine before locking the final data model.
+The POC at `poc/infrastructure/mariadb_vector_poc.py` generates 4,096 deterministic 768-dimensional vectors, creates the cosine index, checks EXPLAIN selects the index, verifies nearest-neighbour ordering and measures query time. The final three-job CI run passed on 2026-11-29: insert 4.92 s, index build 3.54 s, EXPLAIN selected `embedding`, nearest neighbour id 1, median top-10 query 3.70 ms. This is a shared GitHub runner fixture, not a production benchmark; repeat it with the selected embedding model, representative library size and the user's local machine before locking the final data model.
 
 References:
 - MariaDB 11.8 maintenance release: https://mariadb.com/resources/blog/mariadb-community-server-q4-2026-maintenance-releases/
@@ -63,7 +63,16 @@ The POC at `poc/infrastructure/queue/valkey-bullmq.mjs` explicitly constructs io
 - A waiting job processed after a worker shutdown/restart.
 - Optional local Compose Valkey restart with AOF enabled, to validate waiting-job recovery across a datastore restart.
 
-The first GitHub Actions attempt failed before queue behaviour was exercised because the isolated POC had not installed BullMQ v6's optional ioredis peer dependency. This was a harness setup issue, not a Valkey compatibility result. The corrected harness pins ioredis 6.1.0 and passes constructed instances; its rerun is pending. The local `test:local-aof` variant remains necessary to validate the exact Compose persistence configuration.
+The first CI attempt exposed a harness dependency omission: BullMQ v6's optional ioredis peer dependency was not installed. The corrected harness pins ioredis 6.1.0 and constructs client instances for native ESM.
+
+The final three-job CI run passed on 2026-11-29. Its log confirms:
+- Duplicate job IDs were deduplicated.
+- Retry/backoff succeeded on the third attempt.
+- Worker concurrency reached 3 without exceeding its configured maximum.
+- A waiting job survived worker shutdown and was processed by a new worker.
+- The test restarted an actual Valkey 8.1.12 container with append-only persistence enabled; the waiting job survived the datastore restart and was then processed successfully.
+
+Workflow: https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46290568383. The local `test:local-aof` variant remains useful to verify the exact Compose configuration on Windows/Docker Desktop. CI success does not prove application-level handler idempotency, production throughput or host power-loss recovery.
 
 References:
 - Valkey 8.1.12 release and Docker tags: https://valkey.io/download/releases/v8-1-12/
@@ -76,14 +85,14 @@ References:
 
 **Kysely 0.29.9 + mysql2 3.24.6 — preferred data-layer POC.**
 
-Kysely's built-in MySQL dialect uses mysql2 and its maintained migration module provides a file migration provider and migrator. mysql2 is MIT-licensed and offers a Promise pool. The POC verifies the precise MariaDB 11.8.10 combination, including migrations and MariaDB-native `VECTOR` DDL/search via parameterized raw SQL. This keeps the first data layer close to SQL and avoids an ORM schema generator hiding native vector support.
+Kysely's built-in MySQL dialect uses mysql2's callback-style pool and its migration module provides a file provider and migrator. Kysely wraps the driver's callback operations in Promises; pass the standard `mysql2` pool, not `mysql2/promise`, to the built-in dialect. Both projects are MIT-licensed. The CI POC successfully connected to MariaDB 11.8.10, applied a migration, ran a typed SELECT, executed native `VECTOR` functions and verified the index with EXPLAIN. This keeps the data layer close to SQL and avoids an ORM schema generator hiding native vector support.
 
 Alternatives evaluated:
 - Drizzle ORM: Apache-2.0; has a MySQL dialect through mysql2 and supports custom SQL migration files. It offers more schema/code-generation abstraction than needed at the initial persistence layer.
 - dbmate: MIT; supports MariaDB and plain SQL migrations. Kysely already supplies a migration runner alongside the typed query builder, so a second migration tool would duplicate responsibilities.
 - MariaDB Connector/Node.js 3.5.5: official driver with MariaDB-specific features, but LGPL-2.1-or-later. Kysely's built-in dialect explicitly targets mysql2, so this connector would require a custom/third-party dialect or direct-SQL boundary.
 
-The production API package is not changed until the dedicated CI POC passes.
+The dedicated CI POC passed on 2026-11-29 in workflow run https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46290568383. The production API package remains unchanged until the same data layer is validated on Windows/Docker Desktop and its connection/readiness lifecycle is designed for the application.
 
 References:
 - Kysely 0.29.9: https://www.npmjs.com/package/kysely
@@ -192,15 +201,16 @@ Repositories:
 
 ## What is approved now versus still pending
 
-Validated for the initial prototype (CI proofs of concept passed):
-- MariaDB Community 11.8.10 for relational data and the initial 768-dimensional vector-search path. Actual embedding and representative-corpus performance on the target PC remain to be measured.
-- Valkey 8.1.12 as the local queue datastore, including an AOF-backed restart test in CI.
-- BullMQ 6.7.10 with ioredis 6.1.0 as the prototype queue adapter. CI verifies deduplication, retries/backoff, concurrency, worker restart and queue recovery after a Valkey AOF container restart. Local Windows/Docker validation is still required before application integration.
+Validated for the initial prototype (CI proofs of concept passed in workflow run 46290568383):
+- MariaDB Community 11.8.10 for relational data and the initial 768-dimensional vector-search path. Actual embedding model, realistic filters and representative-corpus performance on the target PC remain to be measured.
+- Valkey 8.1.12 as the local queue datastore, including AOF-backed recovery after an actual container restart.
+- BullMQ 6.7.10 with ioredis 6.1.0 as the prototype queue adapter. CI verified deduplication, retry/backoff, concurrency, worker restart and recovery after a Valkey AOF restart. Local Windows/Docker validation and application-level idempotency/reconciliation remain.
+- Kysely 0.29.9 with mysql2 3.24.6 callback pool as the TypeScript data/migration layer. CI verified MariaDB connectivity, migration loading/execution, typed SELECT, native vector SQL and index use. Local Windows/Docker validation, API readiness/connection lifecycle and representative load tests remain.
 - Ollama 0.40.19 as an optional local inference provider; model weights are reviewed separately.
 
 Still requiring representative workload proof-of-concept:
 - MariaDB retrieval with the selected embedding model, realistic filters and corpus size on the target PC.
-- Application-level job idempotency, cancellation, reconciliation and crash recovery before production use of the queue.
+- Application-level job idempotency, cancellation, reconciliation and crash recovery before production queue use.
 - yt-dlp, faster-whisper, Docling, PaddleOCR/Tesseract.
 - screenshot-to-code and LEAN.
 - grammY, discord.js and WXT when connector development begins.

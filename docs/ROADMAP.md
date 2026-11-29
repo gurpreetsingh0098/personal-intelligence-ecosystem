@@ -15,7 +15,7 @@
 - [ ] Run the local MariaDB vector and Valkey AOF smoke tests in Windows Docker Desktop.
 - [ ] Benchmark transcription, OCR and document extraction candidates on representative files and target GPU.
 - [ ] Validate screenshot-to-code prototype quality and safe preview isolation.
-- [ ] Complete the Kysely + mysql2 MariaDB CI POC and local Windows smoke test before integrating the data layer into apps/api.
+- [x] Complete the Kysely + mysql2 MariaDB CI POC (migration, typed query and native vector search).\n- [ ] Run the Kysely/MariaDB POC locally on Windows/Docker Desktop and validate connection/readiness lifecycle before integrating it into apps/api.
 - [ ] Pin and install application dependencies, generate lockfiles, then add main application CI, formatting, linting and tests.
 - [ ] Add local secret/configuration validation and setup verification.
 

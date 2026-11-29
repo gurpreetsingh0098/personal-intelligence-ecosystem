@@ -1,6 +1,6 @@
-# ADR 0005: Evaluate Kysely and mysql2 for the MariaDB data layer
+# ADR 0005: Use Kysely and mysql2 for the initial MariaDB data layer
 
-- **Status:** POC in progress; production package integration pending
+- **Status:** Accepted for initial prototype; local Windows validation pending
 - **Date:** 2026-11-29
 
 ## Context
@@ -24,7 +24,7 @@ The application has selected MariaDB 11.8.10 LTS for relational data and initial
 3. Use raw, parameterized SQL in migrations for MariaDB-specific features such as native vectors and vector indexes. Do not assume a generic schema generator fully represents MariaDB vector DDL.
 4. Keep the database access package behind first-party repositories/services. HTTP handlers and domain modules must not manage raw pools directly.
 5. Use explicit pool lifecycle and connection/readiness checks. Application startup must not report ready until required database checks succeed.
-6. Keep application dependencies out of `apps/api/package.json` until the CI POC passes and the Windows-local compatibility is checked.
+6. Keep the POC dependency pins isolated until the data layer is integrated deliberately into `apps/api`; local Windows compatibility and application connection/readiness tests are still required.
 
 ## Validation
 
@@ -35,7 +35,7 @@ The isolated POC at `poc/infrastructure/db-layer/` verifies:
 - Typed relational SELECT works.
 - MariaDB native `VECTOR` column, `VEC_FromText`, `VEC_DISTANCE_COSINE` and vector-index selection work through Kysely/mysql2.
 
-The GitHub Actions job is `mariadb-kysely`. Production adoption requires successful CI, a local Windows/Docker run, and connection/readiness and error-lifecycle tests in the API.
+All checks passed in GitHub Actions on 2026-11-29: https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46290568383. Local Windows/Docker validation, API startup/readiness, pool lifecycle and error handling remain required before production integration.
 
 ## References
 

@@ -60,4 +60,11 @@ Alternatives considered:
 
 ## Current status
 
-The first CI attempt stalled because the POC supplied mysql2's Promise pool to a dialect whose driver acquires connections using mysql2's callback-style pool interface. The harness now uses the callback-style pool shown in Kysely's MySQL dialect documentation and prints stage markers for the migration and vector checks. The corrected CI run is pending.
+The corrected POC passed in GitHub Actions on 2026-11-29 as part of workflow run https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46290568383. Its log confirms:
+- Connected to MariaDB 11.8.10 using mysql2's callback-style pool and Kysely.
+- Kysely FileMigrationProvider applied one migration successfully.
+- Typed SELECT query succeeded.
+- MariaDB native VECTOR functions executed through Kysely + mysql2.
+- EXPLAIN selected the MariaDB native VECTOR index.
+
+The first CI attempt exposed a driver-interface mismatch: Kysely's built-in MySQL dialect expects mysql2's callback-style pool, not the `mysql2/promise` pool. The harness now uses the supported callback-style pool. The POC is approved for the prototype; run it on Windows/Docker Desktop and validate API connection/readiness and error lifecycles before production integration.

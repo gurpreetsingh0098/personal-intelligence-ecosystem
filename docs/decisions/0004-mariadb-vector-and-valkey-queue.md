@@ -1,6 +1,6 @@
 # ADR 0004: Reuse MariaDB native vectors and Valkey for the initial infrastructure
 
-- **Status:** Accepted for the initial infrastructure; runtime proofs of concept pending
+- **Status:** Accepted for initial prototype; CI proofs passed, local Windows validation pending
 - **Date:** 2026-11-29
 - **Decision owners:** Project owner
 
@@ -15,7 +15,7 @@ The application is local-first and begins as a single-user system. Operating thr
 1. **Use MariaDB Community 11.8.10 LTS as the relational source of truth and initial vector-search engine.** MariaDB Community 11.8 includes native vector search. Use fixed-dimension vector columns and one vector index per embedding table.
 2. **Do not deploy Qdrant in the first-release Compose stack.** Reconsider it only if benchmarks, filtering requirements, multiple embedding spaces or independent scaling needs demonstrate a material advantage.
 3. **Use Valkey 8.1.12 instead of the generic Redis image.** Valkey is Redis-protocol-compatible and distributed under BSD-3-Clause. Pin the patch release in the Compose template.
-4. **Evaluate BullMQ 6.7.10 as the first queue-library candidate.** It is MIT-licensed and its documentation describes Valkey as compatible. Its separate compatibility guidance cautions that not all Redis-compatible services are regularly tested. Do not production-approve the combination until the committed BullMQ/Valkey POC passes.
+4. **Use BullMQ 6.7.10 with an explicit ioredis 6.1.0 client for the prototype queue adapter.** Both are MIT-licensed. BullMQ v6 makes ioredis optional, and native ESM uses constructed clients passed to Queue, QueueEvents and Worker. The committed CI POC passed against Valkey 8.1.12, including job-ID deduplication, retry/backoff, concurrency, worker restart and recovery after an actual Valkey AOF container restart. Verify the local Windows/Docker setup before application integration.
 5. **Keep durable job state and business state in MariaDB.** Valkey/BullMQ is a coordination layer only. Delivery can be at least once; every handler must be idempotent and recoverable.
 6. **Preserve provider boundaries.** Application code depends on a first-party JobQueue interface, not BullMQ classes; embedding access depends on a VectorSearch interface, not direct SQL calls in domain logic.
 
@@ -34,7 +34,7 @@ The application is local-first and begins as a single-user system. Operating thr
 - MariaDB vector indexes are dimension-specific and only one vector index is allowed per table. Different embedding dimensions or model spaces need separate embedding tables or a future vector-store change.
 - MariaDB's vector optimizer expects a compatible vector-distance ORDER BY with LIMIT. Query patterns must be tested with EXPLAIN and realistic filters.
 - Qdrant may be better if the product later requires many vector collections, independent scaling, rich payload filtering or specialized vector workloads.
-- BullMQ/Valkey compatibility must be measured rather than assumed from Redis protocol similarity.
+- The BullMQ/Valkey POC validates the tested versions and scenarios on GitHub-hosted Linux runners. It does not prove Windows Docker behavior, application-level handler idempotency under real workloads, throughput or recovery from host power loss.
 - BullMQ can deliver at least once. Durable idempotency keys, attempt tracking and a reconciliation mechanism are still required.
 - Pinning images means maintenance upgrades must be deliberate and tested.
 
@@ -46,9 +46,9 @@ The isolated harness lives in `poc/infrastructure/`:
 - `queue/valkey-bullmq.mjs`: duplicate job IDs, retry/backoff, concurrency, worker restart recovery and AOF persistence across an actual Valkey container restart.
 - `.github/workflows/infrastructure-poc.yml`: repeatable MariaDB 11.8.10 vector validation and BullMQ/Valkey 8.1.12 queue/AOF restart tests.
 
-Both CI jobs passed on 2026-11-29 (workflow run: https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46289342095). The queue job restarted an AOF-enabled Valkey container while a job was waiting, then verified the job remained available and was processed by a new worker.
+All three CI jobs passed on 2026-11-29 (workflow run: https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46290568383). The MariaDB vector test verified the index and nearest-neighbour behavior; the queue test restarted an AOF-enabled Valkey container while a job was waiting and verified recovery; the Kysely/mysql2 job applied a migration, ran a typed query and verified native vector SQL/index use.
 
-These tests validate the selected versions and bounded scenarios on GitHub-hosted Linux runners. They do not replace Windows Docker Desktop verification, representative vector corpus benchmarks, or application-level job idempotency/reconciliation tests. The candidate components are approved for the initial prototype; production use remains conditional on the outstanding validation.
+These tests validate the selected versions and bounded scenarios on GitHub-hosted Linux runners. They do not replace Windows Docker Desktop verification, representative vector corpus benchmarks, application-level job idempotency/reconciliation tests or production load tests. MariaDB/Valkey/BullMQ are approved for the initial prototype; local validation remains.
 
 ## Alternatives considered
 

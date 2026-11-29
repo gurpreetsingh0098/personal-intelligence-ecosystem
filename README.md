@@ -134,7 +134,7 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 
 ## Development status
 
-This repository is an architecture-first starter scaffold. It does not yet implement production ingestion, social-platform extraction, AI processing, semantic retrieval, chat, agents or domain workspaces. The infrastructure POC workflow must pass before the database and queue choices are considered validated for implementation.
+This repository is an architecture-first starter scaffold. It does not yet implement production ingestion, social-platform extraction, AI processing, semantic retrieval, chat, agents or domain workspaces. The infrastructure CI proofs of concept have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery. Local Windows/Docker validation and representative workload benchmarks remain before production integration.
 
 ## Brand status
 
