@@ -11,6 +11,7 @@ A local-first personal intelligence platform for capturing information from soci
 - **Evidence before conclusions:** AI extractions retain source references, timestamps and confidence/uncertainty.
 - **Separate capture, understanding and action:** acquisition must not imply permission to execute an action.
 - **Modular domain workspaces:** design, trading, media and research share the same foundation without sharing domain-specific business logic.
+- **Reuse before reinventing:** evaluate maintained open-source projects before implementing a feature ourselves.
 - **Replaceable infrastructure:** integrations, models and processing services sit behind explicit contracts.
 - **Safe by default:** treat external content as untrusted data, restrict network access and require approval for consequential actions.
 
@@ -22,11 +23,11 @@ A local-first personal intelligence platform for capturing information from soci
 | Application API | Node.js, TypeScript, Express | Application use cases, auth boundary, persistence and orchestration |
 | Shared contracts | TypeScript + Zod | Validated API and job payloads |
 | Processing service | Python, FastAPI | Media, OCR, transcription, vision and document processing |
-| Relational storage | MariaDB | Durable content metadata, relationships and workflow state |
+| Relational storage | MariaDB | Source of truth for content metadata, relationships and workflow state |
 | Job queue | Redis | Asynchronous processing coordination |
 | Vector retrieval | Qdrant | Embeddings and semantic retrieval |
 | Local inference | Ollama (optional) | Local language and vision model runtime |
-| Original assets | Local filesystem | Original media and derived artifacts |
+| Original assets | Local filesystem | Original media and derived artifacts, addressed by stable asset IDs |
 
 This is a **modular monolith with separately deployable processing workers**, not a microservices-first system. The first release should keep the number of moving parts low.
 
@@ -48,6 +49,7 @@ infra/
 docs/
   ARCHITECTURE.md
   DATA_MODEL.md
+  OPEN_SOURCE_ADOPTION.md
   ROADMAP.md
   SECURITY.md
   decisions/           Architecture decision records
@@ -107,7 +109,7 @@ The initial API exposes `/health/live` and `/health/ready`. The readiness endpoi
 ```powershell
 cd services/processor
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install -e ".[dev]"
 uvicorn processor.main:app --reload --port 8100
 ```
@@ -124,18 +126,19 @@ uvicorn processor.main:app --reload --port 8100
 | Qdrant | http://127.0.0.1:6333 |
 | Ollama (optional) | http://127.0.0.1:11434 |
 
-## Development status
-
-This repository is an architecture-first starter scaffold. It does not yet implement production ingestion, social-platform extraction, AI processing, semantic retrieval, chat, agents or domain workspaces. Those are planned in [`docs/ROADMAP.md`](docs/ROADMAP.md).
-
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data model](docs/DATA_MODEL.md)
+- [Open-source adoption policy](docs/OPEN_SOURCE_ADOPTION.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Security model](docs/SECURITY.md)
 - [Architecture decisions](docs/decisions/)
 - [Development rules](AGENTS.md)
+
+## Development status
+
+This repository is an architecture-first starter scaffold. It does not yet implement production ingestion, social-platform extraction, AI processing, semantic retrieval, chat, agents or domain workspaces. See [the roadmap](docs/ROADMAP.md) for planned delivery.
 
 ## Brand status
 
