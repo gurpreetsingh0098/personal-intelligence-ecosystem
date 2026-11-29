@@ -68,6 +68,50 @@ jobs:
       - name: Verify MariaDB vector index and nearest-neighbour query
         run: python poc/infrastructure/mariadb_vector_poc.py --rows 4096
 
+  mariadb-kysely:
+    name: MariaDB + mysql2 + Kysely migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mariadb:
+        image: mariadb:11.8.10
+        env:
+          MARIADB_DATABASE: pie_kysely_poc
+          MARIADB_USER: pie_kysely_poc
+          MARIADB_PASSWORD: ci-kysely-password
+          MARIADB_ROOT_PASSWORD: ci-kysely-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+          --health-start-period=30s
+    env:
+      MARIADB_HOST: 127.0.0.1
+      MARIADB_PORT: 3306
+      MARIADB_DATABASE: pie_kysely_poc
+      MARIADB_USER: pie_kysely_poc
+      MARIADB_PASSWORD: ci-kysely-password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install isolated data-layer dependencies
+        working-directory: poc/infrastructure/db-layer
+        run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock
+
+      - name: Verify MariaDB driver, migrations, typed queries and native vectors
+        working-directory: poc/infrastructure/db-layer
+        run: npm test
+
   bullmq-valkey:
     name: BullMQ 6.7.10 with Valkey 8.1.12 AOF recovery
     runs-on: ubuntu-latest

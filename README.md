@@ -119,7 +119,7 @@ The initial API exposes /health/live and /health/ready. The readiness endpoint c
 
 ## Proof-of-concept tests
 
-See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB vector and BullMQ/Valkey tests. These are isolated tests and do not install candidate queue or database clients into the production application.
+See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB vector, mysql2/Kysely data-layer, and BullMQ/Valkey tests. These are isolated tests and do not install candidate queue or database clients into the production application.
 
 ## Documentation
 

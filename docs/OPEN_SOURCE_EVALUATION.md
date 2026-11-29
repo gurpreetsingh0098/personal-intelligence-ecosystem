@@ -72,6 +72,29 @@ References:
 - BullMQ compatibility guidance: https://docs.bullmq.io/guide/redis-tm-compatibility
 - BullMQ 6.7.10: https://www.npmjs.com/package/bullmq
 
+## Database access and migrations
+
+**Kysely 0.29.9 + mysql2 3.24.6 — preferred data-layer POC.**
+
+Kysely's built-in MySQL dialect uses mysql2 and its maintained migration module provides a file migration provider and migrator. mysql2 is MIT-licensed and offers a Promise pool. The POC verifies the precise MariaDB 11.8.10 combination, including migrations and MariaDB-native `VECTOR` DDL/search via parameterized raw SQL. This keeps the first data layer close to SQL and avoids an ORM schema generator hiding native vector support.
+
+Alternatives evaluated:
+- Drizzle ORM: Apache-2.0; has a MySQL dialect through mysql2 and supports custom SQL migration files. It offers more schema/code-generation abstraction than needed at the initial persistence layer.
+- dbmate: MIT; supports MariaDB and plain SQL migrations. Kysely already supplies a migration runner alongside the typed query builder, so a second migration tool would duplicate responsibilities.
+- MariaDB Connector/Node.js 3.5.5: official driver with MariaDB-specific features, but LGPL-2.1-or-later. Kysely's built-in dialect explicitly targets mysql2, so this connector would require a custom/third-party dialect or direct-SQL boundary.
+
+The production API package is not changed until the dedicated CI POC passes.
+
+References:
+- Kysely 0.29.9: https://www.npmjs.com/package/kysely
+- Kysely built-in MySQL dialect: https://kysely.dev/docs/getting-started
+- Kysely migrations: https://kysely.dev/docs/migrations
+- mysql2: https://github.com/sidorares/node-mysql2
+- Drizzle MySQL: https://orm.drizzle.team/docs/get-started/mysql-new
+- Drizzle custom migrations: https://orm.drizzle.team/docs/kit-custom-migrations
+- dbmate: https://github.com/amacneil/dbmate
+- MariaDB Connector/Node.js 3.5.5: https://mariadb.com/resources/blog/mariadb-node-js-connector-3-5-5-3-4-8-3-3-5-now-available
+
 ## Feature-by-feature findings
 
 ### Media acquisition and preservation

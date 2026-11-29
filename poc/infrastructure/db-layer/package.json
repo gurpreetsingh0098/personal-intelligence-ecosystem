@@ -1,0 +1,12 @@
+{
+  "name": "pie-mariadb-data-layer-poc",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": { "node": ">=24.0.0" },
+  "scripts": { "test": "node ./mariadb-kysely-poc.mjs" },
+  "dependencies": {
+    "kysely": "0.29.9",
+    "mysql2": "3.24.6"
+  }
+}
