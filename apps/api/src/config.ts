@@ -11,6 +11,8 @@ const environmentSchema = z.object({
   MARIADB_USER: z.string().min(1).default("app"),
   MARIADB_PASSWORD: z.string().min(1),
   MARIADB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(50).default(10),
+  ASSET_STORAGE_ROOT: z.string().trim().min(1).default("../../.data/assets"),
+  ASSET_MAX_BYTES: z.coerce.number().int().min(1).max(5 * 1024 * 1024 * 1024).default(512 * 1024 * 1024),
 });
 
 const result = environmentSchema.safeParse(process.env);

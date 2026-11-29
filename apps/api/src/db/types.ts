@@ -30,7 +30,20 @@ export interface SourceRecordsTable {
   created_at: Generated<Date>;
 }
 
+export interface AssetsTable {
+  id: string;
+  content_id: string;
+  role: string;
+  storage_key: string;
+  original_filename: string;
+  media_type: string;
+  byte_size: number;
+  sha256: string;
+  created_at: Generated<Date>;
+}
+
 export interface DatabaseSchema {
   content_items: ContentItemsTable;
   source_records: SourceRecordsTable;
+  assets: AssetsTable;
 }

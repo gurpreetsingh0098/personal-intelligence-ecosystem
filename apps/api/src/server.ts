@@ -2,13 +2,19 @@ import type { Server } from "node:http";
 import { appConfig } from "./config.js";
 import { createDatabase, pingDatabase } from "./db/database.js";
 import { createApp } from "./app.js";
+import { LocalAssetStore } from "./services/asset-store.js";
 
 async function startServer(): Promise<{ server: Server; close: () => Promise<void> }> {
   const db = createDatabase(appConfig);
 
   try {
     await pingDatabase(db);
-    const app = createApp({ db, webOrigin: appConfig.WEB_ORIGIN });
+    const app = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage: new LocalAssetStore(appConfig.ASSET_STORAGE_ROOT),
+      assetMaxBytes: appConfig.ASSET_MAX_BYTES,
+    });
 
     const server = await new Promise<Server>((resolve, reject) => {
       const listener = app.listen(appConfig.PORT, appConfig.HOST, () => resolve(listener));

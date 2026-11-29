@@ -283,6 +283,14 @@ export async function getContent(
     .orderBy("id", "desc")
     .execute();
 
+  const assets = await db
+    .selectFrom("assets")
+    .select(["id", "role", "original_filename", "media_type", "byte_size", "sha256", "created_at"])
+    .where("content_id", "=", id)
+    .orderBy("created_at", "asc")
+    .orderBy("id", "asc")
+    .execute();
+
   return {
     item: toDto(item),
     sources: sources.map((source) => ({
@@ -292,6 +300,15 @@ export async function getContent(
       integration: source.integration,
       senderLabel: source.sender_label,
       capturedAt: source.captured_at.toISOString(),
+    })),
+    assets: assets.map((asset) => ({
+      id: asset.id,
+      role: asset.role,
+      filename: asset.original_filename,
+      mediaType: asset.media_type,
+      byteSize: asset.byte_size,
+      sha256: asset.sha256,
+      createdAt: asset.created_at.toISOString(),
     })),
   };
 }

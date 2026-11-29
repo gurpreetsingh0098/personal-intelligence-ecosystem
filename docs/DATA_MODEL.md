@@ -49,3 +49,35 @@ A duplicate capture may create a new source record linked to an existing content
 ## Retention and deletion
 
 Deletion must account for original assets, derived assets, transcripts, embeddings, caches and external integration references. Provide soft-delete/recovery semantics initially, then a controlled purge process with an audit event. Define backup retention separately from application retention.
+
+
+## Assets
+
+Original files and derived artifacts are stored outside MariaDB on the local filesystem. The \`assets\` table stores metadata and a stable asset ID:
+
+| Field | Meaning |
+|---|---|
+| \`id\` | Stable UUID referenced by the API and UI |
+| \`content_id\` | Parent content item; metadata is deleted with the parent row |
+| \`role\` | \`original\`, \`thumbnail\`, \`preview\` or \`transcript\` |
+| \`storage_key\` | Internal content-addressed key; never a user-controlled path |
+| \`original_filename\` | Sanitized display/download name, not a filesystem path |
+| \`media_type\` | Reported media type, retained as metadata only |
+| \`byte_size\` | Actual byte count measured during streaming |
+| \`sha256\` | SHA-256 of the exact stored bytes |
+| \`created_at\` | Time the asset metadata was recorded |
+
+The initial local object layout is:
+
+    <ASSET_STORAGE_ROOT>/
+      .staging/                 temporary, incomplete uploads
+      objects/
+        sha256/
+          <first-two-hex>/
+            <full-sha256>
+
+The object key is derived from the SHA-256 digest, not from the original filename. Equal byte streams share one physical object; MariaDB metadata remains scoped to the content item, checksum and asset role. The API accepts bounded raw file streams, hashes bytes while writing, syncs the completed temporary file, publishes it atomically on the same filesystem, and can recompute checksum and byte size on request.
+
+The metadata unique key \`(content_id, sha256, role)\` makes retries idempotent for an identical file attached to the same content item and role. \`assets.content_id\` references \`content_items.id\` with \`ON DELETE CASCADE\`.
+
+**Lifecycle note:** deleting metadata does not yet reclaim content-addressed files because a physical object may still be referenced by another content item. An orphan/refcount-aware garbage collector is a separate follow-up and must not delete objects based on a single row deletion.

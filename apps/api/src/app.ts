@@ -5,10 +5,14 @@ import { pingDatabase } from "./db/database.js";
 import type { DatabaseSchema } from "./db/types.js";
 import { createCapturesRouter } from "./routes/captures.js";
 import { createInboxRouter } from "./routes/inbox.js";
+import { createAssetsRouter } from "./routes/assets.js";
+import { LocalAssetStore, type AssetStorage } from "./services/asset-store.js";
 
 export interface AppDependencies {
   db: Kysely<DatabaseSchema>;
   webOrigin: string;
+  assetStorage?: AssetStorage;
+  assetMaxBytes?: number;
 }
 
 export function createApp(dependencies: AppDependencies) {
@@ -16,6 +20,14 @@ export function createApp(dependencies: AppDependencies) {
 
   app.disable("x-powered-by");
   app.use(cors({ origin: dependencies.webOrigin }));
+  app.use(
+    "/api",
+    createAssetsRouter(
+      dependencies.db,
+      dependencies.assetStorage ?? new LocalAssetStore("../../.data/assets"),
+      dependencies.assetMaxBytes ?? 512 * 1024 * 1024,
+    ),
+  );
   app.use(express.json({ limit: "256kb" }));
 
   app.get("/health/live", (_request, response) => {

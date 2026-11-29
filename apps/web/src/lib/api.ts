@@ -1,7 +1,17 @@
 import type { CaptureResultDto, CreateCaptureInput } from "@pie/contracts/capture";
 import { captureResultSchema } from "@pie/contracts/capture";
-import type { ContentDetailDto, InboxResponseDto } from "@pie/contracts/content";
-import { contentDetailResponseSchema, inboxResponseSchema } from "@pie/contracts/content";
+import type {
+  AssetUploadResponseDto,
+  AssetVerificationResponseDto,
+  ContentDetailDto,
+  InboxResponseDto,
+} from "@pie/contracts/content";
+import {
+  assetUploadResponseSchema,
+  assetVerificationResponseSchema,
+  contentDetailResponseSchema,
+  inboxResponseSchema,
+} from "@pie/contracts/content";
 
 type RuntimeSchema<T> = {
   parse(value: unknown): T;
@@ -77,4 +87,50 @@ export async function checkReadiness(signal?: AbortSignal): Promise<boolean> {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     return false;
   }
+}
+
+
+export async function uploadContentAsset(
+  contentId: string,
+  file: File,
+): Promise<AssetUploadResponseDto> {
+  let response: Response;
+  try {
+    response = await fetch(endpoint(\`/api/inbox/\${encodeURIComponent(contentId)}/assets\`), {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": file.type || "application/octet-stream",
+        "X-File-Name": encodeURIComponent(file.name),
+      },
+      body: file,
+    });
+  } catch {
+    throw new Error("The file could not be uploaded. Check that the application API is running.");
+  }
+
+  const payload: unknown = await response.json().catch(() => undefined);
+  if (!response.ok) {
+    throw new Error(
+      getErrorMessage(payload) ?? "The file upload failed. Try again or check the server logs.",
+    );
+  }
+
+  try {
+    return assetUploadResponseSchema.parse(payload);
+  } catch {
+    throw new Error("The API returned asset data that does not match the shared response contract.");
+  }
+}
+
+export function verifyContentAsset(assetId: string): Promise<AssetVerificationResponseDto> {
+  return request(
+    \`/api/assets/\${encodeURIComponent(assetId)}/verify\`,
+    assetVerificationResponseSchema,
+    { method: "POST" },
+  );
+}
+
+export function contentAssetDownloadUrl(assetId: string): string {
+  return endpoint(\`/api/assets/\${encodeURIComponent(assetId)}/download\`);
 }

@@ -1,12 +1,23 @@
+import { randomUUID } from "node:crypto";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { appConfig } from "../src/config.js";
 import { createApp } from "../src/app.js";
+import { LocalAssetStore } from "../src/services/asset-store.js";
 import { createDatabase } from "../src/db/database.js";
 import { migrateDatabase } from "../src/db/migrate.js";
 
 const db = createDatabase(appConfig);
-const app = createApp({ db, webOrigin: appConfig.WEB_ORIGIN });
+const assetRoot = join(tmpdir(), "pie-api-assets-" + randomUUID());
+const app = createApp({
+  db,
+  webOrigin: appConfig.WEB_ORIGIN,
+  assetStorage: new LocalAssetStore(assetRoot),
+  assetMaxBytes: 64,
+});
 
 beforeAll(async () => {
   await migrateDatabase(db);
@@ -18,7 +29,11 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
-  await db.destroy();
+  try {
+    await db.destroy();
+  } finally {
+    await rm(assetRoot, { recursive: true, force: true });
+  }
 });
 
 describe("API health", () => {
@@ -137,5 +152,76 @@ describe("GET /api/inbox", () => {
       integration: "telegram-bot",
       senderLabel: "Saved Messages",
     });
+  });
+});
+
+
+describe("local asset storage API", () => {
+  it("stores, deduplicates, verifies and downloads an attached file", async () => {
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ text: "Asset test parent item." });
+    expect(capture.status).toBe(201);
+
+    const bytes = Buffer.from("the original bytes are preserved");
+    const upload = await request(app)
+      .post("/api/inbox/" + capture.body.item.id + "/assets")
+      .set("Content-Type", "text/plain")
+      .set("X-File-Name", encodeURIComponent("original note.txt"))
+      .send(bytes);
+
+    expect(upload.status).toBe(201);
+    expect(upload.body.duplicate).toBe(false);
+    expect(upload.body.asset).toMatchObject({
+      role: "original",
+      filename: "original note.txt",
+      mediaType: "text/plain",
+      byteSize: bytes.byteLength,
+    });
+    expect(upload.body.asset.sha256).toMatch(/^[a-f0-9]{64}$/);
+
+    const duplicate = await request(app)
+      .post("/api/inbox/" + capture.body.item.id + "/assets")
+      .set("Content-Type", "text/plain")
+      .set("X-File-Name", encodeURIComponent("second copy.txt"))
+      .send(bytes);
+    expect(duplicate.status).toBe(200);
+    expect(duplicate.body.duplicate).toBe(true);
+    expect(duplicate.body.asset.id).toBe(upload.body.asset.id);
+
+    const detail = await request(app).get("/api/inbox/" + capture.body.item.id);
+    expect(detail.status).toBe(200);
+    expect(detail.body.assets).toHaveLength(1);
+    expect(detail.body.assets[0].sha256).toBe(upload.body.asset.sha256);
+
+    const verification = await request(app).post("/api/assets/" + upload.body.asset.id + "/verify");
+    expect(verification.status).toBe(200);
+    expect(verification.body.valid).toBe(true);
+    expect(verification.body.actualSha256).toBe(upload.body.asset.sha256);
+    expect(verification.body.actualByteSize).toBe(bytes.byteLength);
+
+    const download = await request(app).get("/api/assets/" + upload.body.asset.id + "/download");
+    expect(download.status).toBe(200);
+    expect(download.headers["content-disposition"]).toContain("attachment");
+    expect(download.headers["x-content-type-options"]).toBe("nosniff");
+    expect(download.headers["cache-control"]).toBe("private, no-store");
+    expect(download.body).toEqual(bytes);
+  });
+
+  it("rejects an upload above the configured size limit", async () => {
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ text: "Size limit test parent." });
+    expect(capture.status).toBe(201);
+
+    const response = await request(app)
+      .post("/api/inbox/" + capture.body.item.id + "/assets")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "too-large.bin")
+      .send(Buffer.alloc(65, 1));
+
+    expect(response.status).toBe(413);
+    expect(response.body.error.code).toBe("ASSET_TOO_LARGE");
+    expect(await db.selectFrom("assets").select("id").execute()).toHaveLength(0);
   });
 });

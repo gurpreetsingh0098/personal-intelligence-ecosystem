@@ -98,7 +98,7 @@ Open separate terminals:
 
 The Vite development server proxies /api and /health requests to http://127.0.0.1:3001 by default. Set API_PROXY_TARGET in the web workspace environment when the local API runs elsewhere. For a deployment where the browser reaches a separately hosted API, set VITE_API_BASE_URL to that API's origin. The API's WEB_ORIGIN must allow the browser origin when a same-origin reverse proxy is not used.
 
-The API exposes /health/live and /health/ready; readiness checks the MariaDB connection. The Inbox currently uses POST /api/captures, GET /api/inbox?limit=50, and GET /api/inbox/:id.
+The API exposes /health/live and /health/ready; readiness checks the MariaDB connection. The Inbox uses POST /api/captures, GET /api/inbox?limit=50, and GET /api/inbox/:id. Local asset endpoints accept raw bytes at POST /api/inbox/:contentId/assets, download an asset at GET /api/assets/:assetId/download, and verify it at POST /api/assets/:assetId/verify.
 
 ### 4. Start the Python processing service
 
@@ -144,7 +144,7 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 
 ## Development status
 
-The first capture/inbox vertical slice now includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, MariaDB migrations, an API-backed Inbox, client-side filtering over the 50 most recent records, and a content-detail pane with source history. The UI validates API responses against shared Zod contracts and includes loading, empty, no-match, error and retry states. External platform extraction, local asset preservation/checksum verification, background processing, AI understanding, semantic retrieval, full-library search, chat, agents and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; local Windows/Docker validation and representative workload benchmarks remain outstanding.
+The first capture/inbox vertical slice now includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, an API-backed Inbox, client-side filtering over the 50 most recent records, and a content-detail pane with source history. Users can attach bounded local files, preserve exact original bytes in a SHA-256 content-addressed store, download them as attachments, and explicitly verify checksums. External platform extraction, background processing, media understanding, full-library search, chat, agents, physical orphan cleanup and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; local Windows/Docker validation and representative workload benchmarks remain outstanding.
 
 ## Brand status
 

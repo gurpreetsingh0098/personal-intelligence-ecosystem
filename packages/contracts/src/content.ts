@@ -16,6 +16,7 @@ export const contentPlatformSchema = z.enum([
 ]);
 
 export const contentKindSchema = z.enum(["link", "text", "image", "video", "audio", "document", "unknown"]);
+export const assetRoleSchema = z.enum(["original", "thumbnail", "preview", "transcript"]);
 export const contentStatusSchema = z.enum([
   "received",
   "queued",
@@ -58,5 +59,9 @@ export type ContentKind = z.infer<typeof contentKindSchema>;
 export type ContentStatus = z.infer<typeof contentStatusSchema>;
 export type ContentItemDto = z.infer<typeof contentItemSchema>;
 export type ContentSourceDto = z.infer<typeof contentSourceSchema>;
+export type AssetRole = z.infer<typeof assetRoleSchema>;
+export type ContentAssetDto = z.infer<typeof contentAssetSchema>;
 export type InboxResponseDto = z.infer<typeof inboxResponseSchema>;
 export type ContentDetailDto = z.infer<typeof contentDetailResponseSchema>;
+export type AssetUploadResponseDto = z.infer<typeof assetUploadResponseSchema>;
+export type AssetVerificationResponseDto = z.infer<typeof assetVerificationResponseSchema>;

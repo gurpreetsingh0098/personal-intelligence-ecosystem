@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import type { CreateCaptureInput } from "@pie/contracts/capture";
-import type { ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
-import { checkReadiness, createCapture, getContentDetail, getInbox } from "./lib/api";
+import type { ContentAssetDto, ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
+import {
+  checkReadiness,
+  contentAssetDownloadUrl,
+  createCapture,
+  getContentDetail,
+  getInbox,
+  uploadContentAsset,
+  verifyContentAsset,
+} from "./lib/api";
 
 type InboxState = "loading" | "ready" | "error";
 type DetailState = "idle" | "loading" | "ready" | "error";
@@ -52,6 +60,13 @@ function statusLabel(status: string): string {
 
 function previewText(item: ContentItemDto): string {
   return item.summary ?? item.rawText ?? item.canonicalUrl ?? "No preview text is available yet.";
+}
+
+function formatBytes(value: number): string {
+  if (value < 1024) return value + " B";
+  if (value < 1024 * 1024) return (value / 1024).toFixed(1) + " KB";
+  if (value < 1024 * 1024 * 1024) return (value / (1024 * 1024)).toFixed(1) + " MB";
+  return (value / (1024 * 1024 * 1024)).toFixed(2) + " GB";
 }
 
 function platformLabel(platform: string): string {
@@ -179,6 +194,15 @@ export default function App() {
 
   const retryDetail = useCallback(() => {
     if (selectedId) loadDetail(selectedId);
+  }, [loadDetail, selectedId]);
+
+  const handleAssetUploaded = useCallback((duplicate: boolean) => {
+    if (selectedId) loadDetail(selectedId);
+    setNotice(
+      duplicate
+        ? "This file is already attached to the item."
+        : "File stored locally and checksum recorded.",
+    );
   }, [loadDetail, selectedId]);
 
   const handleCaptureCreated = useCallback((item: ContentItemDto, duplicate: boolean) => {
@@ -475,7 +499,11 @@ export default function App() {
                   </button>
                 </div>
               ) : detail ? (
-                <ContentDetail detail={detail} onBack={() => setSelectedId(null)} />
+                <ContentDetail
+                  detail={detail}
+                  onBack={() => setSelectedId(null)}
+                  onAssetUploaded={handleAssetUploaded}
+                />
               ) : (
                 <div className="detail-empty">
                   <h2>Content not available</h2>
@@ -500,8 +528,52 @@ export default function App() {
   );
 }
 
-function ContentDetail({ detail, onBack }: { detail: ContentDetailDto; onBack: () => void }) {
+function ContentDetail({
+  detail,
+  onBack,
+  onAssetUploaded,
+}: {
+  detail: ContentDetailDto;
+  onBack: () => void;
+  onAssetUploaded: (duplicate: boolean) => void;
+}) {
   const item = detail.item;
+  const [uploading, setUploading] = useState(false);
+  const [assetError, setAssetError] = useState("");
+  const [verification, setVerification] = useState<
+    Record<string, "checking" | "valid" | "invalid" | "error">
+  >({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+
+    setUploading(true);
+    setAssetError("");
+    let duplicate: boolean | undefined;
+    try {
+      const result = await uploadContentAsset(item.id, file);
+      duplicate = result.duplicate;
+    } catch (error) {
+      setAssetError(error instanceof Error ? error.message : "The file could not be saved.");
+    } finally {
+      setUploading(false);
+    }
+
+    if (duplicate !== undefined) onAssetUploaded(duplicate);
+  }
+
+  async function handleVerify(asset: ContentAssetDto) {
+    setVerification((current) => ({ ...current, [asset.id]: "checking" }));
+    try {
+      const result = await verifyContentAsset(asset.id);
+      setVerification((current) => ({ ...current, [asset.id]: result.valid ? "valid" : "invalid" }));
+    } catch {
+      setVerification((current) => ({ ...current, [asset.id]: "error" }));
+    }
+  }
   return (
     <div className="detail-content">
       <div className="detail-toolbar">
@@ -554,6 +626,84 @@ function ContentDetail({ detail, onBack }: { detail: ContentDetailDto; onBack: (
           <p className="muted-copy">No additional content has been stored for this item yet.</p>
         </section>
       ) : null}
+
+      <section className="detail-section local-assets-section">
+        <div className="section-title-row">
+          <div>
+            <p className="panel-eyebrow">LOCAL FILES</p>
+            <h3>Preserved assets</h3>
+          </div>
+          <span className="source-count">{detail.assets.length}</span>
+        </div>
+
+        <input
+          ref={fileInputRef}
+          className="sr-only"
+          type="file"
+          aria-label="Choose a file to preserve with this item"
+          onChange={handleFileChange}
+          disabled={uploading}
+        />
+        <div className="asset-upload-row">
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+          >
+            {uploading ? "Saving file…" : "＋ Attach a file"}
+          </button>
+          <span>Original bytes · SHA-256 checksummed storage</span>
+        </div>
+        <p className="asset-help">
+          Files are stored locally as-is. This does not extract links or download media from websites.
+        </p>
+        {assetError ? <p className="form-error" role="alert">{assetError}</p> : null}
+
+        {detail.assets.length > 0 ? (
+          <div className="asset-list">
+            {detail.assets.map((asset) => {
+              const state = verification[asset.id];
+              return (
+                <article className="asset-record" key={asset.id}>
+                  <div className="asset-file-mark" aria-hidden="true">↧</div>
+                  <div className="asset-record-copy">
+                    <strong>{asset.filename}</strong>
+                    <span>{asset.role} · {formatBytes(asset.byteSize)} · {asset.mediaType}</span>
+                    <code title={asset.sha256}>SHA-256 {asset.sha256.slice(0, 16)}…</code>
+                    {state ? (
+                      <span className={"asset-verification " + state} role="status">
+                        {state === "checking"
+                          ? "Checking file integrity…"
+                          : state === "valid"
+                            ? "Checksum and file size match"
+                            : state === "invalid"
+                              ? "Integrity mismatch detected"
+                              : "Verification could not be completed"}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="asset-actions">
+                    <a className="asset-action" href={contentAssetDownloadUrl(asset.id)}>
+                      Download
+                    </a>
+                    <button
+                      className="asset-action"
+                      type="button"
+                      onClick={() => void handleVerify(asset)}
+                      disabled={state === "checking"}
+                    >
+                      Verify
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="muted-copy">No files have been preserved with this item yet.</p>
+        )}
+      </section>
 
       <section className="detail-section sources-section">
         <div className="section-title-row">

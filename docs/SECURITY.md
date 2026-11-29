@@ -35,3 +35,17 @@ Use official APIs, user-assisted sharing, authorized bots, exports and other per
 ## Data lifecycle
 
 Document retention periods, export format, deletion behavior, backup retention and how derived records/embeddings are purged or rebuilt. Provide a visible way to inspect and remove captured items and disconnect integrations.
+
+
+## Local asset upload
+
+- The raw upload route is mounted before the JSON body parser and streams the request into a bounded file pipeline; upload bytes are not buffered as JSON or multipart fields.
+- \`Content-Length\` is validated and checked before the stream is accepted when present. The streaming byte counter remains a second limit if the declared length is inaccurate or omitted.
+- The maximum upload size is controlled by \`ASSET_MAX_BYTES\` (default 512 MiB). Keep the limit appropriate for available disk space and the local threat model.
+- The caller-supplied filename is URL-decoded, normalized, stripped of control characters and path components, and stored only as metadata. It is never used to build a filesystem path.
+- Internal object paths are derived only from a validated SHA-256 content key. Upload staging and object directories are created with restrictive permissions where the host filesystem supports them.
+- Completed objects are atomically published without replacing an existing content-addressed object. Existing objects are re-hashed before being reused.
+- Downloads are always \`application/octet-stream\` attachments with \`X-Content-Type-Options: nosniff\` and private/no-store caching; uploaded media types are metadata only and are never rendered inline.
+- The verification endpoint recomputes SHA-256 and byte size from the stored bytes. A match proves file integrity against recorded metadata, not that the content is safe or benign.
+- The application binds to localhost by default. Do not expose these upload/download routes to an untrusted network until authentication, authorization, quotas and abuse controls are implemented.
+- Physical orphan cleanup, malware scanning, media parsing, resumable uploads and Windows host-volume durability testing are not part of this slice.
