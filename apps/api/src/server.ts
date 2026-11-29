@@ -1,20 +1,52 @@
-import { app } from "./app.js";
-import { config } from "./config.js";
+import type { Server } from "node:http";
+import { appConfig } from "./config.js";
+import { createDatabase, pingDatabase } from "./db/database.js";
+import { createApp } from "./app.js";
 
-const server = app.listen(config.PORT, config.HOST, () => {
-  console.info(`API listening on http://${config.HOST}:${config.PORT}`);
-});
+async function startServer(): Promise<{ server: Server; close: () => Promise<void> }> {
+  const db = createDatabase(appConfig);
 
-function shutdown(signal: string): void {
-  console.info(`${signal} received; shutting down API`);
-  server.close((error) => {
-    if (error) {
-      console.error("API shutdown failed", error);
-      process.exit(1);
-    }
-    process.exit(0);
-  });
+  try {
+    await pingDatabase(db);
+    const app = createApp({ db, webOrigin: appConfig.WEB_ORIGIN });
+
+    const server = await new Promise<Server>((resolve, reject) => {
+      const listener = app.listen(appConfig.PORT, appConfig.HOST, () => resolve(listener));
+      listener.once("error", reject);
+    });
+
+    process.stdout.write(`API listening on http://${appConfig.HOST}:${appConfig.PORT}\n`);
+
+    return {
+      server,
+      close: async () => {
+        await new Promise<void>((resolve, reject) => {
+          server.close((error) => error ? reject(error) : resolve());
+        });
+        await db.destroy();
+      }
+    };
+  } catch (error) {
+    await db.destroy();
+    throw error;
+  }
 }
 
-process.once("SIGINT", () => shutdown("SIGINT"));
-process.once("SIGTERM", () => shutdown("SIGTERM"));
+const runtime = await startServer();
+let closing = false;
+
+async function shutdown(signal: string): Promise<void> {
+  if (closing) return;
+  closing = true;
+  process.stdout.write(`Received ${signal}; shutting down API.\n`);
+  try {
+    await runtime.close();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown shutdown error";
+    process.stderr.write(`API shutdown failed: ${message}\n`);
+    process.exitCode = 1;
+  }
+}
+
+process.once("SIGINT", () => void shutdown("SIGINT"));
+process.once("SIGTERM", () => void shutdown("SIGTERM"));
