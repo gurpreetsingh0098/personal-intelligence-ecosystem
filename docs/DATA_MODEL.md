@@ -1,25 +1,26 @@
 # Canonical data model
 
-The relational database is the source of truth. Search indexes and embeddings are derived and rebuildable.
+The relational database is the source of truth. Search indexes, embeddings, thumbnails and other derived artifacts are rebuildable from retained originals and structured records.
 
 ## Core entities
 
 | Entity | Purpose | Important properties |
 |---|---|---|
-| `content_item` | Canonical saved item | kind, status, title, summary, canonical URL, created/updated timestamps |
-| `source_record` | Where/how the item was captured | platform, original URL, external ID, author, message context, capture time |
-| `asset` | Local binary or derived artifact | storage key, MIME type, size, checksum, role, parent asset |
-| `processing_job` | Durable processing lifecycle | job type, status, attempts, priority, input/output refs, error details |
-| `extraction` | AI or deterministic interpretation | schema version, model/provider, prompt/skill version, output JSON, confidence |
-| `evidence_ref` | Provenance for extracted facts | content/asset ID, timestamp range, page, frame or region locator |
-| `tag` | User and system labels | name, namespace, origin |
-| `concept` | Reusable knowledge unit | type, canonical description, review state |
-| `relationship` | Typed links between entities | source, target, relation type, provenance |
-| `collection` | User-curated group | title, description, ordering |
-| `project` | Work context | title, description, status |
-| `conversation` / `message` | AI chat history | scope, content, citations, provider metadata |
-| `skill` / `agent` | Versioned reusable AI capabilities | definition, permissions, version, status |
-| `action_proposal` / `action_run` | Controlled operations | proposed action, policy decision, approval and result |
+| content_item | Canonical saved item | kind, status, title, summary, canonical URL, created/updated timestamps |
+| source_record | Where/how the item was captured | platform, original URL, external ID, author, message context, capture time |
+| asset | Local binary or derived artifact | storage key, MIME type, size, checksum, role, parent asset |
+| processing_job | Durable processing lifecycle | job type, status, attempts, priority, input/output refs, error details |
+| extraction | AI or deterministic interpretation | schema version, model/provider, prompt/skill version, output JSON, confidence |
+| evidence_ref | Provenance for extracted facts | content/asset ID, timestamp range, page, frame or region locator |
+| embedding | Rebuildable semantic representation | entity ref, model/provider/version, dimensions, vector, created time |
+| tag | User and system labels | name, namespace, origin |
+| concept | Reusable knowledge unit | type, canonical description, review state |
+| relationship | Typed links between entities | source, target, relation type, provenance |
+| collection | User-curated group | title, description, ordering |
+| project | Work context | title, description, status |
+| conversation / message | AI chat history | scope, content, citations, provider metadata |
+| skill / agent | Versioned reusable AI capabilities | definition, permissions, version, status |
+| action_proposal / action_run | Controlled operations | proposed action, policy decision, approval and result |
 
 ## Design rules
 
@@ -31,6 +32,8 @@ The relational database is the source of truth. Search indexes and embeddings ar
 6. **Retain failures.** A failed acquisition or extraction remains visible and retryable.
 7. **Make derived data rebuildable.** Embeddings, thumbnails and normalized search documents can be regenerated from retained source data.
 8. **Model uncertainty.** Distinguish explicit, inferred, conflicting and unknown information.
+9. **Record embedding provenance.** Every vector is tied to a model/provider, model version, dimension and normalization policy.
+10. **Do not assume one universal embedding space.** MariaDB's vector indexes are dimension-specific and permit one vector index per table. Use separate tables for incompatible model/dimension spaces, or evaluate Qdrant if the resulting schema becomes impractical.
 
 ## Identity and duplication
 

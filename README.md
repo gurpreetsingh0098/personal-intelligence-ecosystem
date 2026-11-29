@@ -23,37 +23,37 @@ A local-first personal intelligence platform for capturing information from soci
 | Application API | Node.js, TypeScript, Express | Application use cases, auth boundary, persistence and orchestration |
 | Shared contracts | TypeScript + Zod | Validated API and job payloads |
 | Processing service | Python, FastAPI | Media, OCR, transcription, vision and document processing |
-| Relational storage | MariaDB | Source of truth for content metadata, relationships and workflow state |
-| Job queue | Redis | Asynchronous processing coordination |
-| Vector retrieval | Qdrant | Embeddings and semantic retrieval |
+| Relational and vector storage | MariaDB 11.8 LTS | Source of truth, full-text search and initial vector retrieval |
+| Job datastore | Valkey | Queue coordination and transient job state |
+| Queue library | BullMQ (preferred candidate; POC pending) | Retries, concurrency, scheduling and worker coordination |
 | Local inference | Ollama (optional) | Local language and vision model runtime |
 | Original assets | Local filesystem | Original media and derived artifacts, addressed by stable asset IDs |
 
-This is a **modular monolith with separately deployable processing workers**, not a microservices-first system. The first release should keep the number of moving parts low.
+MariaDB 11.8 is selected because its native vector feature is generally available in the 11.8 LTS series. Qdrant is no longer a mandatory first-release service; it remains a fallback if benchmarks or multi-vector requirements exceed MariaDB's fit. Valkey replaces the generic Redis image in the local stack. See the architecture decision and open-source evaluation.
+
+This is a **modular monolith with a separately deployable processing service**, not a microservices-first system. Keep the initial number of moving parts low.
 
 ## Repository layout
 
-```text
-apps/
-  api/                 Node.js application API
-  web/                 React web application
-packages/
-  contracts/           Shared schemas and API/job contracts
-services/
-  processor/           Python media and AI processing service
-infra/
-  docker-compose.yml   Local infrastructure dependencies
-  .env.example         Local environment template
-  mariadb/             Database initialization and migrations
-
-docs/
-  ARCHITECTURE.md
-  DATA_MODEL.md
-  OPEN_SOURCE_ADOPTION.md
-  ROADMAP.md
-  SECURITY.md
-  decisions/           Architecture decision records
-```
+    apps/
+      api/                 Node.js application API
+      web/                 React web application
+    packages/
+      contracts/           Shared schemas and API/job contracts
+    services/
+      processor/           Python media and AI processing service
+    infra/
+      docker-compose.yml   Local infrastructure dependencies
+      .env.example         Local environment template
+      mariadb/             Optional first-boot database scripts
+    docs/
+      ARCHITECTURE.md
+      DATA_MODEL.md
+      OPEN_SOURCE_ADOPTION.md
+      OPEN_SOURCE_EVALUATION.md
+      ROADMAP.md
+      SECURITY.md
+      decisions/           Architecture decision records
 
 ## Getting started
 
@@ -66,55 +66,45 @@ docs/
 
 ### 1. Configure local infrastructure
 
-```powershell
-Copy-Item infra/.env.example infra/.env
-```
+Copy the environment template:
 
-Review `infra/.env`, then start the infrastructure:
+    Copy-Item infra/.env.example infra/.env
 
-```powershell
-docker compose --env-file infra/.env -f infra/docker-compose.yml up -d
-```
+Review infra/.env and replace the example database passwords. Then start the infrastructure:
 
-Ollama is optional and uses the `local-ai` Compose profile:
+    docker compose --env-file infra/.env -f infra/docker-compose.yml up -d
 
-```powershell
-docker compose --env-file infra/.env -f infra/docker-compose.yml --profile local-ai up -d
-```
+Ollama is optional and uses the local-ai Compose profile:
+
+    docker compose --env-file infra/.env -f infra/docker-compose.yml --profile local-ai up -d
+
+For GPU acceleration on Windows, prefer a native Ollama installation on the host and configure the application to connect to it. The Docker profile is an optional alternative and is not configured for GPU passthrough by default.
 
 ### 2. Install JavaScript dependencies
 
 From the repository root:
 
-```powershell
-npm install
-```
+    npm install
 
 ### 3. Start the web application and API
 
 Open separate terminals:
 
-```powershell
-npm run dev:web
-```
+    npm run dev:web
 
-```powershell
-npm run dev:api
-```
+    npm run dev:api
 
-The initial API exposes `/health/live` and `/health/ready`. The readiness endpoint currently checks configuration-level readiness only; database connectivity checks will be added with the persistence implementation.
+The initial API exposes /health/live and /health/ready. The readiness endpoint currently checks configuration-level readiness only; database connectivity checks will be added with the persistence implementation.
 
 ### 4. Start the Python processing service
 
-```powershell
-cd services/processor
-python -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
-python -m pip install -e ".[dev]"
-uvicorn processor.main:app --reload --port 8100
-```
+    cd services/processor
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -e ".[dev]"
+    uvicorn processor.main:app --reload --port 8100
 
-### Local endpoints
+## Local endpoints
 
 | Service | URL |
 |---|---|
@@ -122,8 +112,7 @@ uvicorn processor.main:app --reload --port 8100
 | API | http://127.0.0.1:3001 |
 | Processor | http://127.0.0.1:8100 |
 | MariaDB | 127.0.0.1:3307 |
-| Redis | 127.0.0.1:6379 |
-| Qdrant | http://127.0.0.1:6333 |
+| Valkey | 127.0.0.1:6379 |
 | Ollama (optional) | http://127.0.0.1:11434 |
 
 ## Documentation
@@ -131,6 +120,7 @@ uvicorn processor.main:app --reload --port 8100
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data model](docs/DATA_MODEL.md)
 - [Open-source adoption policy](docs/OPEN_SOURCE_ADOPTION.md)
+- [Open-source landscape evaluation](docs/OPEN_SOURCE_EVALUATION.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Security model](docs/SECURITY.md)
 - [Architecture decisions](docs/decisions/)
@@ -138,7 +128,7 @@ uvicorn processor.main:app --reload --port 8100
 
 ## Development status
 
-This repository is an architecture-first starter scaffold. It does not yet implement production ingestion, social-platform extraction, AI processing, semantic retrieval, chat, agents or domain workspaces. See [the roadmap](docs/ROADMAP.md) for planned delivery.
+This repository is an architecture-first starter scaffold. It does not yet implement production ingestion, social-platform extraction, AI processing, semantic retrieval, chat, agents or domain workspaces. The open-source decisions in the evaluation document are not all production integrations: items marked POC or candidate must pass a proof of concept before adoption. See the roadmap for planned delivery.
 
 ## Brand status
 

@@ -2,21 +2,24 @@
 
 ## Goals
 
-Build a local-first system that accepts links/files/messages from multiple sources, preserves source material, extracts structured knowledge, relates it to projects and concepts, and supports controlled AI-assisted actions.
+Build a local-first system that accepts links, files and messages from multiple sources; preserves permitted source material; extracts structured knowledge; relates it to projects and concepts; and supports controlled AI-assisted actions.
 
 ## Architectural shape
 
-Start with a modular monolith and independently deployable processing service:
+Start with a modular monolith and one separately deployable processing service:
 
 - **Web:** presentation layer only; no direct database or connector credentials.
 - **API:** application boundary and owner of durable business state.
 - **Contracts:** versioned schemas for requests, events and jobs.
 - **Processor:** isolated Python runtime for media and model-heavy operations.
-- **MariaDB:** source of truth for content metadata, permissions, relationships, jobs and audit history.
+- **MariaDB 11.8 LTS:** source of truth for content metadata, permissions, relationships, jobs, audit history, full-text search and initial vector retrieval.
 - **Local filesystem:** original and derived binary assets, addressed by stable asset IDs.
-- **Redis:** transient job coordination, not the system of record.
-- **Qdrant:** rebuildable semantic index; never the only copy of knowledge.
+- **Valkey:** queue coordination and transient queue state; it is not the system of record.
+- **BullMQ:** preferred job-queue library candidate, pending a Windows/Docker proof of concept. Keep it behind a first-party queue interface.
 - **Ollama:** optional local inference provider behind a model-provider interface.
+- **Qdrant:** not deployed in the first release. Reconsider only if measured vector-search needs exceed MariaDB's native vector capabilities.
+
+MariaDB Community Server 11.8 makes native vector search generally available in an LTS release. The current image is pinned to the 11.8.10 maintenance release. MariaDB vector indexes are dimensionality-specific and only one vector index can be defined per table; use a separate embedding table for each incompatible model/dimension space. Keep the query form compatible with the MariaDB vector-index optimizer. See ADR 0004 and the open-source evaluation.
 
 ## Core pipeline
 
@@ -35,25 +38,33 @@ Start with a modular monolith and independently deployable processing service:
 
 ### Connectors
 
-A connector translates a platform's authorized API/export/capture mechanism into the canonical capture contract. It reports its capabilities and limitations. It does not own the content database or AI interpretation.
+A connector translates a platform's authorized API, export, bot or user-assisted capture mechanism into the canonical capture contract. It reports its capabilities and limitations. It does not own the content database or AI interpretation.
 
 ### Acquisition adapters
 
-Adapters resolve and retrieve platform content where legally and technically accessible. They must be isolated from internal networks and revalidate redirect destinations. A failed fetch must not discard the submitted URL or original message context.
+Adapters resolve and retrieve platform content where legally and technically accessible. They must be isolated from internal networks and revalidate redirect destinations. A failed fetch must not discard the submitted URL or original message context. Prefer maintained acquisition tools such as yt-dlp behind a narrow adapter; platform access rules and tool-specific licences still apply.
 
 ### Processing jobs
 
-Jobs carry IDs, versioned payloads and asset references. Avoid passing large binary payloads through Redis or application APIs. Jobs must be observable, retry-safe and idempotent where possible.
+Jobs carry IDs, versioned payloads and asset references. Do not pass large binary payloads through Valkey or application APIs. Jobs must be observable, retry-safe and idempotent where possible. Assume at-least-once delivery and persist durable job state in MariaDB.
 
 ### AI providers
 
-Model calls go through provider interfaces. Store model/provider, model version, prompt/skill version, schema version and output status with each extraction. Cloud inference must be opt-in and disclose data egress.
+Model calls go through provider interfaces. Store model/provider, model version, prompt/skill version, schema version and output status with each extraction. Cloud inference must be opt-in and disclose data egress. Model weights have licences separate from the inference runtime.
+
+### Assets and documents
+
+Original files live in the local asset store. Parsing and transcription tools operate on controlled copies or stable asset references. Never treat a temporary parser workspace as the permanent archive. Evaluate Docling for complex document parsing and faster-whisper for transcription; benchmark OCR engines before choosing a default.
+
+### Search and embeddings
+
+MariaDB is the initial system of record and vector index. Store the embedding model, version and dimensions with every embedding record. Keep embeddings rebuildable from retained source text/assets. Because MariaDB's vector index is dimensionality-specific and limited to one vector index per table, separate incompatible embedding spaces into separate tables. Qdrant is an optional later replacement or supplement if benchmarks demonstrate a need for multiple vector collections, advanced filtered retrieval or independent scaling.
 
 ### Domain workspaces
 
-- **Design:** screenshot interpretation, design tokens, component trees and code generation.
-- **Trading:** rule extraction, strategy modules, validation, backtesting and code export.
-- **Media:** title identification, watchlists and controlled Radarr/Sonarr actions.
+- **Design:** screenshot interpretation, design tokens, component trees and code generation. Evaluate screenshot-to-code as a generation prototype; generated projects must run in a restricted workspace.
+- **Trading:** rule extraction, strategy modules, validation, backtesting and code export. Strategy specifications and composition rules remain first-party product logic; external engines such as LEAN are optional backtest adapters only.
+- **Media:** title identification, watchlists and controlled Radarr/Sonarr API actions.
 - **Research:** source-backed notes, concepts and comparisons.
 
 Domain workspaces reuse content, assets, search and chat, but domain-specific logic stays in its own module.
@@ -65,8 +76,10 @@ Domain workspaces reuse content, assets, search and chat, but domain-specific lo
 - Autonomous execution of trades.
 - Unrestricted scraping or bypassing platform access controls.
 - Multi-tenant hosted SaaS architecture.
+- Embedding a complete third-party knowledge application as our product shell.
 - Building a custom workflow engine before core user journeys are proven.
+- Operating a separate vector database before native MariaDB vector search is benchmarked.
 
 ## Evolution criteria
 
-Extract a new deployable service only when there is evidence of independent scaling needs, a different security boundary, a distinct runtime requirement, or a team/ownership boundary. Prefer module boundaries and contracts before service boundaries.
+Extract a new deployable service only when there is evidence of independent scaling needs, a different security boundary, a distinct runtime requirement, or a team/ownership boundary. Add Qdrant only when its advantages are demonstrated with our representative corpus and retrieval benchmarks. Prefer module boundaries and contracts before service boundaries.

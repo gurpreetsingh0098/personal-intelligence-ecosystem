@@ -5,9 +5,16 @@
 - [x] Create initial repository scaffold.
 - [x] Document product principles and system boundaries.
 - [x] Add local infrastructure template.
-- [ ] Confirm final brand and repository visibility.
-- [ ] Establish migration strategy and database access layer.
-- [ ] Add CI, formatting, linting and test conventions after dependency lockfiles are generated.
+- [x] Make open-source landscape research mandatory before feature implementation.
+- [x] Complete the first-pass reuse evaluation and record build-versus-reuse decisions.
+- [x] Select MariaDB 11.8 LTS native vector search for the initial vector layer; defer Qdrant pending benchmarks.
+- [x] Replace the Redis image with Valkey; select BullMQ as the preferred queue-library proof-of-concept.
+- [ ] Run a local MariaDB 11.8 vector-index proof of concept with representative dimensions and retrieval queries.
+- [ ] Run a BullMQ + Valkey proof of concept on Windows/Docker, including retry, cancellation, restart recovery and idempotency.
+- [ ] Benchmark transcription, OCR and document extraction candidates on representative files and the target GPU.
+- [ ] Validate screenshot-to-code prototype quality and safe preview isolation.
+- [ ] Establish database migration strategy and access layer.
+- [ ] Pin and install application dependencies, generate lockfiles, then add CI, formatting, linting and tests.
 - [ ] Add local secret/configuration validation and setup verification.
 
 ## Phase 1 — Capture and library vertical slice
@@ -16,41 +23,45 @@
 - [ ] Create MariaDB schema and migration runner.
 - [ ] Build inbox and content detail UI.
 - [ ] Implement local asset storage and checksum verification.
-- [ ] Add general web-page metadata extraction.
-- [ ] Add one video source adapter (YouTube, subject to access and platform rules).
-- [ ] Add a durable job lifecycle and processing progress UI.
-- [ ] Implement basic full-text search, tags and collections.
+- [ ] Integrate permitted web-page extraction behind an adapter.
+- [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
+- [ ] Add a durable BullMQ job lifecycle and processing progress UI after the queue POC.
+- [ ] Implement full-text search and tags/collections.
 - [ ] Add a grounded chat flow over one content item.
+- [ ] Add native MariaDB vector search after its POC; do not add Qdrant unless the benchmark requires it.
 
 **Acceptance:** capture a URL, preserve its source and accessible assets locally, inspect processing stages, search it, and ask questions with citations to source evidence.
 
 ## Phase 2 — Multimodal understanding
 
-- [ ] Add transcription and timestamped segments.
-- [ ] Add image OCR and vision analysis.
+- [ ] Add faster-whisper transcription and timestamped segments after accuracy/performance evaluation.
+- [ ] Add image OCR and vision analysis; compare PaddleOCR and Tesseract.
 - [ ] Add video frame sampling and frame-to-transcript alignment.
-- [ ] Add document parsing.
+- [ ] Evaluate Docling against lighter document parsers for PDFs, DOCX, PPTX and tables.
 - [ ] Add classification and structured extraction schemas.
 - [ ] Add provenance, review and reprocessing controls.
-- [ ] Add embeddings and hybrid retrieval with Qdrant.
+- [ ] Add embeddings and hybrid retrieval on the MariaDB vector layer.
+- [ ] Reconsider Qdrant only if measurable functional or performance limits appear.
 
 ## Phase 3 — Capture integrations and general knowledge
 
-- [ ] Telegram capture bot.
-- [ ] Discord bot for explicitly authorized servers/channels.
-- [ ] WhatsApp share-to-capture and supported exports.
-- [ ] Browser extension / share target.
+- [ ] Telegram capture bot (evaluate grammY).
+- [ ] Discord bot for explicitly authorized servers/channels (evaluate discord.js).
+- [ ] WhatsApp share-to-capture and supported exports using permitted official/user-assisted paths.
+- [ ] Browser extension / share target (evaluate WXT).
 - [ ] Additional platform adapters based on official API access and permitted acquisition methods.
 - [ ] Cross-content concept and project relationships.
 
 ## Phase 4 — Specialized workspaces
 
 - [ ] UI/UX design analysis and token extraction.
-- [ ] Screenshot-to-interface generation and live preview sandbox.
+- [ ] Prototype screenshot-to-interface generation using screenshot-to-code; adopt only if quality, output safety and local/cloud provider requirements meet acceptance criteria.
+- [ ] Live preview sandbox with restricted filesystem/network/process permissions.
 - [ ] Design principles with source timestamps and evidence.
 - [ ] Media title recognition and independent watchlists.
-- [ ] Radarr/Sonarr integrations with approval gates.
+- [ ] Radarr/Sonarr API integrations with approval gates.
 - [ ] Research workspace and comparison tools.
+- [ ] Evaluate Haystack versus LlamaIndex only if the first-party retrieval layer becomes costly to maintain.
 
 ## Phase 5 — Trading Intelligence Lab
 
@@ -59,6 +70,7 @@
 - [ ] Reusable context/setup/confirmation/entry/risk/exit module contracts.
 - [ ] Visual strategy composer.
 - [ ] Deterministic signal evaluation and backtest interface.
+- [ ] Evaluate LEAN as an optional backtesting adapter against MT4-native validation requirements.
 - [ ] MQL4/MQL5 export and generated-code validation.
 - [ ] Performance comparison and strategy version history.
 
@@ -75,4 +87,4 @@ No extracted strategy may be represented as validated or enabled for live tradin
 
 ## Delivery rule
 
-Complete vertical slices. Do not build every connector before the first end-to-end capture path works. Each phase should deliver tested behavior and documented limitations.
+Complete vertical slices. Do not build every connector before the first end-to-end capture path works. Each phase should deliver tested behavior and documented limitations. Every feature starts with the reuse-first evaluation in docs/OPEN_SOURCE_ADOPTION.md.
