@@ -10,7 +10,7 @@ const environmentSchema = z.object({
   MARIADB_DATABASE: z.string().min(1).default("personal_intelligence"),
   MARIADB_USER: z.string().min(1).default("app"),
   MARIADB_PASSWORD: z.string().min(1),
-  MARIADB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(50).default(10)
+  MARIADB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(50).default(10),
 });
 
 const result = environmentSchema.safeParse(process.env);

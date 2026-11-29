@@ -16,10 +16,10 @@ export async function migrateDatabase(db: Kysely<DatabaseSchema>): Promise<strin
       fs: { readdir: (directoryPath) => fs.readdir(directoryPath) },
       path: { join },
       migrationFolder: migrationsDirectory,
-      import: (filePath) => import(pathToFileURL(filePath).href)
+      import: (filePath) => import(pathToFileURL(filePath).href),
     }),
     // MariaDB DDL implicitly commits, so avoid promising transactional DDL rollback.
-    disableTransactions: true
+    disableTransactions: true,
   });
 
   const result = await migrator.migrateToLatest();
@@ -27,14 +27,10 @@ export async function migrateDatabase(db: Kysely<DatabaseSchema>): Promise<strin
 
   const failures = (result.results ?? []).filter((item) => item.status !== "Success");
   if (failures.length > 0) {
-    throw new Error(
-      `Migration failure: ${failures.map((item) => item.migrationName).join(", ")}`
-    );
+    throw new Error(`Migration failure: ${failures.map((item) => item.migrationName).join(", ")}`);
   }
 
-  return (result.results ?? [])
-    .filter((item) => item.status === "Success")
-    .map((item) => item.migrationName);
+  return (result.results ?? []).filter((item) => item.status === "Success").map((item) => item.migrationName);
 }
 
 async function main(): Promise<void> {

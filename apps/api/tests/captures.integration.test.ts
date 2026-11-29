@@ -48,10 +48,11 @@ describe("POST /api/captures", () => {
       kind: "link",
       status: "received",
       title: "example.com",
-      canonicalUrl: "https://example.com/article"
+      canonicalUrl: "https://example.com/article",
     });
 
-    const source = await db.selectFrom("source_records")
+    const source = await db
+      .selectFrom("source_records")
       .select(["original_url", "platform"])
       .executeTakeFirstOrThrow();
 
@@ -99,9 +100,7 @@ describe("POST /api/captures", () => {
   });
 
   it("rejects non-HTTP URL schemes and empty capture payloads", async () => {
-    const invalidUrl = await request(app)
-      .post("/api/captures")
-      .send({ url: "file:///etc/passwd" });
+    const invalidUrl = await request(app).post("/api/captures").send({ url: "file:///etc/passwd" });
     const empty = await request(app).post("/api/captures").send({});
 
     expect(invalidUrl.status).toBe(400);
@@ -111,9 +110,7 @@ describe("POST /api/captures", () => {
 
 describe("GET /api/inbox", () => {
   it("lists captured items and returns their source provenance", async () => {
-    const first = await request(app)
-      .post("/api/captures")
-      .send({ text: "First note." });
+    const first = await request(app).post("/api/captures").send({ text: "First note." });
     const second = await request(app)
       .post("/api/captures")
       .send({
@@ -121,8 +118,8 @@ describe("GET /api/inbox", () => {
         platformHint: "telegram",
         sourceContext: {
           integration: "telegram-bot",
-          senderLabel: "Saved Messages"
-        }
+          senderLabel: "Saved Messages",
+        },
       });
 
     expect(first.status).toBe(201);
@@ -138,7 +135,7 @@ describe("GET /api/inbox", () => {
     expect(detail.body.sources[0]).toMatchObject({
       platform: "telegram",
       integration: "telegram-bot",
-      senderLabel: "Saved Messages"
+      senderLabel: "Saved Messages",
     });
   });
 });

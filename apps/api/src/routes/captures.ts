@@ -17,8 +17,8 @@ export function createCapturesRouter(db: Kysely<DatabaseSchema>): Router {
         error: {
           code: "VALIDATION_ERROR",
           message: "Capture input is invalid.",
-          details: parsed.error.flatten()
-        }
+          details: parsed.error.flatten(),
+        },
       });
       return;
     }
@@ -31,8 +31,8 @@ export function createCapturesRouter(db: Kysely<DatabaseSchema>): Router {
         response.status(400).json({
           error: {
             code: "INVALID_IDEMPOTENCY_KEY",
-            message: "Idempotency-Key must contain 1–256 characters."
-          }
+            message: "Idempotency-Key must contain 1–256 characters.",
+          },
         });
         return;
       }
@@ -45,7 +45,7 @@ export function createCapturesRouter(db: Kysely<DatabaseSchema>): Router {
     } catch (error) {
       if (error instanceof IdempotencyConflictError) {
         response.status(409).json({
-          error: { code: "IDEMPOTENCY_CONFLICT", message: error.message }
+          error: { code: "IDEMPOTENCY_CONFLICT", message: error.message },
         });
         return;
       }

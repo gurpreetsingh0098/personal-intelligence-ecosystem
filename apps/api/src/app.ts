@@ -36,40 +36,37 @@ export function createApp(dependencies: AppDependencies) {
 
   app.use((_request, response) => {
     response.status(404).json({
-      error: { code: "NOT_FOUND", message: "Route not found" }
+      error: { code: "NOT_FOUND", message: "Route not found" },
     });
   });
 
-  app.use((
-    error: unknown,
-    _request: express.Request,
-    response: express.Response,
-    next: express.NextFunction
-  ) => {
-    if (response.headersSent) {
-      next(error);
-      return;
-    }
+  app.use(
+    (error: unknown, _request: express.Request, response: express.Response, next: express.NextFunction) => {
+      if (response.headersSent) {
+        next(error);
+        return;
+      }
 
-    if (
-      error &&
-      typeof error === "object" &&
-      "status" in error &&
-      error.status === 400 &&
-      error instanceof SyntaxError
-    ) {
-      response.status(400).json({
-        error: { code: "INVALID_JSON", message: "Request body must contain valid JSON." }
+      if (
+        error &&
+        typeof error === "object" &&
+        "status" in error &&
+        error.status === 400 &&
+        error instanceof SyntaxError
+      ) {
+        response.status(400).json({
+          error: { code: "INVALID_JSON", message: "Request body must contain valid JSON." },
+        });
+        return;
+      }
+
+      const message = error instanceof Error ? error.message : "Unknown error";
+      console.error("Unhandled API request failure:", message);
+      response.status(500).json({
+        error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." },
       });
-      return;
-    }
-
-    const message = error instanceof Error ? error.message : "Unknown error";
-    console.error("Unhandled API request failure:", message);
-    response.status(500).json({
-      error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." }
-    });
-  });
+    },
+  );
 
   return app;
 }

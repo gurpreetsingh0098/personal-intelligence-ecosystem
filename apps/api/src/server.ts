@@ -21,10 +21,10 @@ async function startServer(): Promise<{ server: Server; close: () => Promise<voi
       server,
       close: async () => {
         await new Promise<void>((resolve, reject) => {
-          server.close((error) => error ? reject(error) : resolve());
+          server.close((error) => (error ? reject(error) : resolve()));
         });
         await db.destroy();
-      }
+      },
     };
   } catch (error) {
     await db.destroy();

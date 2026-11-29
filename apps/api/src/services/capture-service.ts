@@ -62,7 +62,7 @@ function toDto(row: ContentRow): ContentItemDto {
     rawText: row.raw_text,
     canonicalUrl: row.canonical_url,
     createdAt: new Date(row.created_at).toISOString(),
-    updatedAt: new Date(row.updated_at).toISOString()
+    updatedAt: new Date(row.updated_at).toISOString(),
   };
 }
 
@@ -77,7 +77,7 @@ function sourceValues(
   sourceId: string,
   contentId: string,
   idempotencyHash: string | null,
-  requestHash: string | null
+  requestHash: string | null,
 ) {
   return {
     id: sourceId,
@@ -89,13 +89,13 @@ function sourceValues(
     sender_label: input.sourceContext?.senderLabel ?? null,
     captured_at: input.sourceContext?.capturedAt ? new Date(input.sourceContext.capturedAt) : new Date(),
     idempotency_key: idempotencyHash,
-    request_hash: requestHash
+    request_hash: requestHash,
   };
 }
 
 async function findByIdempotency(
   db: Kysely<DatabaseSchema>,
-  idempotencyHash: string
+  idempotencyHash: string,
 ): Promise<{ item: ContentRow; requestHash: string | null } | undefined> {
   const row = await db
     .selectFrom("source_records")
@@ -112,7 +112,7 @@ async function findByIdempotency(
       "content_items.created_at",
       "content_items.updated_at",
       "content_items.deleted_at",
-      "source_records.request_hash"
+      "source_records.request_hash",
     ])
     .where("source_records.idempotency_key", "=", idempotencyHash)
     .executeTakeFirst();
@@ -131,17 +131,15 @@ async function findByIdempotency(
       canonical_url_hash: row.canonical_url_hash,
       created_at: row.created_at,
       updated_at: row.updated_at,
-      deleted_at: row.deleted_at
+      deleted_at: row.deleted_at,
     },
-    requestHash: row.request_hash
+    requestHash: row.request_hash,
   };
 }
 
-async function findByUrlHash(
-  db: Kysely<DatabaseSchema>,
-  urlHash: string
-): Promise<ContentRow | undefined> {
-  return db.selectFrom("content_items")
+async function findByUrlHash(db: Kysely<DatabaseSchema>, urlHash: string): Promise<ContentRow | undefined> {
+  return db
+    .selectFrom("content_items")
     .selectAll()
     .where("canonical_url_hash", "=", urlHash)
     .where("deleted_at", "is", null)
@@ -159,10 +157,11 @@ async function recordDuplicateSource(
   input: CreateCaptureInput,
   existing: ContentRow,
   idempotencyHash: string | null,
-  requestHash: string | null
+  requestHash: string | null,
 ): Promise<CaptureResult> {
   try {
-    await db.insertInto("source_records")
+    await db
+      .insertInto("source_records")
       .values(sourceValues(input, randomUUID(), existing.id, idempotencyHash, requestHash))
       .execute();
   } catch (error) {
@@ -182,14 +181,12 @@ async function recordDuplicateSource(
 export async function createCapture(
   db: Kysely<DatabaseSchema>,
   input: CreateCaptureInput,
-  idempotencyKey?: string
+  idempotencyKey?: string,
 ): Promise<CaptureResult> {
   const canonicalUrl = input.url ? normalizeCaptureUrl(input.url) : null;
   const urlHash = canonicalUrl ? sha256(canonicalUrl) : null;
   const idempotencyHash = idempotencyKey ? sha256(idempotencyKey.trim()) : null;
-  const requestFingerprint = idempotencyHash
-    ? sha256(JSON.stringify({ ...input, url: canonicalUrl }))
-    : null;
+  const requestFingerprint = idempotencyHash ? sha256(JSON.stringify({ ...input, url: canonicalUrl })) : null;
 
   if (idempotencyHash) {
     const existing = await findByIdempotency(db, idempotencyHash);
@@ -213,20 +210,24 @@ export async function createCapture(
   const now = new Date();
   try {
     await db.transaction().execute(async (trx) => {
-      await trx.insertInto("content_items").values({
-        id: contentId,
-        kind: input.url ? "link" : "text",
-        status: "received",
-        title: defaultTitle(input, canonicalUrl),
-        summary: null,
-        raw_text: input.text ?? null,
-        canonical_url: canonicalUrl,
-        canonical_url_hash: urlHash,
-        created_at: now,
-        updated_at: now
-      }).execute();
+      await trx
+        .insertInto("content_items")
+        .values({
+          id: contentId,
+          kind: input.url ? "link" : "text",
+          status: "received",
+          title: defaultTitle(input, canonicalUrl),
+          summary: null,
+          raw_text: input.text ?? null,
+          canonical_url: canonicalUrl,
+          canonical_url_hash: urlHash,
+          created_at: now,
+          updated_at: now,
+        })
+        .execute();
 
-      await trx.insertInto("source_records")
+      await trx
+        .insertInto("source_records")
         .values(sourceValues(input, randomUUID(), contentId, idempotencyHash, requestFingerprint))
         .execute();
     });
@@ -251,18 +252,18 @@ export async function createCapture(
     throw error;
   }
 
-  const created = await db.selectFrom("content_items").selectAll()
+  const created = await db
+    .selectFrom("content_items")
+    .selectAll()
     .where("id", "=", contentId)
     .executeTakeFirstOrThrow();
 
   return { item: toDto(created), duplicate: false };
 }
 
-export async function getInbox(
-  db: Kysely<DatabaseSchema>,
-  limit = 50
-): Promise<ContentItemDto[]> {
-  const rows = await db.selectFrom("content_items")
+export async function getInbox(db: Kysely<DatabaseSchema>, limit = 50): Promise<ContentItemDto[]> {
+  const rows = await db
+    .selectFrom("content_items")
     .selectAll()
     .where("deleted_at", "is", null)
     .orderBy("created_at", "desc")
@@ -287,15 +288,18 @@ export interface ContentDetailDto {
 
 export async function getContent(
   db: Kysely<DatabaseSchema>,
-  id: string
+  id: string,
 ): Promise<ContentDetailDto | undefined> {
-  const item = await db.selectFrom("content_items").selectAll()
+  const item = await db
+    .selectFrom("content_items")
+    .selectAll()
     .where("id", "=", id)
     .where("deleted_at", "is", null)
     .executeTakeFirst();
   if (!item) return undefined;
 
-  const sources = await db.selectFrom("source_records")
+  const sources = await db
+    .selectFrom("source_records")
     .select(["id", "platform", "original_url", "integration", "sender_label", "captured_at"])
     .where("content_id", "=", id)
     .orderBy("captured_at", "desc")
@@ -310,7 +314,7 @@ export async function getContent(
       originalUrl: source.original_url,
       integration: source.integration,
       senderLabel: source.sender_label,
-      capturedAt: new Date(source.captured_at).toISOString()
-    }))
+      capturedAt: new Date(source.captured_at).toISOString(),
+    })),
   };
 }

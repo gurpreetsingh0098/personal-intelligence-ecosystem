@@ -22,12 +22,12 @@ export const createCaptureSchema = z
         integration: z.string().trim().min(1).max(80).optional(),
         externalMessageId: z.string().trim().max(256).optional(),
         senderLabel: z.string().trim().max(256).optional(),
-        capturedAt: z.iso.datetime().optional()
+        capturedAt: z.iso.datetime().optional(),
       })
-      .optional()
+      .optional(),
   })
   .refine((value) => Boolean(value.url || value.text), {
-    message: "At least one of url or text must be provided"
+    message: "At least one of url or text must be provided",
   });
 
 export type CreateCaptureInput = z.infer<typeof createCaptureSchema>;

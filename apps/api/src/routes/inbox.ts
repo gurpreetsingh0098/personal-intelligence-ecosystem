@@ -5,7 +5,7 @@ import type { DatabaseSchema } from "../db/types.js";
 import { getContent, getInbox } from "../services/capture-service.js";
 
 const inboxQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(50)
+  limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 const idSchema = z.uuid();
 
@@ -16,7 +16,7 @@ export function createInboxRouter(db: Kysely<DatabaseSchema>): Router {
     const parsed = inboxQuerySchema.safeParse(request.query);
     if (!parsed.success) {
       response.status(400).json({
-        error: { code: "VALIDATION_ERROR", message: "Inbox query is invalid." }
+        error: { code: "VALIDATION_ERROR", message: "Inbox query is invalid." },
       });
       return;
     }
@@ -29,7 +29,7 @@ export function createInboxRouter(db: Kysely<DatabaseSchema>): Router {
     const parsedId = idSchema.safeParse(request.params.id);
     if (!parsedId.success) {
       response.status(400).json({
-        error: { code: "INVALID_CONTENT_ID", message: "Content ID must be a UUID." }
+        error: { code: "INVALID_CONTENT_ID", message: "Content ID must be a UUID." },
       });
       return;
     }
@@ -37,7 +37,7 @@ export function createInboxRouter(db: Kysely<DatabaseSchema>): Router {
     const result = await getContent(db, parsedId.data);
     if (!result) {
       response.status(404).json({
-        error: { code: "CONTENT_NOT_FOUND", message: "The requested content item does not exist." }
+        error: { code: "CONTENT_NOT_FOUND", message: "The requested content item does not exist." },
       });
       return;
     }

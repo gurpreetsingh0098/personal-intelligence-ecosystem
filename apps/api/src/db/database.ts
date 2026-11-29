@@ -3,15 +3,17 @@ import { Kysely, MysqlDialect, sql } from "kysely";
 import type { AppConfig } from "../config.js";
 import type { DatabaseSchema } from "./types.js";
 
-export function createDatabase(config: Pick<
-  AppConfig,
-  | "MARIADB_HOST"
-  | "MARIADB_PORT"
-  | "MARIADB_USER"
-  | "MARIADB_PASSWORD"
-  | "MARIADB_DATABASE"
-  | "MARIADB_CONNECTION_LIMIT"
->): Kysely<DatabaseSchema> {
+export function createDatabase(
+  config: Pick<
+    AppConfig,
+    | "MARIADB_HOST"
+    | "MARIADB_PORT"
+    | "MARIADB_USER"
+    | "MARIADB_PASSWORD"
+    | "MARIADB_DATABASE"
+    | "MARIADB_CONNECTION_LIMIT"
+  >,
+): Kysely<DatabaseSchema> {
   const pool = createPool({
     host: config.MARIADB_HOST,
     port: config.MARIADB_PORT,
@@ -24,11 +26,11 @@ export function createDatabase(config: Pick<
     queueLimit: 0,
     timezone: "Z",
     enableKeepAlive: true,
-    keepAliveInitialDelay: 0
+    keepAliveInitialDelay: 0,
   });
 
   return new Kysely<DatabaseSchema>({
-    dialect: new MysqlDialect({ pool })
+    dialect: new MysqlDialect({ pool }),
   });
 }
 
