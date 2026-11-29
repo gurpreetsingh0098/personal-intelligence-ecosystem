@@ -217,7 +217,7 @@ async function main() {
   );
   assert.equal(first.id, duplicate.id, "same jobId should resolve to the same stored job");
   const dedupeResult = await first.waitUntilFinished(events, 15_000);
-  assert.equal(dedupeResult.payload, "first-write-wins");
+  assert.deepEqual(dedupeResult, {\n    name: "deduplication",\n    payload: { payload: "first-write-wins" },\n  });
   console.log("PASS: duplicate job IDs are deduplicated.");
 
   // The processor deliberately fails twice. BullMQ must retry and then complete.
