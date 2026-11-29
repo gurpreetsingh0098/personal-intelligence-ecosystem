@@ -1,21 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Kysely, Selectable } from "kysely";
 import type { CreateCaptureInput } from "@pie/contracts/capture";
+import type { ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
 import type { ContentItemsTable, DatabaseSchema } from "../db/types.js";
 
 type ContentRow = Selectable<ContentItemsTable>;
-
-export interface ContentItemDto {
-  id: string;
-  kind: string;
-  status: string;
-  title: string;
-  summary: string | null;
-  rawText: string | null;
-  canonicalUrl: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
 
 export interface CaptureResult {
   item: ContentItemDto;
@@ -272,18 +261,6 @@ export async function getInbox(db: Kysely<DatabaseSchema>, limit = 50): Promise<
     .execute();
 
   return rows.map(toDto);
-}
-
-export interface ContentDetailDto {
-  item: ContentItemDto;
-  sources: Array<{
-    id: string;
-    platform: string;
-    originalUrl: string | null;
-    integration: string | null;
-    senderLabel: string | null;
-    capturedAt: string;
-  }>;
 }
 
 export async function getContent(

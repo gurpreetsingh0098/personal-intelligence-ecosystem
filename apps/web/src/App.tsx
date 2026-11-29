@@ -1,134 +1,692 @@
-const workspaces = [
-  { name: "Design Studio", description: "Interfaces, references and design systems", icon: "◈" },
-  { name: "Trading Lab", description: "Strategies, rules and research", icon: "⌁" },
-  { name: "Media Desk", description: "Films, series and watchlists", icon: "▣" },
-  { name: "Research", description: "Ideas, concepts and source material", icon: "⌘" },
-];
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import type { CreateCaptureInput } from "@pie/contracts/capture";
+import type { ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
+import { checkReadiness, createCapture, getContentDetail, getInbox } from "./lib/api";
+
+type InboxState = "loading" | "ready" | "error";
+type DetailState = "idle" | "loading" | "ready" | "error";
+type ServiceState = "checking" | "ready" | "offline";
+type ItemFilter = "all" | "link" | "text";
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+}
+
+function formatDateTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function kindLabel(kind: string): string {
+  const labels: Record<string, string> = {
+    link: "Link",
+    text: "Note",
+    image: "Image",
+    video: "Video",
+    audio: "Audio",
+    document: "Document",
+  };
+  return labels[kind] ?? "Item";
+}
+
+function statusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    received: "Received",
+    queued: "Queued",
+    acquiring: "Acquiring",
+    processing: "Processing",
+    ready: "Ready",
+    needs_review: "Review needed",
+    failed: "Failed",
+  };
+  return labels[status] ?? "Unknown status";
+}
+
+function previewText(item: ContentItemDto): string {
+  return item.summary ?? item.rawText ?? item.canonicalUrl ?? "No preview text is available yet.";
+}
+
+function platformLabel(platform: string): string {
+  const labels: Record<string, string> = {
+    manual: "Manual capture",
+    web: "Web",
+    whatsapp: "WhatsApp",
+    telegram: "Telegram",
+    discord: "Discord",
+    instagram: "Instagram",
+    pinterest: "Pinterest",
+    youtube: "YouTube",
+    x: "X",
+    reddit: "Reddit",
+    tiktok: "TikTok",
+    other: "Other source",
+  };
+  return labels[platform] ?? platform;
+}
 
 export default function App() {
+  const [items, setItems] = useState<ContentItemDto[]>([]);
+  const [inboxState, setInboxState] = useState<InboxState>("loading");
+  const [inboxError, setInboxError] = useState("");
+  const [reloadCounter, setReloadCounter] = useState(0);
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<ContentDetailDto | null>(null);
+  const [detailState, setDetailState] = useState<DetailState>("idle");
+  const [detailError, setDetailError] = useState("");
+  const [detailReloadCounter, setDetailReloadCounter] = useState(0);
+
+  const [serviceState, setServiceState] = useState<ServiceState>("checking");
+  const [filter, setFilter] = useState<ItemFilter>("all");
+  const [search, setSearch] = useState("");
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+  const captureTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const refreshInbox = useCallback(() => setReloadCounter((value) => value + 1), []);
+  const closeCapture = useCallback(() => setCaptureOpen(false), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setInboxState("loading");
+    setInboxError("");
+
+    void getInbox(controller.signal)
+      .then((result) => {
+        setItems(result.items);
+        setInboxState("ready");
+      })
+      .catch((error: unknown) => {
+        if (isAbortError(error)) return;
+        setInboxError(error instanceof Error ? error.message : "The inbox could not be loaded.");
+        setInboxState("error");
+      });
+
+    return () => controller.abort();
+  }, [reloadCounter]);
+
+  useEffect(() => {
+    if (!selectedId) {
+      setDetail(null);
+      setDetailState("idle");
+      setDetailError("");
+      return;
+    }
+
+    const controller = new AbortController();
+    setDetail(null);
+    setDetailState("loading");
+    setDetailError("");
+
+    void getContentDetail(selectedId, controller.signal)
+      .then((result) => {
+        setDetail(result);
+        setDetailState("ready");
+      })
+      .catch((error: unknown) => {
+        if (isAbortError(error)) return;
+        setDetailError(error instanceof Error ? error.message : "This item could not be opened.");
+        setDetailState("error");
+      });
+
+    return () => controller.abort();
+  }, [selectedId, detailReloadCounter]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void checkReadiness(controller.signal)
+      .then((ready) => setServiceState(ready ? "ready" : "offline"))
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) setServiceState("offline");
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!captureOpen) captureTriggerRef.current?.focus();
+  }, [captureOpen]);
+
+  const visibleItems = useMemo(() => {
+    const normalizedSearch = search.trim().toLocaleLowerCase();
+    return items.filter((item) => {
+      if (filter !== "all" && item.kind !== filter) return false;
+      if (!normalizedSearch) return true;
+      const searchable = [
+        item.title,
+        item.summary ?? "",
+        item.rawText ?? "",
+        item.canonicalUrl ?? "",
+      ].join(" ").toLocaleLowerCase();
+      return searchable.includes(normalizedSearch);
+    });
+  }, [filter, items, search]);
+
+  const handleCaptureCreated = useCallback((item: ContentItemDto, duplicate: boolean) => {
+    setItems((current) => [item, ...current.filter((existing) => existing.id !== item.id)].slice(0, 50));
+    setSelectedId(item.id);
+    setNotice(duplicate ? "This item was already saved. Its existing entry is open." : "Added to your inbox.");
+    setCaptureOpen(false);
+  }, []);
+
   return (
     <main className="app-shell">
       <aside className="sidebar">
         <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true">
-            N
-          </div>
+          <div className="brand-mark" aria-hidden="true">PI</div>
           <div>
-            <div className="brand-name">Intelligence</div>
+            <div className="brand-name">Personal Intelligence</div>
             <div className="brand-caption">LOCAL WORKSPACE</div>
           </div>
         </div>
 
-        <button className="capture-button" type="button" disabled>
-          <span aria-hidden="true">＋</span> Capture something
+        <button className="capture-button" type="button" onClick={() => setCaptureOpen(true)}>
+          <span aria-hidden="true">＋</span>
+          Capture something
         </button>
 
-        <nav aria-label="Primary navigation">
+        <nav className="sidebar-nav" aria-label="Primary navigation">
           <p className="nav-label">WORKSPACE</p>
-          <a className="nav-item active" href="#inbox">
-            <span>↳</span> Inbox <span className="nav-count">0</span>
+          <a className="nav-item active" href="#inbox" aria-current="page">
+            <span className="nav-icon" aria-hidden="true">▤</span>
+            <span>Inbox</span>
+            <span className="nav-count">{items.length}</span>
           </a>
-          <a className="nav-item" href="#library">
-            <span>▤</span> Library
-          </a>
-          <a className="nav-item" href="#atlas">
-            <span>⌘</span> Atlas
-          </a>
-          <a className="nav-item" href="#projects">
-            <span>▦</span> Projects
-          </a>
-          <p className="nav-label nav-spaced">INTELLIGENCE</p>
-          <a className="nav-item" href="#chat">
-            <span>✳</span> AI conversations
-          </a>
-          <a className="nav-item" href="#agents">
-            <span>⟡</span> Agents & skills
-          </a>
+          <p className="nav-hint">More workspaces will appear here as they become available.</p>
         </nav>
 
         <div className="sidebar-footer">
-          <span className="status-dot" /> Local services not connected
-          <a href="#settings">Settings</a>
+          <div className="service-status">
+            <span className={"status-dot service-dot " + serviceState} aria-hidden="true" />
+            <span>
+              {serviceState === "ready"
+                ? "API and database connected"
+                : serviceState === "offline"
+                  ? "API is not reachable"
+                  : "Checking local services"}
+            </span>
+          </div>
+          <p>Captured links and notes stay in your local workspace.</p>
         </div>
       </aside>
 
-      <section className="main-panel">
+      <section className="main-panel" id="inbox">
         <header className="topbar">
           <div className="breadcrumbs">
-            Workspace <span>/</span> Overview
+            Workspace <span aria-hidden="true">/</span> <strong>Inbox</strong>
           </div>
           <div className="topbar-right">
-            <span className="local-pill">LOCAL FIRST</span>
-            <span className="avatar">G</span>
+            <span className="local-pill"><span aria-hidden="true">●</span> LOCAL FIRST</span>
+            <span className="topbar-mark" aria-hidden="true">PI</span>
           </div>
         </header>
 
         <div className="content-wrap">
-          <section className="welcome-block">
-            <p className="eyebrow">YOUR PERSONAL INTELLIGENCE</p>
-            <h1>
-              Good ideas deserve
-              <br />
-              <em>somewhere to grow.</em>
-            </h1>
-            <p className="welcome-copy">
-              Capture what you discover. Connect what you learn.
-              <br className="desktop-break" /> Turn information into something meaningful.
-            </p>
-            <div className="welcome-actions">
-              <button className="primary-button" type="button" disabled>
-                ＋ Add your first item
-              </button>
-              <span className="setup-note">Starter workspace · Capture is not connected yet</span>
+          <section className="page-heading">
+            <div>
+              <p className="eyebrow">CAPTURE · REVIEW</p>
+              <h1>Your inbox</h1>
+              <p className="page-description">
+                A calm place for the links and notes worth keeping. Open an item to inspect its
+                original content and where it came from.
+              </p>
             </div>
+            <button
+              ref={captureTriggerRef}
+              className="primary-button heading-capture"
+              type="button"
+              onClick={() => setCaptureOpen(true)}
+            >
+              <span aria-hidden="true">＋</span> New capture
+            </button>
           </section>
 
-          <section className="overview-grid" aria-label="Workspace overview">
-            <article className="metric-card">
-              <span>INBOX</span>
-              <strong>—</strong>
-              <small>Items awaiting attention</small>
-            </article>
-            <article className="metric-card">
-              <span>LIBRARY</span>
-              <strong>—</strong>
-              <small>Connected knowledge items</small>
-            </article>
-            <article className="metric-card">
-              <span>PROCESSING</span>
-              <strong>—</strong>
-              <small>Active background jobs</small>
-            </article>
-          </section>
+          {notice ? (
+            <div className="notice" role="status">
+              <span>{notice}</span>
+              <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>×</button>
+            </div>
+          ) : null}
 
-          <section className="workspace-section">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">SPECIALIZED WORKSPACES</p>
-                <h2>Explore your ecosystem</h2>
+          <section
+            className={"inbox-workspace" + (selectedId ? " has-selection" : "")}
+            aria-label="Inbox and content detail"
+          >
+            <section className="list-panel" aria-label="Recent captures">
+              <header className="list-panel-header">
+                <div>
+                  <p className="panel-eyebrow">YOUR COLLECTION</p>
+                  <h2>Recent captures</h2>
+                </div>
+                <div className="list-header-actions">
+                  <span className="item-count">{items.length}</span>
+                  <button
+                    className="icon-button"
+                    type="button"
+                    aria-label="Refresh inbox"
+                    title="Refresh inbox"
+                    onClick={refreshInbox}
+                  >
+                    ↻
+                  </button>
+                </div>
+              </header>
+
+              <div className="list-controls">
+                <label className="search-field">
+                  <span aria-hidden="true">⌕</span>
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search recent captures"
+                    aria-label="Search recent captures"
+                  />
+                  {search ? (
+                    <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>×</button>
+                  ) : null}
+                </label>
+                <div className="filter-row" aria-label="Filter captures">
+                  {([
+                    ["all", "All"],
+                    ["link", "Links"],
+                    ["text", "Notes"],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      className={"filter-button" + (filter === value ? " selected" : "")}
+                      type="button"
+                      key={value}
+                      aria-pressed={filter === value}
+                      onClick={() => setFilter(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  <span className="filter-result-count">{visibleItems.length} shown</span>
+                </div>
               </div>
-              <span className="section-note">Coming online in stages</span>
-            </div>
-            <div className="workspace-grid">
-              {workspaces.map((workspace) => (
-                <article className="workspace-card" key={workspace.name}>
-                  <div className="workspace-icon" aria-hidden="true">
-                    {workspace.icon}
+
+              <div className="list-scroll" aria-live="polite">
+                {inboxState === "loading" ? (
+                  <div className="skeleton-list" aria-label="Loading inbox">
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <div className="skeleton-item" key={index}>
+                        <span className="skeleton-icon" />
+                        <span className="skeleton-copy">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  <h3>{workspace.name}</h3>
-                  <p>{workspace.description}</p>
-                  <span className="workspace-status">
-                    Planned <span>↗</span>
-                  </span>
-                </article>
-              ))}
-            </div>
+                ) : inboxState === "error" ? (
+                  <div className="state-card error-state" role="alert">
+                    <div className="state-symbol" aria-hidden="true">!</div>
+                    <h3>We couldn’t load your inbox</h3>
+                    <p>{inboxError}</p>
+                    <button className="secondary-button" type="button" onClick={refreshInbox}>Try again</button>
+                  </div>
+                ) : items.length === 0 ? (
+                  <div className="state-card empty-state">
+                    <div className="state-symbol" aria-hidden="true">＋</div>
+                    <h3>Nothing here yet</h3>
+                    <p>Save a link or a note and it will appear here, ready for you to review.</p>
+                    <button className="secondary-button" type="button" onClick={() => setCaptureOpen(true)}>
+                      Create your first capture
+                    </button>
+                  </div>
+                ) : visibleItems.length === 0 ? (
+                  <div className="state-card empty-state">
+                    <div className="state-symbol" aria-hidden="true">⌕</div>
+                    <h3>No matching captures</h3>
+                    <p>Try another search or switch the content filter.</p>
+                    <button
+                      className="text-button"
+                      type="button"
+                      onClick={() => {
+                        setSearch("");
+                        setFilter("all");
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  </div>
+                ) : (
+                  <div className="capture-list">
+                    {visibleItems.map((item) => (
+                      <button
+                        className={"capture-row" + (selectedId === item.id ? " active" : "")}
+                        type="button"
+                        key={item.id}
+                        aria-pressed={selectedId === item.id}
+                        onClick={() => setSelectedId(item.id)}
+                      >
+                        <span className={"capture-type-icon " + item.kind} aria-hidden="true">
+                          {item.kind === "link" ? "↗" : item.kind === "text" ? "T" : "·"}
+                        </span>
+                        <span className="capture-row-content">
+                          <span className="capture-row-meta">
+                            <span className="kind-label">{kindLabel(item.kind)}</span>
+                            <span className={"status-label status-" + item.status}>{statusLabel(item.status)}</span>
+                            <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+                          </span>
+                          <span className="capture-row-title">{item.title}</span>
+                          <span className="capture-row-preview">{previewText(item)}</span>
+                        </span>
+                        <span className="row-chevron" aria-hidden="true">›</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <footer className="list-footer">
+                {inboxState === "ready"
+                  ? "Showing the " + Math.min(items.length, 50) + " most recent saved item" + (items.length === 1 ? "" : "s")
+                  : "Your saved items will appear here"}
+              </footer>
+            </section>
+
+            <section className="detail-panel" aria-label="Content detail">
+              {detailState === "idle" ? (
+                <div className="detail-empty">
+                  <div className="detail-empty-mark" aria-hidden="true">↖</div>
+                  <p className="panel-eyebrow">CONTENT PREVIEW</p>
+                  <h2>Select a capture</h2>
+                  <p>Choose something from your inbox to inspect its original text, saved link and source history.</p>
+                </div>
+              ) : detailState === "loading" ? (
+                <div className="detail-loading" aria-label="Loading content detail">
+                  <button className="back-button" type="button" onClick={() => setSelectedId(null)}>← Back to inbox</button>
+                  <span className="detail-skeleton-line short" />
+                  <span className="detail-skeleton-line title" />
+                  <span className="detail-skeleton-line" />
+                  <span className="detail-skeleton-block" />
+                  <span className="detail-skeleton-line short" />
+                </div>
+              ) : detailState === "error" ? (
+                <div className="state-card error-state detail-error" role="alert">
+                  <div className="state-symbol" aria-hidden="true">!</div>
+                  <h3>Unable to open this item</h3>
+                  <p>{detailError}</p>
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={() => setDetailReloadCounter((value) => value + 1)}
+                  >
+                    Try again
+                  </button>
+                  <button className="back-button" type="button" onClick={() => setSelectedId(null)}>← Back to inbox</button>
+                </div>
+              ) : detail ? (
+                <ContentDetail detail={detail} onBack={() => setSelectedId(null)} />
+              ) : (
+                <div className="detail-empty">
+                  <h2>Content not available</h2>
+                  <p>This item may have been removed. Refresh the inbox to see the latest records.</p>
+                  <button className="secondary-button" type="button" onClick={refreshInbox}>Refresh inbox</button>
+                </div>
+              )}
+            </section>
           </section>
+
           <footer className="page-footer">
-            A thoughtful place for everything you discover. <span>Brand identity to be finalized.</span>
+            <span>Sources stay attached to the content they introduced.</span>
+            <span>Capture and review are ready · extraction and asset storage are next.</span>
           </footer>
         </div>
       </section>
+
+      {captureOpen ? (
+        <CaptureDialog onClose={closeCapture} onCreated={handleCaptureCreated} />
+      ) : null}
     </main>
+  );
+}
+
+function ContentDetail({ detail, onBack }: { detail: ContentDetailDto; onBack: () => void }) {
+  const item = detail.item;
+  return (
+    <div className="detail-content">
+      <div className="detail-toolbar">
+        <button className="back-button" type="button" onClick={onBack}>← Back to inbox</button>
+        <span className="detail-id">Saved item</span>
+      </div>
+
+      <div className="detail-tags">
+        <span className="kind-chip">{kindLabel(item.kind)}</span>
+        <span className={"detail-status status-" + item.status}>{statusLabel(item.status)}</span>
+      </div>
+
+      <h2 className="detail-title">{item.title}</h2>
+      <div className="detail-metadata">
+        <span>Added {formatDateTime(item.createdAt)}</span>
+        <span className="metadata-divider" aria-hidden="true">·</span>
+        <span>Updated {formatDateTime(item.updatedAt)}</span>
+      </div>
+
+      {item.summary ? (
+        <section className="detail-section">
+          <h3>Summary</h3>
+          <p className="detail-summary">{item.summary}</p>
+        </section>
+      ) : null}
+
+      {item.canonicalUrl ? (
+        <section className="detail-section">
+          <h3>Saved link</h3>
+          <a className="source-link" href={item.canonicalUrl} target="_blank" rel="noreferrer noopener">
+            <span>{item.canonicalUrl}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </section>
+      ) : null}
+
+      {item.rawText ? (
+        <section className="detail-section">
+          <h3>Original text</h3>
+          <pre className="original-text">{item.rawText}</pre>
+        </section>
+      ) : null}
+
+      {!item.summary && !item.rawText && !item.canonicalUrl ? (
+        <section className="detail-section">
+          <p className="muted-copy">No additional content has been stored for this item yet.</p>
+        </section>
+      ) : null}
+
+      <section className="detail-section sources-section">
+        <div className="section-title-row">
+          <div>
+            <p className="panel-eyebrow">PROVENANCE</p>
+            <h3>Source history</h3>
+          </div>
+          <span className="source-count">{detail.sources.length}</span>
+        </div>
+        {detail.sources.length > 0 ? (
+          <div className="source-list">
+            {detail.sources.map((source) => (
+              <article className="source-record" key={source.id}>
+                <div className="source-record-icon" aria-hidden="true">↗</div>
+                <div className="source-record-copy">
+                  <div className="source-record-heading">
+                    <strong>{platformLabel(source.platform)}</strong>
+                    <time dateTime={source.capturedAt}>{formatDateTime(source.capturedAt)}</time>
+                  </div>
+                  {source.senderLabel ? <p>From {source.senderLabel}</p> : null}
+                  {source.integration ? <p>Captured via {source.integration}</p> : null}
+                  {source.originalUrl ? (
+                    <a href={source.originalUrl} target="_blank" rel="noreferrer noopener">
+                      {source.originalUrl}
+                    </a>
+                  ) : null}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="muted-copy">No source records are attached to this item.</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function CaptureDialog({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated: (item: ContentItemDto, duplicate: boolean) => void;
+}) {
+  const [url, setUrl] = useState("");
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const urlInputRef = useRef<HTMLInputElement>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const savingRef = useRef(saving);
+  savingRef.current = saving;
+
+  useEffect(() => {
+    urlInputRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !savingRef.current) {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => element.offsetWidth > 0 || element.offsetHeight > 0);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cleanUrl = url.trim();
+    const cleanText = text.trim();
+
+    if (!cleanUrl && !cleanText) {
+      setError("Add a link, a note, or both before saving.");
+      return;
+    }
+
+    const payload: CreateCaptureInput = {};
+    if (cleanUrl) payload.url = cleanUrl;
+    if (cleanText) payload.text = cleanText;
+
+    const idempotencyKey = idempotencyKeyRef.current ?? crypto.randomUUID();
+    idempotencyKeyRef.current = idempotencyKey;
+
+    setSaving(true);
+    setError("");
+    try {
+      const result = await createCapture(payload, idempotencyKey);
+      onCreated(result.item, result.duplicate);
+    } catch (captureError) {
+      setError(captureError instanceof Error ? captureError.message : "The capture could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div
+      className="modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !saving) onClose();
+      }}
+    >
+      <section
+        ref={dialogRef}
+        className="capture-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="capture-title"
+        aria-describedby="capture-description"
+      >
+        <header className="dialog-header">
+          <div>
+            <p className="eyebrow">SAVE TO YOUR WORKSPACE</p>
+            <h2 id="capture-title">New capture</h2>
+          </div>
+          <button className="dialog-close" type="button" onClick={onClose} disabled={saving} aria-label="Close dialog">×</button>
+        </header>
+
+        <form onSubmit={handleSubmit}>
+          <label className="form-field">
+            <span>Link URL <small>OPTIONAL</small></span>
+            <input
+              ref={urlInputRef}
+              type="url"
+              value={url}
+              onChange={(event) => {
+                setUrl(event.target.value);
+                idempotencyKeyRef.current = null;
+                setError("");
+              }}
+              placeholder="https://example.com/article"
+              maxLength={4096}
+              autoComplete="url"
+            />
+          </label>
+
+          <label className="form-field">
+            <span>Text or note <small>OPTIONAL</small></span>
+            <textarea
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+                idempotencyKeyRef.current = null;
+                setError("");
+              }}
+              placeholder="Paste a message, idea, quote or anything you want to keep..."
+              rows={6}
+              maxLength={20000}
+            />
+            <span className="field-hint">{text.length.toLocaleString()} / 20,000 characters</span>
+          </label>
+
+          <p className="capture-disclaimer" id="capture-description">
+            A link and/or text is saved with its source record. Page extraction and local asset downloads are not connected yet.
+          </p>
+
+          {error ? <p className="form-error" role="alert">{error}</p> : null}
+
+          <footer className="dialog-footer">
+            <button className="secondary-button" type="button" onClick={onClose} disabled={saving}>Cancel</button>
+            <button className="primary-button" type="submit" disabled={saving || (!url.trim() && !text.trim())}>
+              {saving ? "Saving…" : "Save to inbox"}
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
   );
 }

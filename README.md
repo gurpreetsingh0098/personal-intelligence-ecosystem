@@ -86,7 +86,7 @@ For GPU acceleration on Windows, prefer a native Ollama installation on the host
 
 From the repository root:
 
-    npm install
+    npm ci
 
 ### 3. Start the web application and API
 
@@ -96,7 +96,9 @@ Open separate terminals:
 
     npm run dev:api
 
-The initial API exposes /health/live and /health/ready. The readiness endpoint currently checks configuration-level readiness only; database connectivity checks will be added with the persistence implementation.
+The Vite development server proxies /api and /health requests to http://127.0.0.1:3001 by default. Set API_PROXY_TARGET in the web workspace environment when the local API runs elsewhere. For a deployment where the browser reaches a separately hosted API, set VITE_API_BASE_URL to that API's origin. The API's WEB_ORIGIN must allow the browser origin when a same-origin reverse proxy is not used.
+
+The API exposes /health/live and /health/ready; readiness checks the MariaDB connection. The Inbox currently uses POST /api/captures, GET /api/inbox?limit=50, and GET /api/inbox/:id.
 
 ### 4. Start the Python processing service
 
@@ -121,9 +123,9 @@ The initial API exposes /health/live and /health/ready. The readiness endpoint c
 
 The root workspace uses Biome 2.6.9 for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff 0.17.6. GitHub Actions runs these checks together with TypeScript API/web and shared-contract typechecks, production builds, Python health tests and Docker Compose configuration validation.
 
-The current complete CI baseline passed on November 29, 2026: [workflow run 46295189813](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46295189813). This run includes 7 MariaDB-backed API integration tests.
+The current complete CI baseline passed on November 29, 2026: [workflow run 46295368164](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46295368164) for commit 43392ecd73cf6a44705f9a4c44b3010ead09a43c. This run includes 7 MariaDB-backed API integration tests.
 
-The npm v3 workspace lockfile is committed (344 package entries). Use `npm ci` for reproducible installs.
+The npm v3 workspace lockfile is committed (344 package entries). Use npm ci for reproducible installs. The Inbox UI slice adds no runtime dependencies, so the lockfile does not change.
 
 ## Proof-of-concept tests
 
@@ -142,7 +144,7 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 
 ## Development status
 
-This repository now includes the first durable capture/inbox API slice: URL and text capture, canonical URL deduplication, idempotency keys, source provenance, inbox listing, content detail and MariaDB migrations. Seven integration tests pass against MariaDB in CI. External platform extraction, local asset preservation, background processing, AI understanding, semantic retrieval, chat, agents and specialized workspaces are still future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; local Windows/Docker validation and representative workload benchmarks remain.
+The first capture/inbox vertical slice now includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, MariaDB migrations, an API-backed Inbox, client-side filtering over the 50 most recent records, and a content-detail pane with source history. The UI validates API responses against shared Zod contracts and includes loading, empty, no-match, error and retry states. External platform extraction, local asset preservation/checksum verification, background processing, AI understanding, semantic retrieval, full-library search, chat, agents and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; local Windows/Docker validation and representative workload benchmarks remain outstanding.
 
 ## Brand status
 

@@ -8,9 +8,9 @@
 - [x] Select MariaDB 11.8.10 LTS for relational storage and initial native vector search; defer Qdrant pending representative benchmarks.
 - [x] Select Valkey 8.1.12 and BullMQ 6.7.10 + ioredis 6.1.0 for the prototype queue; verify retries, deduplication, concurrency, worker restart and AOF restart recovery in CI.
 - [x] Validate MariaDB vector indexing and Kysely 0.29.9 + mysql2 3.24.6 migrations, typed queries and native vector SQL in CI.
-- [x] Add the main GitHub Actions workflow for Biome, TypeScript typechecks/builds, Ruff, Python tests and Docker Compose validation.
+- [x] Add the main GitHub Actions workflow for Biome, TypeScript typechecks/builds, Ruff, Python tests and Compose validation.
 - [x] Establish the initial Biome/Ruff formatting and lint baseline.
-- [x] Generate and commit the npm v3 workspace lockfile (283 package entries) and switch Node CI to `npm ci`.
+- [x] Generate and commit the npm v3 workspace lockfile (344 package entries) and switch Node CI to npm ci.
 - [ ] Run the MariaDB vector, Kysely data-layer and Valkey AOF POCs locally on Windows/Docker Desktop.
 - [ ] Validate application database pool lifecycle, readiness checks and durable queue-handler idempotency before production integration.
 - [ ] Benchmark MariaDB with actual model embeddings, realistic filters and expected library sizes on the target PC.
@@ -18,14 +18,14 @@
 - [ ] Validate screenshot-to-code output quality and isolated preview security.
 - [ ] Add local secret/configuration validation and setup verification.
 
-**Current CI baseline:** all three jobs passed in [GitHub Actions run 46295189813](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46295189813) on November 29, 2026. The TypeScript job passed `npm ci`, Biome lint/format, API/web and shared-contract typechecks, API/web production builds, and 7 MariaDB-backed capture/inbox integration tests. The Python job passed Ruff lint/format, 2 processor health tests and module compilation. Docker Compose validation passed.
+**Current CI baseline:** all three jobs passed in [GitHub Actions run 46295368164](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46295368164) for commit 43392ecd73cf6a44705f9a4c44b3010ead09a43c on November 29, 2026. The TypeScript job passed npm ci, Biome lint/format, API/web and shared-contract typechecks, API/web production builds, and 7 MariaDB-backed capture/inbox integration tests. The Python job passed Ruff lint/format, 2 processor health tests and module compilation. Docker Compose validation passed.
 
 ## Phase 1 — Capture and library vertical slice
 
 - [x] Implement URL/text capture API with canonical URL deduplication and idempotency keys.
 - [x] Create initial MariaDB content/source schema and Kysely migration runner.
 - [x] Implement inbox listing and content-detail API with source provenance.
-- [ ] Build the inbox and content-detail UI.
+- [x] Build the API-backed Inbox and content-detail UI with URL/text capture, client-side recent-item filters, contract validation, provenance display and explicit load/error/empty states.
 - [ ] Implement local asset storage and checksum verification.
 - [ ] Integrate permitted web-page extraction behind an adapter.
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.

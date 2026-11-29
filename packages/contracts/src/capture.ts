@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { contentPlatformSchema } from "./content.js";
+import { contentItemSchema, contentPlatformSchema } from "./content.js";
 
 export const createCaptureSchema = z
   .object({
@@ -30,4 +30,10 @@ export const createCaptureSchema = z
     message: "At least one of url or text must be provided",
   });
 
+export const captureResultSchema = z.object({
+  item: contentItemSchema,
+  duplicate: z.boolean(),
+});
+
 export type CreateCaptureInput = z.infer<typeof createCaptureSchema>;
+export type CaptureResultDto = z.infer<typeof captureResultSchema>;
