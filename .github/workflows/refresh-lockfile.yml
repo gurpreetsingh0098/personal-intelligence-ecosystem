@@ -1,4 +1,4 @@
-name: Temporary lockfile refresh
+name: Temporary formatting normalization
 
 on:
   push:
@@ -12,12 +12,12 @@ permissions:
   actions: write
 
 concurrency:
-  group: temporary-lockfile-refresh-${{ github.ref }}
+  group: temporary-format-normalization-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  refresh:
-    name: Regenerate npm workspace lockfile
+  format:
+    name: Apply the repository Biome formatting baseline
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -30,34 +30,29 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
-      - name: Regenerate lockfile from current workspace manifests
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install locked workspace dependencies
+        run: npm ci --no-audit --no-fund
 
-      - name: Verify clean reproducible install
-        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Apply Biome formatting to application workspaces
+        run: npm run format
 
-      - name: Commit regenerated workspace lockfile
+      - name: Verify formatting
+        run: npm run format:check
+
+      - name: Commit formatting normalization
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
+          git add apps packages
           if git diff --cached --quiet; then
-            echo "package-lock.json is already synchronized."
+            echo "Application workspaces already match Biome formatting."
           else
-            git commit -m "build: synchronize npm workspace lockfile"
+            git commit -m "style: apply Biome formatting to API and contracts"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
-      - name: Dispatch CI for the lockfile commit
+      - name: Dispatch CI for the formatted commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --ref "${GITHUB_REF_NAME}"
-
-      - name: Publish generated lockfile artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: pie-npm-workspace-lockfile
-          path: package-lock.json
-          if-no-files-found: error
-          retention-days: 1
