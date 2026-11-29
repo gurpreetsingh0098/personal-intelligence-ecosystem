@@ -33,7 +33,7 @@ export interface SourceRecordsTable {
 export interface AssetsTable {
   id: string;
   content_id: string;
-  role: string;
+  role: "original" | "thumbnail" | "preview" | "transcript";
   storage_key: string;
   original_filename: string;
   media_type: string;
