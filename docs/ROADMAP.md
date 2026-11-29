@@ -18,13 +18,14 @@
 - [ ] Validate screenshot-to-code output quality and isolated preview security.
 - [ ] Add local secret/configuration validation and setup verification.
 
-**CI baseline:** all three jobs passed in [GitHub Actions run 46291857320](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46291857320) on November 29, 2026. The Node job passed Biome lint/format, API/web typechecks, shared-contract typecheck and production builds; the Python job passed Ruff, two health tests and module compilation; Docker Compose validation passed.
+**Current CI baseline:** all three jobs passed in [GitHub Actions run 46295189813](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46295189813) on November 29, 2026. The TypeScript job passed `npm ci`, Biome lint/format, API/web and shared-contract typechecks, API/web production builds, and 7 MariaDB-backed capture/inbox integration tests. The Python job passed Ruff lint/format, 2 processor health tests and module compilation. Docker Compose validation passed.
 
 ## Phase 1 — Capture and library vertical slice
 
-- [ ] Implement capture API and idempotency.
-- [ ] Create MariaDB schema and migration runner.
-- [ ] Build inbox and content detail UI.
+- [x] Implement URL/text capture API with canonical URL deduplication and idempotency keys.
+- [x] Create initial MariaDB content/source schema and Kysely migration runner.
+- [x] Implement inbox listing and content-detail API with source provenance.
+- [ ] Build the inbox and content-detail UI.
 - [ ] Implement local asset storage and checksum verification.
 - [ ] Integrate permitted web-page extraction behind an adapter.
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.

@@ -121,9 +121,9 @@ The initial API exposes /health/live and /health/ready. The readiness endpoint c
 
 The root workspace uses Biome 2.6.9 for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff 0.17.6. GitHub Actions runs these checks together with TypeScript API/web and shared-contract typechecks, production builds, Python health tests and Docker Compose configuration validation.
 
-The first complete CI baseline passed on November 29, 2026: [workflow run 46291857320](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46291857320).
+The current complete CI baseline passed on November 29, 2026: [workflow run 46295189813](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46295189813). This run includes 7 MariaDB-backed API integration tests.
 
-The root npm workspace lockfile is committed. Use `npm ci` for reproducible installs.
+The npm v3 workspace lockfile is committed (344 package entries). Use `npm ci` for reproducible installs.
 
 ## Proof-of-concept tests
 
@@ -142,7 +142,7 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 
 ## Development status
 
-This repository is an architecture-first starter scaffold. It does not yet implement production ingestion, social-platform extraction, AI processing, semantic retrieval, chat, agents or domain workspaces. The infrastructure CI proofs of concept have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery. Local Windows/Docker validation and representative workload benchmarks remain before production integration.
+This repository now includes the first durable capture/inbox API slice: URL and text capture, canonical URL deduplication, idempotency keys, source provenance, inbox listing, content detail and MariaDB migrations. Seven integration tests pass against MariaDB in CI. External platform extraction, local asset preservation, background processing, AI understanding, semantic retrieval, chat, agents and specialized workspaces are still future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; local Windows/Docker validation and representative workload benchmarks remain.
 
 ## Brand status
 
