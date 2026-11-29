@@ -18,7 +18,7 @@
 - [ ] Validate screenshot-to-code output quality and isolated preview security.
 - [ ] Add local secret/configuration validation and setup verification.
 
-**Current CI baseline:** all three jobs passed in [GitHub Actions run 46295368164](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46295368164) for commit 43392ecd73cf6a44705f9a4c44b3010ead09a43c on November 29, 2026. The TypeScript job passed npm ci, Biome lint/format, API/web and shared-contract typechecks, API/web production builds, and 7 MariaDB-backed capture/inbox integration tests. The Python job passed Ruff lint/format, 2 processor health tests and module compilation. Docker Compose validation passed.
+**Current CI baseline:** all three permanent jobs passed in [GitHub Actions run 46316735875](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46316735875) for commit `9e332ef5f821ef0c0bc6ed8180235688534044cf` on November 29, 2026. TypeScript passed npm ci, Biome lint/format, API/web and shared-contract typechecks, API/web production builds, 9 MariaDB-backed API integration tests and 4 local asset-store unit tests. Python passed Ruff lint/format, processor tests and module compilation. Docker Compose validation passed.
 
 ## Phase 1 — Capture and library vertical slice
 
@@ -26,7 +26,8 @@
 - [x] Create initial MariaDB content/source schema and Kysely migration runner.
 - [x] Implement inbox listing and content-detail API with source provenance.
 - [x] Build the API-backed Inbox and content-detail UI with URL/text capture, client-side recent-item filters, contract validation, provenance display and explicit load/error/empty states.
-- [ ] Implement local asset storage and checksum verification.
+- [x] Implement bounded local asset storage, content-addressed SHA-256 checksums, metadata persistence, safe attachment download and explicit integrity verification.
+- [ ] Validate Windows/Docker host-volume durability and implement reference-aware orphan-file collection before production use.
 - [ ] Integrate permitted web-page extraction behind an adapter.
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
 - [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
