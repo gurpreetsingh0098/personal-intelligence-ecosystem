@@ -18,7 +18,29 @@ jobs:
   typescript:
     name: TypeScript — lint, format, typecheck and build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:11.8.10
+        env:
+          MARIADB_DATABASE: pie_api_test
+          MARIADB_USER: pie_api_test
+          MARIADB_PASSWORD: ci-api-password
+          MARIADB_ROOT_PASSWORD: ci-api-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+          --health-start-period=30s
+    env:
+      MARIADB_HOST: 127.0.0.1
+      MARIADB_PORT: 3306
+      MARIADB_DATABASE: pie_api_test
+      MARIADB_USER: pie_api_test
+      MARIADB_PASSWORD: ci-api-password
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -46,6 +68,9 @@ jobs:
 
       - name: Build API and web workspaces
         run: npm run build
+
+      - name: Run API integration tests against MariaDB
+        run: npm run test:api
 
   python:
     name: Python processor — Ruff and tests

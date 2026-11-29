@@ -3,11 +3,8 @@
   "private": true,
   "version": "0.1.0",
   "description": "Local-first personal intelligence ecosystem",
-  "workspaces": [
-    "apps/web",
-    "apps/api",
-    "packages/contracts"
-  ],
+  "workspaces": ["apps/web", "apps/api", "packages/contracts"],
+  "engines": { "node": ">=24.0.0", "npm": ">=10.0.0" },
   "scripts": {
     "dev:web": "npm run dev --workspace @pie/web",
     "dev:api": "npm run dev --workspace @pie/api",
@@ -16,13 +13,9 @@
     "lint": "biome lint apps packages",
     "format": "biome format --write apps packages",
     "format:check": "biome format apps packages",
-    "typecheck:contracts": "tsc --noEmit -p packages/contracts/tsconfig.json"
+    "typecheck:contracts": "tsc --noEmit -p packages/contracts/tsconfig.json",
+    "db:migrate": "npm run migrate --workspace @pie/api",
+    "test:api": "npm run test --workspace @pie/api"
   },
-  "engines": {
-    "node": ">=24.0.0",
-    "npm": ">=10.0.0"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.6.9"
-  }
+  "devDependencies": { "@biomejs/biome": "2.6.9" }
 }
