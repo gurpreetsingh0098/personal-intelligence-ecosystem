@@ -25,11 +25,11 @@ A local-first personal intelligence platform for capturing information from soci
 | Processing service | Python, FastAPI | Media, OCR, transcription, vision and document processing |
 | Relational and vector storage | MariaDB 11.8 LTS | Source of truth, full-text search and initial vector retrieval |
 | Job datastore | Valkey | Queue coordination and transient job state |
-| Queue library | BullMQ (POC pending) | Retries, concurrency, scheduling and worker coordination |
+| Queue library | BullMQ 6.7.10 + ioredis 6.1.0 | Prototype queue adapter; CI POC passed, local Windows validation pending |
 | Local inference | Ollama (optional) | Local language and vision model runtime |
 | Original assets | Local filesystem | Original media and derived artifacts, addressed by stable asset IDs |
 
-MariaDB 11.8.10 is selected for the initial relational and vector-search layer. Qdrant is not a mandatory first-release service; it remains a fallback if benchmarks justify it. Valkey 8.1.12 replaces the generic Redis image. BullMQ is still undergoing runtime compatibility validation and is not yet a production application dependency.
+MariaDB 11.8.10 is selected for the initial relational and vector-search layer. Qdrant is not a mandatory first-release service; it remains a fallback if benchmarks justify it. Valkey 8.1.12 replaces the generic Redis image. BullMQ 6.7.10 + ioredis 6.1.0 passed CI tests for retries, deduplication, concurrency and Valkey AOF restart recovery; application integration remains gated on local Windows validation and application-level idempotency tests.
 
 This is a **modular monolith with a separately deployable processing service**, not a microservices-first system. Keep the initial number of moving parts low.
 

@@ -3,22 +3,22 @@
 ## Phase 0 — Repository and architecture foundation
 
 - [x] Create initial repository scaffold.
-- [x] Document product principles and system boundaries.
-- [x] Add local infrastructure template.
-- [x] Make open-source landscape research mandatory before feature implementation.
-- [x] Complete the first-pass reuse evaluation and record build-versus-reuse decisions.
-- [x] Select MariaDB 11.8 LTS native vector search for the initial vector layer; defer Qdrant pending benchmarks.
-- [x] Replace the Redis image with Valkey; select BullMQ as the preferred queue library for the prototype.
-- [x] Add repeatable MariaDB vector and BullMQ/Valkey proof-of-concept harnesses.
-- [x] Execute and review both GitHub Actions POC jobs.
-- [x] Add and pass the CI Valkey AOF container-restart recovery test.
-- [ ] Run the local MariaDB vector and Valkey AOF smoke tests in Windows Docker Desktop.
-- [ ] Benchmark transcription, OCR and document extraction candidates on representative files and target GPU.
-- [ ] Validate screenshot-to-code prototype quality and safe preview isolation.
-- [x] Complete the Kysely + mysql2 MariaDB CI POC (migration, typed query and native vector 
-- [ ] Run the Kysely/MariaDB POC locally on Windows/Docker Desktop and validate connection/readiness lifecycle before integrating it into apps/api.
-- [x] Add main application CI for TypeScript lint/format/typecheck/build, Python lint/format/tests and Docker Compose validation.\n- [ ] Generate and commit the application npm lockfile, then switch CI from `npm install` to `npm ci`.
+- [x] Document product principles, system boundaries and the reuse-first engineering policy.
+- [x] Complete the first open-source landscape audit and record adoption decisions.
+- [x] Select MariaDB 11.8.10 LTS for relational storage and initial native vector search; defer Qdrant pending representative benchmarks.
+- [x] Select Valkey 8.1.12 and BullMQ 6.7.10 + ioredis 6.1.0 for the prototype queue; verify retries, deduplication, concurrency, worker restart and AOF restart recovery in CI.
+- [x] Validate MariaDB vector indexing and Kysely 0.29.9 + mysql2 3.24.6 migrations, typed queries and native vector SQL in CI.
+- [x] Add the main GitHub Actions workflow for Biome, TypeScript typechecks/builds, Ruff, Python tests and Docker Compose validation.
+- [x] Establish the initial Biome/Ruff formatting and lint baseline.
+- [ ] Generate and commit the npm workspace lockfile, then change the Node CI install from `npm install` to `npm ci`.
+- [ ] Run the MariaDB vector, Kysely data-layer and Valkey AOF POCs locally on Windows/Docker Desktop.
+- [ ] Validate application database pool lifecycle, readiness checks and durable queue-handler idempotency before production integration.
+- [ ] Benchmark MariaDB with actual model embeddings, realistic filters and expected library sizes on the target PC.
+- [ ] Benchmark faster-whisper, OCR and document extraction candidates on representative files and target GPU.
+- [ ] Validate screenshot-to-code output quality and isolated preview security.
 - [ ] Add local secret/configuration validation and setup verification.
+
+**CI baseline:** all three jobs passed in [GitHub Actions run 46291857320](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46291857320) on November 29, 2026. The Node job passed Biome lint/format, API/web typechecks, shared-contract typecheck and production builds; the Python job passed Ruff, two health tests and module compilation; Docker Compose validation passed.
 
 ## Phase 1 — Capture and library vertical slice
 
