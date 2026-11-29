@@ -308,7 +308,8 @@ export default function App() {
                     <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>×</button>
                   ) : null}
                 </label>
-                <div className="filter-row" role="group" aria-label="Filter captures">
+                <fieldset className="filter-row">
+                  <legend className="sr-only">Filter captures</legend>
                   {([
                     ["all", "All"],
                     ["link", "Links"],
@@ -325,7 +326,7 @@ export default function App() {
                     </button>
                   ))}
                   <span className="filter-result-count">{visibleItems.length} shown</span>
-                </div>
+                </fieldset>
               </div>
 
               <div className="list-scroll" aria-live="polite">
