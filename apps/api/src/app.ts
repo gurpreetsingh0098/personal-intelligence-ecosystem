@@ -22,12 +22,7 @@ app.use((_request, response) => {
 });
 
 app.use(
-  (
-    error: unknown,
-    _request: express.Request,
-    response: express.Response,
-    _next: express.NextFunction,
-  ) => {
+  (error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
     console.error("Unhandled request error", error);
     response.status(500).json({
       error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred" },

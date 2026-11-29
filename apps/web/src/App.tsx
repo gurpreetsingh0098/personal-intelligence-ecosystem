@@ -125,8 +125,7 @@ export default function App() {
             </div>
           </section>
           <footer className="page-footer">
-            A thoughtful place for everything you discover.{" "}
-            <span>Brand identity to be finalized.</span>
+            A thoughtful place for everything you discover. <span>Brand identity to be finalized.</span>
           </footer>
         </div>
       </section>
