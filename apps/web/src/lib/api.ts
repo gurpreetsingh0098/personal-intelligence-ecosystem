@@ -59,7 +59,7 @@ export function getInbox(signal?: AbortSignal): Promise<InboxResponseDto> {
 }
 
 export function getContentDetail(id: string, signal?: AbortSignal): Promise<ContentDetailDto> {
-  return request("/api/inbox/" + encodeURIComponent(id), contentDetailResponseSchema, { signal });
+  return request(`/api/inbox/${encodeURIComponent(id)}`, contentDetailResponseSchema, { signal });
 }
 
 export function createCapture(

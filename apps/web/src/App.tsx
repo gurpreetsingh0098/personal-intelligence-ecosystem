@@ -76,13 +76,13 @@ export default function App() {
   const [items, setItems] = useState<ContentItemDto[]>([]);
   const [inboxState, setInboxState] = useState<InboxState>("loading");
   const [inboxError, setInboxError] = useState("");
-  const [reloadCounter, setReloadCounter] = useState(0);
+  const inboxRequestRef = useRef<AbortController | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ContentDetailDto | null>(null);
   const [detailState, setDetailState] = useState<DetailState>("idle");
   const [detailError, setDetailError] = useState("");
-  const [detailReloadCounter, setDetailReloadCounter] = useState(0);
+  const detailRequestRef = useRef<AbortController | null>(null);
 
   const [serviceState, setServiceState] = useState<ServiceState>("checking");
   const [filter, setFilter] = useState<ItemFilter>("all");
@@ -90,12 +90,12 @@ export default function App() {
   const [captureOpen, setCaptureOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const captureTriggerRef = useRef<HTMLButtonElement>(null);
+  const wasCaptureOpenRef = useRef(false);
 
-  const refreshInbox = useCallback(() => setReloadCounter((value) => value + 1), []);
-  const closeCapture = useCallback(() => setCaptureOpen(false), []);
-
-  useEffect(() => {
+  const refreshInbox = useCallback(() => {
+    inboxRequestRef.current?.abort();
     const controller = new AbortController();
+    inboxRequestRef.current = controller;
     setInboxState("loading");
     setInboxError("");
 
@@ -109,24 +109,23 @@ export default function App() {
         setInboxError(error instanceof Error ? error.message : "The inbox could not be loaded.");
         setInboxState("error");
       });
-
-    return () => controller.abort();
-  }, [reloadCounter]);
+  }, []);
+  const closeCapture = useCallback(() => setCaptureOpen(false), []);
 
   useEffect(() => {
-    if (!selectedId) {
-      setDetail(null);
-      setDetailState("idle");
-      setDetailError("");
-      return;
-    }
+    refreshInbox();
+    return () => inboxRequestRef.current?.abort();
+  }, [refreshInbox]);
 
+  const loadDetail = useCallback((id: string) => {
+    detailRequestRef.current?.abort();
     const controller = new AbortController();
+    detailRequestRef.current = controller;
     setDetail(null);
     setDetailState("loading");
     setDetailError("");
 
-    void getContentDetail(selectedId, controller.signal)
+    void getContentDetail(id, controller.signal)
       .then((result) => {
         setDetail(result);
         setDetailState("ready");
@@ -136,9 +135,20 @@ export default function App() {
         setDetailError(error instanceof Error ? error.message : "This item could not be opened.");
         setDetailState("error");
       });
+  }, []);
 
-    return () => controller.abort();
-  }, [selectedId, detailReloadCounter]);
+  useEffect(() => {
+    if (!selectedId) {
+      detailRequestRef.current?.abort();
+      setDetail(null);
+      setDetailState("idle");
+      setDetailError("");
+      return;
+    }
+
+    loadDetail(selectedId);
+    return () => detailRequestRef.current?.abort();
+  }, [selectedId, loadDetail]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -151,7 +161,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!captureOpen) captureTriggerRef.current?.focus();
+    if (!captureOpen && wasCaptureOpenRef.current) captureTriggerRef.current?.focus();
+    wasCaptureOpenRef.current = captureOpen;
   }, [captureOpen]);
 
   const visibleItems = useMemo(() => {
@@ -168,6 +179,10 @@ export default function App() {
       return searchable.includes(normalizedSearch);
     });
   }, [filter, items, search]);
+
+  const retryDetail = useCallback(() => {
+    if (selectedId) loadDetail(selectedId);
+  }, [loadDetail, selectedId]);
 
   const handleCaptureCreated = useCallback((item: ContentItemDto, duplicate: boolean) => {
     setItems((current) => [item, ...current.filter((existing) => existing.id !== item.id)].slice(0, 50));
@@ -204,7 +219,7 @@ export default function App() {
 
         <div className="sidebar-footer">
           <div className="service-status">
-            <span className={"status-dot service-dot " + serviceState} aria-hidden="true" />
+            <span className={`status-dot service-dot ${serviceState}`} aria-hidden="true" />
             <span>
               {serviceState === "ready"
                 ? "API and database connected"
@@ -256,7 +271,7 @@ export default function App() {
           ) : null}
 
           <section
-            className={"inbox-workspace" + (selectedId ? " has-selection" : "")}
+            className={`inbox-workspace${selectedId ? " has-selection" : ""}`}
             aria-label="Inbox and content detail"
           >
             <section className="list-panel" aria-label="Recent captures">
@@ -293,14 +308,14 @@ export default function App() {
                     <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>×</button>
                   ) : null}
                 </label>
-                <div className="filter-row" aria-label="Filter captures">
+                <div className="filter-row" role="group" aria-label="Filter captures">
                   {([
                     ["all", "All"],
                     ["link", "Links"],
                     ["text", "Notes"],
                   ] as const).map(([value, label]) => (
                     <button
-                      className={"filter-button" + (filter === value ? " selected" : "")}
+                      className={`filter-button${filter === value ? " selected" : ""}`}
                       type="button"
                       key={value}
                       aria-pressed={filter === value}
@@ -315,9 +330,9 @@ export default function App() {
 
               <div className="list-scroll" aria-live="polite">
                 {inboxState === "loading" ? (
-                  <div className="skeleton-list" aria-label="Loading inbox">
-                    {Array.from({ length: 5 }, (_, index) => (
-                      <div className="skeleton-item" key={index}>
+                  <div className="skeleton-list" role="status" aria-label="Loading inbox">
+                    {["skeleton-a", "skeleton-b", "skeleton-c", "skeleton-d", "skeleton-e"].map((key) => (
+                      <div className="skeleton-item" key={key}>
                         <span className="skeleton-icon" />
                         <span className="skeleton-copy">
                           <span />
@@ -363,19 +378,19 @@ export default function App() {
                   <div className="capture-list">
                     {visibleItems.map((item) => (
                       <button
-                        className={"capture-row" + (selectedId === item.id ? " active" : "")}
+                        className={`capture-row${selectedId === item.id ? " active" : ""}`}
                         type="button"
                         key={item.id}
                         aria-pressed={selectedId === item.id}
                         onClick={() => setSelectedId(item.id)}
                       >
-                        <span className={"capture-type-icon " + item.kind} aria-hidden="true">
+                        <span className={`capture-type-icon ${item.kind}`} aria-hidden="true">
                           {item.kind === "link" ? "↗" : item.kind === "text" ? "T" : "·"}
                         </span>
                         <span className="capture-row-content">
                           <span className="capture-row-meta">
                             <span className="kind-label">{kindLabel(item.kind)}</span>
-                            <span className={"status-label status-" + item.status}>{statusLabel(item.status)}</span>
+                            <span className={`status-label status-${item.status}`}>{statusLabel(item.status)}</span>
                             <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
                           </span>
                           <span className="capture-row-title">{item.title}</span>
@@ -390,7 +405,7 @@ export default function App() {
 
               <footer className="list-footer">
                 {inboxState === "ready"
-                  ? "Showing the " + Math.min(items.length, 50) + " most recent saved item" + (items.length === 1 ? "" : "s")
+                  ? `Showing the ${Math.min(items.length, 50)} most recent saved item${items.length === 1 ? "" : "s"}`
                   : "Your saved items will appear here"}
               </footer>
             </section>
@@ -404,7 +419,7 @@ export default function App() {
                   <p>Choose something from your inbox to inspect its original text, saved link and source history.</p>
                 </div>
               ) : detailState === "loading" ? (
-                <div className="detail-loading" aria-label="Loading content detail">
+                <div className="detail-loading" role="status" aria-label="Loading content detail">
                   <button className="back-button" type="button" onClick={() => setSelectedId(null)}>← Back to inbox</button>
                   <span className="detail-skeleton-line short" />
                   <span className="detail-skeleton-line title" />
@@ -420,7 +435,7 @@ export default function App() {
                   <button
                     className="secondary-button"
                     type="button"
-                    onClick={() => setDetailReloadCounter((value) => value + 1)}
+                    onClick={retryDetail}
                   >
                     Try again
                   </button>
@@ -463,7 +478,7 @@ function ContentDetail({ detail, onBack }: { detail: ContentDetailDto; onBack: (
 
       <div className="detail-tags">
         <span className="kind-chip">{kindLabel(item.kind)}</span>
-        <span className={"detail-status status-" + item.status}>{statusLabel(item.status)}</span>
+        <span className={`detail-status status-${item.status}`}>{statusLabel(item.status)}</span>
       </div>
 
       <h2 className="detail-title">{item.title}</h2>
@@ -616,13 +631,7 @@ function CaptureDialog({
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) onClose();
-      }}
-    >
+    <div className="modal-backdrop" role="presentation">
       <section
         ref={dialogRef}
         className="capture-dialog"
