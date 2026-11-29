@@ -12,10 +12,17 @@
     "dev:web": "npm run dev --workspace @pie/web",
     "dev:api": "npm run dev --workspace @pie/api",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "biome lint apps packages",
+    "format": "biome format --write apps packages",
+    "format:check": "biome format apps packages",
+    "typecheck:contracts": "tsc --noEmit -p packages/contracts/tsconfig.json"
   },
   "engines": {
     "node": ">=24.0.0",
     "npm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9"
   }
 }

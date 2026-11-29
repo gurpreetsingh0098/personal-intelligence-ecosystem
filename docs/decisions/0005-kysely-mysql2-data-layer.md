@@ -19,7 +19,7 @@ The application has selected MariaDB 11.8.10 LTS for relational data and initial
 
 ## Decision
 
-1. Evaluate **Kysely 0.29.9** with **mysql2 3.24.6** (callback-style pool) as the preferred TypeScript data-layer pair.
+1. Use **Kysely 0.29.9** with **mysql2 3.24.6** (callback-style pool) as the preferred TypeScript data-layer pair for the initial prototype.
 2. Use Kysely's built-in `MysqlDialect`, `FileMigrationProvider` and `Migrator`; keep versioned migration modules in the repository.
 3. Use raw, parameterized SQL in migrations for MariaDB-specific features such as native vectors and vector indexes. Do not assume a generic schema generator fully represents MariaDB vector DDL.
 4. Keep the database access package behind first-party repositories/services. HTTP handlers and domain modules must not manage raw pools directly.

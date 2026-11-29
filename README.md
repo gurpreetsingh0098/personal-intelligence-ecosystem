@@ -117,7 +117,7 @@ The initial API exposes /health/live and /health/ready. The readiness endpoint c
 | Valkey | 127.0.0.1:6379 |
 | Ollama (optional) | http://127.0.0.1:11434 |
 
-## Proof-of-concept tests
+## Quality checks\n\nThe root workspace uses Biome for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff. GitHub Actions runs these checks together with TypeScript typechecks/builds, Python tests and Docker Compose configuration validation.\n\n## Proof-of-concept tests
 
 See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB vector, mysql2/Kysely data-layer, and BullMQ/Valkey tests. These are isolated tests and do not install candidate queue or database clients into the production application.
 

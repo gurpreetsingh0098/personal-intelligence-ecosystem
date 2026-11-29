@@ -44,6 +44,12 @@ These instructions apply to the entire repository unless a nested `AGENTS.md` ov
 - Respect platform permissions, applicable terms, copyright and access controls. Do not implement DRM or access-control circumvention.
 - Apply the same security review to third-party dependencies, containers, models and copied code as to first-party code.
 
+## Quality tooling
+
+- Use Biome 2.6.9 for TypeScript/JavaScript linting and formatting. Run `npm run lint` and `npm run format:check` for frontend/API/contracts changes; use `npm run format` only in a deliberate formatting batch.
+- Use Ruff 0.17.6 for Python linting and formatting. Run `ruff check services/processor` and `ruff format --check services/processor` plus the processor test suite.
+- Keep dependency versions pinned or bounded in the appropriate manifest and commit lockfiles. Do not introduce parallel tools (for example ESLint + Prettier) without a specific gap Biome cannot cover.
+
 ## TypeScript rules
 
 - Use TypeScript strict mode. Avoid `any`; prefer `unknown` plus validation.

@@ -104,6 +104,20 @@ References:
 - dbmate: https://github.com/amacneil/dbmate
 - MariaDB Connector/Node.js 3.5.5: https://mariadb.com/resources/blog/mariadb-node-js-connector-3-5-5-3-4-8-3-3-5-now-available
 
+## Developer quality tooling
+
+**Biome 2.6.9 — adopt for TypeScript/JavaScript linting and formatting.**
+
+Biome is a fast formatter and linter for JS/TS, JSX/TSX, JSON and CSS, with a dual MIT OR Apache-2.0 licence. It can cover the current frontend/API/contracts code without maintaining separate ESLint and Prettier configurations. The repository will pin the CLI version and use a shared configuration. Its formatter will be applied in a deliberate cleanup batch before formatting becomes a blocking CI check.
+
+Repository: https://github.com/biomejs/biome
+
+**Ruff 0.17.6 — adopt for Python linting and formatting.**
+
+Ruff is MIT-licensed, already declared in the processor's development dependencies, and covers the Python lint/format checks we need. Pin the tested version in `services/processor/pyproject.toml`; do not add Black, Flake8 or isort separately unless a specific gap appears.
+
+Repository: https://github.com/astral-sh/ruff
+
 ## Feature-by-feature findings
 
 ### Media acquisition and preservation
