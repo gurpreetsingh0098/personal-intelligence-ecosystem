@@ -96,7 +96,7 @@ export async function uploadContentAsset(
 ): Promise<AssetUploadResponseDto> {
   let response: Response;
   try {
-    response = await fetch(endpoint(\`/api/inbox/\${encodeURIComponent(contentId)}/assets\`), {
+    response = await fetch(endpoint(`/api/inbox/${encodeURIComponent(contentId)}/assets`), {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -125,12 +125,12 @@ export async function uploadContentAsset(
 
 export function verifyContentAsset(assetId: string): Promise<AssetVerificationResponseDto> {
   return request(
-    \`/api/assets/\${encodeURIComponent(assetId)}/verify\`,
+    `/api/assets/${encodeURIComponent(assetId)}/verify`,
     assetVerificationResponseSchema,
     { method: "POST" },
   );
 }
 
 export function contentAssetDownloadUrl(assetId: string): string {
-  return endpoint(\`/api/assets/\${encodeURIComponent(assetId)}/download\`);
+  return endpoint(`/api/assets/${encodeURIComponent(assetId)}/download`);
 }

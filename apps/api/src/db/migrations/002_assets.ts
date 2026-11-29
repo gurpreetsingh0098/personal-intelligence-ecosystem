@@ -2,7 +2,7 @@ import { sql, type Kysely } from "kysely";
 import type { DatabaseSchema } from "../types.js";
 
 export async function up(db: Kysely<DatabaseSchema>): Promise<void> {
-  await sql\`
+  await sql`
     CREATE TABLE assets (
       id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
       content_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -20,9 +20,9 @@ export async function up(db: Kysely<DatabaseSchema>): Promise<void> {
       CONSTRAINT fk_assets_content
         FOREIGN KEY (content_id) REFERENCES content_items(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  \`.execute(db);
+  `.execute(db);
 }
 
 export async function down(db: Kysely<DatabaseSchema>): Promise<void> {
-  await sql\`DROP TABLE IF EXISTS assets\`.execute(db);
+  await sql`DROP TABLE IF EXISTS assets`.execute(db);
 }
