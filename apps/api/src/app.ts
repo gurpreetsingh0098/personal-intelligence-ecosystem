@@ -3,6 +3,8 @@ import express from "express";
 import type { Kysely } from "kysely";
 import { pingDatabase } from "./db/database.js";
 import type { DatabaseSchema } from "./db/types.js";
+import { createCapturesRouter } from "./routes/captures.js";
+import { createInboxRouter } from "./routes/inbox.js";
 
 export interface AppDependencies {
   db: Kysely<DatabaseSchema>;
@@ -29,6 +31,9 @@ export function createApp(dependencies: AppDependencies) {
     }
   });
 
+  app.use("/api/captures", createCapturesRouter(dependencies.db));
+  app.use("/api/inbox", createInboxRouter(dependencies.db));
+
   app.use((_request, response) => {
     response.status(404).json({
       error: { code: "NOT_FOUND", message: "Route not found" }
@@ -43,6 +48,19 @@ export function createApp(dependencies: AppDependencies) {
   ) => {
     if (response.headersSent) {
       next(error);
+      return;
+    }
+
+    if (
+      error &&
+      typeof error === "object" &&
+      "status" in error &&
+      error.status === 400 &&
+      error instanceof SyntaxError
+    ) {
+      response.status(400).json({
+        error: { code: "INVALID_JSON", message: "Request body must contain valid JSON." }
+      });
       return;
     }
 
