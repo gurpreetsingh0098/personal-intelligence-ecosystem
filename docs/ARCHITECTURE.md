@@ -44,6 +44,23 @@ The portable single-host deployment is defined by the root `compose.yaml`: Nginx
 
 A connector translates a platform's authorized API, export, bot or user-assisted capture mechanism into the canonical capture contract. It reports its capabilities and limitations. It does not own the content database or AI interpretation.
 
+### Creator identity and attribution
+
+Creator accounts are first-class platform-scoped identities shared by the capture, acquisition, processing, search and domain-workspace modules. Keep four distinct records/responsibilities:
+
+- **Capture source:** how and when the app received an item. The existing source sender/context (for example, a Telegram forwarder) is not necessarily the content author.
+- **Creator account:** the platform account, channel, publication or bot that may have authored, uploaded, published, quoted or republished the content. Prefer a stable platform ID; use instance-aware identity for federated platforms.
+- **Profile snapshot:** the public profile values observed at a specific time, including display name, handle, bio/tagline, profile URL and avatar/banner references. Profile values are mutable; keep history rather than overwriting.
+- **Content attribution:** a many-to-many content relationship with an explicit role, source record, profile snapshot, confidence and evidence.
+
+Adapters map native platform account objects to versioned shared creator contracts. Platform-specific field names and semantics stay in adapters or allowlisted metadata; they do not leak into the canonical content model. A plain article-author string is an unresolved attribution claim until a stable account identity can be established. Do not merge accounts across platforms based on matching names, handles or pictures.
+
+Profile text is self-description, not validated expertise. Creator interests and topic classifications are replaceable AI/user interpretations with evidence to profile snapshots and authored content. Keep self-described fields, platform-provided facts, observed recurring content themes, model inferences and user-confirmed corrections separate.
+
+Do not automatically download or hotlink avatar URLs. A later avatar-cache adapter must use the restricted processor network, SSRF controls, byte/dimension/format limits and the shared asset lifecycle. Until creator-owned asset references are supported, show a neutral placeholder. Do not infer sensitive traits from avatars or generate popularity-based creator trust scores.
+
+See [ADR 0012](decisions/0012-creator-identity-intelligence.md) for the data model, reuse review, security boundaries and staged delivery plan.
+
 ### Acquisition adapters
 
 Adapters resolve and retrieve platform content where legally and technically accessible. They must be isolated from internal networks and revalidate redirect destinations. A failed fetch must not discard the submitted URL or original message context. Prefer maintained acquisition tools such as yt-dlp behind a narrow adapter; platform access rules and tool-specific licences still apply.

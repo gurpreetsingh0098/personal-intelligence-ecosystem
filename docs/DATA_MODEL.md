@@ -7,7 +7,10 @@ The relational database is the source of truth. Search indexes, embeddings, thum
 | Entity | Purpose | Important properties |
 |---|---|---|
 | content_item | Canonical saved item | kind, status, title, summary, canonical URL, created/updated timestamps |
-| source_record | Where/how the item was captured | platform, original URL, external ID, author, message context, capture time |
+| source_record | Where/how the item was captured | platform, original URL, external ID, capture sender/context, capture time |
+| creator_account | Platform-scoped creator/publisher identity | platform namespace, stable external ID or canonical identity URL, resolution state |
+| creator_profile_snapshot | Time-stamped creator profile observation | handle, display name, bio/tagline, profile/avatar URLs, adapter provenance, observed time |
+| content_creator_attribution | Evidence-backed content-to-creator relationship | creator account, role, source record, profile snapshot, confidence and evidence |
 | asset | Local binary or derived artifact | storage key, MIME type, size, checksum, role, parent asset |
 | processing_job | Durable processing lifecycle | job type, status, attempts, priority, input/output refs, error details |
 | extraction | AI or deterministic interpretation | schema version, model/provider, prompt/skill version, output JSON, confidence |
@@ -81,3 +84,51 @@ The object key is derived from the SHA-256 digest, not from the original filenam
 The metadata unique key \`(content_id, sha256, role)\` makes retries idempotent for an identical file attached to the same content item and role. \`assets.content_id\` references \`content_items.id\` with \`ON DELETE CASCADE\`.
 
 **Lifecycle note:** deleting metadata does not yet reclaim content-addressed files because a physical object may still be referenced by another content item. An orphan/refcount-aware garbage collector is a separate follow-up and must not delete objects based on a single row deletion.
+
+## Creator identity and content attribution
+
+Creator identity is separate from the source record that describes how the app received an item. For example, the person who forwarded a video to a capture bot is not necessarily the creator who uploaded it. Never overload `source_records.sender_label` with creator information.
+
+Use three linked concepts:
+
+1. **Creator account:** one identity on one platform or platform instance. Prefer a stable provider account/channel ID; otherwise use a platform-supported canonical profile/actor URL. Handles and display names are mutable labels, not identity keys. An account without a stable identifier remains provisional until reviewed.
+2. **Creator profile snapshot:** an immutable observation of the public profile at a point in time. Store optional handle, display name, bio/note/tagline, profile URL, avatar/banner URLs and descriptions, platform-provided account type/verification/language, allowlisted platform metadata, adapter/version, observed time and a snapshot hash. Keep the profile history instead of overwriting earlier values.
+3. **Content creator attribution:** a many-to-many relationship from content to creator accounts. Model roles such as author, creator, uploader, publisher, collaborator, quoted account, mentioned account and republisher. Retain the source record where the attribution was observed, the relevant profile snapshot, extraction method, confidence and evidence locator.
+
+An attribution may remain unresolved when an article extractor only supplies a plain-text author name. Preserve the claim and its evidence; do not turn it into a creator account or merge it with a same-named person automatically.
+
+### Identity rules
+
+- Namespace identity by platform and, where needed, instance/server. The same handle on two services is two accounts unless explicitly linked.
+- Prefer platform-provided stable IDs. A renamed handle must continue to point to the same account when the stable ID is unchanged.
+- Never automatically merge accounts based only on handle, display name, avatar, biography or apparent similarity.
+- Cross-platform identity linking is a later, user-reviewed operation with evidence and merge/unmerge history.
+- Account type (person, organization/publication, bot/service, group or unknown) is distinct from verification status. A missing platform field means unknown, not false.
+- Preserve raw self-description separately from AI-generated interests, topics or expertise claims.
+
+### Profile images
+
+The initial creator model stores avatar/banner source URLs and any platform-provided accessibility descriptions. It does not automatically download images or hotlink them in the UI. A later thumbnail-cache implementation must use the restricted processor network, validate redirects and resolved IPs, enforce byte/dimension/format limits, isolate decoding and store the resulting derived media through the authoritative asset lifecycle system. Until creator-owned asset references are designed, use an initials placeholder instead of silently fetching remote images.
+
+### Derived creator intelligence
+
+Creator topics, recurring interests, content formats, areas of focus and relationships are replaceable interpretations, not identity fields. Store them as versioned extractions or typed relationships with model/provider, schema/prompt version, creation time, confidence and evidence references to profile snapshots or authored content.
+
+Distinguish self-described profile fields, platform-provided structured metadata, observed recurring content themes, model inference and user-confirmed corrections. A bio is not proof of expertise, and a single post is not proof of a stable interest.
+
+Do not use follower counts, view counts, likes or verification badges as a universal trust score. If metrics are later needed, store dated observations with their platform-specific definition and source rather than timeless profile attributes.
+
+### Creator data enables
+
+- Library filters, search, grouping and sorting by creator/account.
+- Creator detail pages and historical profile views.
+- More useful categorization using both profile self-description and recurring content themes.
+- Grounded questions such as “What have I saved from this creator?” with citations to individual posts.
+- Original-author versus republisher attribution and duplicate/repost detection.
+- Research and discovery of creators who repeatedly discuss a topic.
+- User-managed favorites/watchlists and authorized new-content processing once durable jobs and permitted feeds exist.
+- Change history for handles, descriptions, profiles and public metadata.
+- Reuse across design, media, research and trading workspaces without losing source attribution.
+
+These are capabilities enabled by the model; monitoring, discovery and social-graph collection require separate authorized connectors and user controls.
+
