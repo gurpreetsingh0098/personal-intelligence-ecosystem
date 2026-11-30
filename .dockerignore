@@ -1,0 +1,38 @@
+# Source control and local tooling
+.git
+.github
+.vscode
+.idea
+
+# Local dependencies and generated outputs
+**/node_modules
+**/dist
+**/build
+**/.venv
+**/venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.vite
+**/*.tsbuildinfo
+coverage
+playwright-report
+test-results
+
+# Local data and secrets
+.data
+data
+storage
+media
+assets-local
+infra/.env
+**/.env
+**/.env.*
+!infra/.env.example
+!**/.env.example
+
+# Logs and OS files
+**/*.log
+.DS_Store
+Thumbs.db
+Desktop.ini

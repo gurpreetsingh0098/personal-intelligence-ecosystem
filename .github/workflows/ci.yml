@@ -104,9 +104,9 @@ jobs:
         run: python -m compileall -q services/processor/src
 
   compose:
-    name: Docker Compose — configuration validation
+    name: Docker Compose — image build and application smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -114,8 +114,28 @@ jobs:
       - name: Prepare disposable local environment file
         run: cp infra/.env.example infra/.env
 
-      - name: Validate Compose configuration
-        run: docker compose --env-file infra/.env -f infra/docker-compose.yml config --quiet
+      - name: Validate full application Compose configuration
+        run: docker compose --env-file infra/.env config --quiet
+
+      - name: Build application images
+        run: docker compose --env-file infra/.env build
+
+      - name: Start stack and wait for health checks and migrations
+        run: docker compose --env-file infra/.env up --detach --wait --wait-timeout 180
+
+      - name: Smoke-test web, API liveness and API readiness
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8080/ > /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8080/health/live
+          curl --fail --silent --show-error http://127.0.0.1:8080/health/ready
+
+      - name: Show Compose logs when a step fails
+        if: failure()
+        run: docker compose --env-file infra/.env logs --no-color
+
+      - name: Stop disposable Compose stack
+        if: always()
+        run: docker compose --env-file infra/.env down --volumes --remove-orphans
 
   asset-store-windows:
     name: Asset storage — Windows filesystem regression tests

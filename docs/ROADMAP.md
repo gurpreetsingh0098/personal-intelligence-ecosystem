@@ -16,6 +16,8 @@
 - [ ] Benchmark MariaDB with actual model embeddings, realistic filters and expected library sizes on the target PC.
 - [ ] Benchmark faster-whisper, OCR and document extraction candidates on representative files and target GPU.
 - [ ] Validate screenshot-to-code output quality and isolated preview security.
+- [x] Add a portable Docker-first Compose deployment for the existing API, web app, processor and migration job; preserve durable named volumes and gate startup on health.
+- [ ] Validate Windows Docker Desktop and target NAS named-volume asset durability, upload/restart behavior and restore procedures.
 - [ ] Add local secret/configuration validation and setup verification.
 
 **Current CI baseline:** all three permanent jobs passed in [GitHub Actions run 46316735875](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46316735875) for commit `9e332ef5f821ef0c0bc6ed8180235688534044cf` on November 29, 2026. TypeScript passed npm ci, Biome lint/format, API/web and shared-contract typechecks, API/web production builds, 9 MariaDB-backed API integration tests and 4 local asset-store unit tests. Python passed Ruff lint/format, processor tests and module compilation. Docker Compose validation passed.
@@ -31,7 +33,7 @@
 - [x] Implement a cross-process per-object MariaDB lock and serialize upload publication with the metadata insert (ADR 0008).
 - [x] Add a durable MariaDB orphan-candidate journal and lock-coordinated, read-only grace-period preview; keep destructive actions disabled.
 - [ ] Implement the destructive reference-aware collector with an explicit opt-in, in-lock final reference check and bounded delete budget after race tests and target-volume validation.
-- [ ] Validate Windows/Docker host-volume durability before enabling destructive asset cleanup.
+- [ ] Validate Windows/Docker host-volume durability before enabling destructive asset cleanup. The containerized runtime and CI smoke test do not satisfy the manual filesystem/crash matrix in ADR 0008.
 - [ ] Integrate permitted web-page extraction behind an adapter.
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
 - [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
