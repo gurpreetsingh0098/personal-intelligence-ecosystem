@@ -1674,6 +1674,19 @@ describe("creator follow API", () => {
     expect(remaining.body.creators[0].labels).toEqual([]);
     expect(
       await db
+        .selectFrom("creator_label_assignments")
+        .selectAll()
+        .where("creator_account_id", "=", account.id)
+        .execute(),
+    ).toHaveLength(0);
+    expect(
+      await db
+        .selectFrom("content_creator_attributions")
+        .select("id")
+        .where("content_id", "=", content.contentId)
+        .execute(),
+    ).toHaveLength(1);
+  });
 
   it("validates creator label payloads and label assignment identifiers", async () => {
     const invalidCreate = await request(app)
