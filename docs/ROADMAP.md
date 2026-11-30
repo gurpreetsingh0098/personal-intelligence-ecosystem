@@ -39,7 +39,7 @@
 - [x] Add a durable MariaDB orphan-candidate journal and lock-coordinated, read-only grace-period preview; keep destructive actions disabled.
 - [ ] Implement the destructive reference-aware collector with an explicit opt-in, in-lock final reference check and bounded delete budget after race tests and target-volume validation.
 - [ ] Validate Windows/Docker host-volume durability before enabling destructive asset cleanup. The containerized runtime and CI smoke test do not satisfy the manual filesystem/crash matrix in ADR 0008.
-- [ ] Integrate permitted web-page extraction behind an adapter.
+- [x] Integrate permitted public web-page extraction through a restricted processor adapter with connection-time SSRF checks, bounds and extraction provenance (ADR 0011).
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
 - [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
 - [ ] Implement a durable job lifecycle and processing progress UI.

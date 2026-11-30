@@ -5,6 +5,7 @@ x-api-environment: &api-environment
   HOST: 0.0.0.0
   PORT: "3001"
   WEB_ORIGIN: ${APP_ORIGIN:-http://127.0.0.1:8080}
+  PROCESSOR_URL: http://processor:8100
   MARIADB_HOST: mariadb
   MARIADB_PORT: "3306"
   MARIADB_DATABASE: ${MARIADB_DATABASE:-personal_intelligence}
@@ -93,6 +94,7 @@ services:
       start_period: 15s
     networks:
       - backend
+      - processor_internal
 
   processor:
     image: personal-intelligence-processor:${APP_IMAGE_TAG:-local}
@@ -120,7 +122,8 @@ services:
       retries: 5
       start_period: 10s
     networks:
-      - backend
+      - processor_internal
+      - outbound
 
   web:
     image: personal-intelligence-web:${APP_IMAGE_TAG:-local}
@@ -186,6 +189,11 @@ networks:
   backend:
     driver: bridge
     internal: true
+  processor_internal:
+    driver: bridge
+    internal: true
+  outbound:
+    driver: bridge
 
 volumes:
   # These explicit names preserve the volumes created by infra/docker-compose.yml.

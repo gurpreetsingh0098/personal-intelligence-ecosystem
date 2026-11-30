@@ -291,3 +291,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .asset-record { grid-template-columns: 28px minmax(0, 1fr); }
   .asset-actions { grid-column: 2; }
 }
+
+/* Saved webpage extraction */
+.web-extraction-list { display: grid; gap: 12px; margin-top: 14px; }
+.web-extraction-record { min-width: 0; padding: 14px; border: 1px solid #e9edf1; border-radius: 9px; background: #fcfcfd; }
+.web-extraction-record h4 { margin: 0 0 8px; color: #45505d; font-size: 12px; font-weight: 700; line-height: 1.5; }
+.web-extraction-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 9px; color: #8b96a1; font-size: 9px; }
+.web-extraction-record > a { color: #6964c3; font-size: 9px; overflow-wrap: anywhere; }
+.extracted-text { max-height: 360px; overflow: auto; margin: 12px 0 0; padding: 12px; border: 1px solid #edf0f3; border-radius: 7px; color: #66717e; background: #fff; font-family: inherit; font-size: 10px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.web-extraction-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 10px; color: #929ba5; font-size: 8px; }
+.web-extraction-footer code { color: #8a949f; font-size: 8px; }

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { tmpdir } from "node:os";
@@ -18,11 +18,32 @@ const db = createDatabase(appConfig);
 const lockDb = createDatabase(appConfig);
 const assetRoot = join(tmpdir(), `pie-api-assets-${randomUUID()}`);
 const assetStorage = new LocalAssetStore(assetRoot);
+const articleText =
+  "A saved article should preserve its original source and keep extracted interpretation separate. " +
+  "The extraction record stores provenance and a content checksum for later verification.";
+const webExtractor = {
+  async extract(url: string) {
+    return {
+      sourceUrl: url,
+      finalUrl: url,
+      extractor: "trafilatura" as const,
+      extractorVersion: "2.4.0",
+      title: "Example article",
+      author: "Ada Lovelace",
+      publishedDate: "2026-11-30",
+      language: "en",
+      text: articleText,
+      wordCount: articleText.trim().split(/\s+/).length,
+      contentSha256: createHash("sha256").update(articleText, "utf8").digest("hex"),
+    };
+  },
+};
 const app = createApp({
   db,
   webOrigin: appConfig.WEB_ORIGIN,
   assetStorage,
   assetMaxBytes: 64,
+  webExtractor,
 });
 
 async function putAssetObject(storage: LocalAssetStore, bytes: Buffer) {
@@ -39,6 +60,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.deleteFrom("web_extractions").execute();
   await db.deleteFrom("asset_gc_candidates").execute();
   await db.deleteFrom("source_records").execute();
   await db.deleteFrom("content_items").execute();
@@ -136,6 +158,139 @@ describe("POST /api/captures", () => {
 
     expect(invalidUrl.status).toBe(400);
     expect(empty.status).toBe(400);
+  });
+});
+
+describe("POST /api/inbox/:id/extract", () => {
+  it("extracts a saved webpage and preserves extraction provenance", async () => {
+    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/article" });
+    expect(capture.status).toBe(201);
+
+    const response = await request(app).post(`/api/inbox/${capture.body.item.id}/extract`);
+
+    expect(response.status).toBe(201);
+    expect(response.body.extraction).toMatchObject({
+      sourceUrl: "https://example.com/article",
+      finalUrl: "https://example.com/article",
+      extractor: "trafilatura",
+      extractorVersion: "2.4.0",
+      title: "Example article",
+      author: "Ada Lovelace",
+      wordCount: articleText.trim().split(/\s+/).length,
+    });
+
+    const detail = await request(app).get(`/api/inbox/${capture.body.item.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.extractions).toHaveLength(1);
+    expect(detail.body.extractions[0].contentSha256).toBe(
+      createHash("sha256").update(articleText, "utf8").digest("hex"),
+    );
+  });
+
+
+  it("rejects a processor payload whose UTF-8 text exceeds the byte limit", async () => {
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ url: "https://example.com/oversized" });
+    expect(capture.status).toBe(201);
+
+    const oversizedText = "é".repeat(524_289);
+    const invalidExtractor = {
+      async extract(url: string) {
+        return {
+          sourceUrl: url,
+          finalUrl: url,
+          extractor: "trafilatura" as const,
+          extractorVersion: "2.4.0",
+          title: "Oversized article",
+          author: null,
+          publishedDate: null,
+          language: "en",
+          text: oversizedText,
+          wordCount: 1,
+          contentSha256: createHash("sha256").update(oversizedText, "utf8").digest("hex"),
+        };
+      },
+    };
+    const isolatedApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 64,
+      webExtractor: invalidExtractor,
+    });
+
+    const response = await request(isolatedApp).post(
+      `/api/inbox/${capture.body.item.id}/extract`,
+    );
+    expect(response.status).toBe(502);
+    expect(response.body.error.code).toBe("INVALID_PROCESSOR_RESPONSE");
+    expect(
+      await db
+        .selectFrom("web_extractions")
+        .select("id")
+        .where("content_id", "=", capture.body.item.id)
+        .execute(),
+    ).toHaveLength(0);
+  });
+
+  it("rejects inconsistent derived fields from the processor", async () => {
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ url: "https://example.com/inconsistent" });
+    expect(capture.status).toBe(201);
+
+    const invalidExtractor = {
+      async extract(url: string) {
+        return {
+          sourceUrl: url,
+          finalUrl: url,
+          extractor: "trafilatura" as const,
+          extractorVersion: "2.4.0",
+          title: "Inconsistent article",
+          author: null,
+          publishedDate: null,
+          language: "en",
+          text: articleText,
+          wordCount: 999,
+          contentSha256: createHash("sha256").update(articleText, "utf8").digest("hex"),
+        };
+      },
+    };
+    const isolatedApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 64,
+      webExtractor: invalidExtractor,
+    });
+
+    const response = await request(isolatedApp).post(
+      `/api/inbox/${capture.body.item.id}/extract`,
+    );
+    expect(response.status).toBe(502);
+    expect(response.body.error.code).toBe("INVALID_PROCESSOR_RESPONSE");
+    expect(
+      await db
+        .selectFrom("web_extractions")
+        .select("id")
+        .where("content_id", "=", capture.body.item.id)
+        .execute(),
+    ).toHaveLength(0);
+  });
+
+  it("does not try to extract a note without a source URL", async () => {
+    const capture = await request(app).post("/api/captures").send({ text: "A local note." });
+    const response = await request(app).post(`/api/inbox/${capture.body.item.id}/extract`);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("WEB_EXTRACTION_NOT_AVAILABLE");
+  });
+
+  it("returns not found for an unknown content item", async () => {
+    const response = await request(app).post(`/api/inbox/${randomUUID()}/extract`);
+
+    expect(response.status).toBe(404);
   });
 });
 

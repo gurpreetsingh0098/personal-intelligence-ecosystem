@@ -20,3 +20,11 @@ def test_readiness_endpoint_reports_application_check() -> None:
         "status": "ready",
         "checks": {"application": "ok"},
     }
+
+
+def test_webpage_extraction_route_declares_response_fields() -> None:
+    schema = client.get("/openapi.json").json()
+    operation = schema["paths"]["/extract/webpage"]["post"]
+
+    assert operation["requestBody"]["content"]["application/json"]
+    assert operation["responses"]["200"]["content"]["application/json"]
