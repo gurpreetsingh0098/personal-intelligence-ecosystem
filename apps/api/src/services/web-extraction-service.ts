@@ -87,10 +87,19 @@ export async function extractWebPageForContent(
     throw new WebExtractionIntegrityError();
   }
 
+  if (
+    extracted.extractor !== "trafilatura" ||
+    Buffer.byteLength(extracted.text, "utf8") > 1_048_576 ||
+    extracted.text.length === 0
+  ) {
+    throw new WebExtractionIntegrityError();
+  }
+
   const contentSha256 = createHash("sha256").update(extracted.text, "utf8").digest("hex");
   if (contentSha256 !== extracted.contentSha256) throw new WebExtractionIntegrityError();
 
   const wordCount = extracted.text.trim().split(/\s+/).filter(Boolean).length;
+  if (wordCount !== extracted.wordCount) throw new WebExtractionIntegrityError();
   const row = {
     id: randomUUID(),
     content_id: contentId,
