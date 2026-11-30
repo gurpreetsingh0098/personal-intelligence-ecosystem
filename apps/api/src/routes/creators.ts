@@ -37,8 +37,13 @@ export function createCreatorsRouter(db: Kysely<DatabaseSchema>): Router {
       });
       return;
     }
+    const { q, status, labelId } = parsed.data;
     const [creators, labels] = await Promise.all([
-      listCreatorWorkspace(db, parsed.data),
+      listCreatorWorkspace(db, {
+        status,
+        query: q,
+        ...(labelId ? { labelId } : {}),
+      }),
       listCreatorLabels(db),
     ]);
     response.status(200).json({ creators, labels });

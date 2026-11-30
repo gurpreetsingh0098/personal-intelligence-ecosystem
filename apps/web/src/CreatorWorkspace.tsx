@@ -83,6 +83,8 @@ export default function CreatorWorkspace() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    // Read the refresh token so retry actions re-run this query.
+    void reloadVersion;
     const controller = new AbortController();
     setLoadState("loading");
     setLoadError("");
@@ -106,10 +108,14 @@ export default function CreatorWorkspace() {
   }, [filter, query, reloadVersion, selectedLabelId]);
 
   useEffect(() => {
+    // A selection change invalidates any unsubmitted label assignment.
+    void selectedId;
     setLabelToAdd("");
   }, [selectedId]);
 
   useEffect(() => {
+    // Refresh the selected detail after mutations and explicit retries.
+    void reloadVersion;
     if (!selectedId) {
       setDetail(null);
       setDetailState("ready");
@@ -654,7 +660,7 @@ export default function CreatorWorkspace() {
                   <span>Last attribution</span>
                 </div>
                 <div>
-                  <strong>{detail.creator.profileHistory.length}</strong>
+                  <strong>{detail.profileHistory.length}</strong>
                   <span>Profile snapshots</span>
                 </div>
               </div>
