@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # Destructive by design: restricted to GitHub Actions' disposable Compose environment.
-if [[ "$CI" != "true" ]]; then
-  echo "Refusing to run: this CI-only restore test deletes Compose volumes." >&2
+if [[ "${GITHUB_ACTIONS:-}" != "true" || "${GITHUB_REPOSITORY:-}" != "gurpreetsingh0098/personal-intelligence-ecosystem" ]]; then
+  echo "Refusing to run outside this repository\x27s GitHub Actions workflow; this test deletes Compose volumes." >&2
   exit 2
 fi
 
