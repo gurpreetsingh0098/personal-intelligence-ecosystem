@@ -223,7 +223,10 @@ async def fetch_public_html(url: str) -> FetchedPage:
                             )
 
                         content_type = (
-                            response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+                            response.headers.get("Content-Type", "")
+                            .split(";", 1)[0]
+                            .strip()
+                            .lower()
                         )
                         if content_type not in {"text/html", "application/xhtml+xml"}:
                             raise WebPageFetchError(
@@ -266,7 +269,7 @@ async def fetch_public_html(url: str) -> FetchedPage:
                         )
     except (WebPageFetchError, UnsafeWebUrlError):
         raise
-    except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as error:
+    except (aiohttp.ClientError, TimeoutError, OSError) as error:
         raise WebPageFetchError(
             "The webpage could not be fetched from a safe public destination."
         ) from error

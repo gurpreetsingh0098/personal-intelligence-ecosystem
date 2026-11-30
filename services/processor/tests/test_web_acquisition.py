@@ -37,12 +37,26 @@ def test_validate_strips_fragment_without_changing_query() -> None:
     assert result == "https://example.com/articles/one?ref=mail"
 
 
-def test_public_address_resolver_rejects_mixed_public_and_private_dns(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_public_address_resolver_rejects_mixed_public_and_private_dns(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class FakeLoop:
         async def getaddrinfo(self, host: str, port: int, **kwargs: object):
             return [
-                (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("93.184.216.34", port)),
-                (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("10.0.0.12", port)),
+                (
+                    socket.AF_INET,
+                    socket.SOCK_STREAM,
+                    socket.IPPROTO_TCP,
+                    "",
+                    ("93.184.216.34", port),
+                ),
+                (
+                    socket.AF_INET,
+                    socket.SOCK_STREAM,
+                    socket.IPPROTO_TCP,
+                    "",
+                    ("10.0.0.12", port),
+                ),
             ]
 
     monkeypatch.setattr(asyncio, "get_running_loop", lambda: FakeLoop())
@@ -52,11 +66,19 @@ def test_public_address_resolver_rejects_mixed_public_and_private_dns(monkeypatc
         asyncio.run(resolver.resolve("example.com", 443))
 
 
-def test_public_address_resolver_accepts_public_dns_results(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_public_address_resolver_accepts_public_dns_results(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class FakeLoop:
         async def getaddrinfo(self, host: str, port: int, **kwargs: object):
             return [
-                (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("93.184.216.34", port))
+                (
+                    socket.AF_INET,
+                    socket.SOCK_STREAM,
+                    socket.IPPROTO_TCP,
+                    "",
+                    ("93.184.216.34", port),
+                )
             ]
 
     monkeypatch.setattr(asyncio, "get_running_loop", lambda: FakeLoop())
@@ -83,9 +105,12 @@ def test_extract_html_document_preserves_article_text_and_metadata() -> None:
           <article>
             <h1>Example Research Article</h1>
             <p>Reliable systems keep original evidence close to the derived interpretation.</p>
-            <p>Every saved source should retain its original address and the time it was retrieved.</p>
-            <p>Extracted text must be stored separately from the original page and remain replaceable.</p>
-            <p>Bounded processing keeps large or hostile documents from exhausting local resources.</p>
+            <p>Every saved source should retain its original address and the time
+              it was retrieved.</p>
+            <p>Extracted text must be stored separately from the original page and
+              remain replaceable.</p>
+            <p>Bounded processing keeps large or hostile documents from
+              exhausting local resources.</p>
           </article>
         </main>
         <footer>Privacy Terms Cookie settings</footer>
