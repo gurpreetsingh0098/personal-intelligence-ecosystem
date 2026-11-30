@@ -149,7 +149,7 @@ The exact SQL types, indexes, foreign keys, deletion behavior and uniqueness rul
 4. **Source-grounded chat:** ask what was saved from a creator, compare their posts over time, or retrieve their explanations about a subject with citations to the underlying items.
 5. **Duplicate and repost detection:** spot the same source/content published by different accounts, distinguish original authors from republishers and retain attribution.
 6. **Research and discovery:** identify creators who repeatedly discuss a subject, find related creators through evidenced mentions/collaborations, and discover gaps in a collection.
-7. **Watchlists and workflows:** let the user mark creators as favorites or watchlisted, then process new content from authorized feeds/connectors when those integrations and durable jobs exist.
+7. **Following and monitored capture:** let the user follow creators locally and opt in to collecting new posts when a connector supports an authorized feed/API and durable jobs. See [ADR 0013](0013-creator-following-and-monitoring.md) for the separate subscription, sync and ingestion design.
 8. **Change history:** detect handle, bio, profile URL and avatar changes over time without losing the values that were visible when content was captured.
 9. **Specialized workspaces:** group design educators, software maintainers, media reviewers, researchers or trading-strategy authors while retaining the original source evidence.
 10. **Personalized ranking:** prioritize content by user-selected creators, topic relevance, recency and explicit interaction history.
@@ -189,9 +189,9 @@ These are capabilities the model enables, not claims that automatic monitoring, 
 
 ### Slice D — Creator intelligence
 - Add versioned topic/interest extraction with evidence references and a review queue.
-- Add manual favorites/watchlists and user-controlled creator categories.
+- Add user-controlled creator categories; local following and monitored collection are specified separately in ADR 0013.
 - Add cross-platform identity links only with explicit user review or strong platform-supplied identity evidence.
-- Add new-content monitoring only after authorized connector feeds, durable jobs, opt-in controls and rate limits exist.
+- Keep automatic monitoring as a separate, connector-capability-driven feature governed by [ADR 0013](0013-creator-following-and-monitoring.md).
 
 ## Acceptance criteria for the first implementation
 

@@ -42,6 +42,7 @@
 - [ ] Implement platform-scoped creator accounts, time-stamped profile snapshots and many-to-many content attribution contracts/schema (ADR 0012); keep capture sender separate from original author.
 - [ ] Preserve creator/profile evidence from permitted acquisition adapters; leave plain-text author names unresolved when no stable account identity is available.
 - [ ] Add creator labels, search/filter/grouping and a creator detail view with profile history; use initials until safe local avatar caching is supported.
+- [ ] Add a local creator follow/watch list with pause and unfollow controls; keep local following distinct from following the account on its source platform.
 
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
 - [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
@@ -73,7 +74,10 @@
 - [ ] Browser extension / share target (evaluate WXT).
 - [ ] Additional platform adapters based on official API access and permitted acquisition methods.
 - [ ] Extend each authorized connector to emit stable platform creator IDs, profile snapshots and role-aware attributions through the shared creator contract.
-- [ ] Add user-reviewed cross-platform creator identity linking and favorites/watchlists after attribution provenance and durable job processing are in place.
+- [ ] Add connector-declared creator-monitoring capabilities using authorized webhooks/push events, official incremental APIs, ActivityPub outboxes or RSS/Atom feeds where available; otherwise keep follow-only/manual refresh behavior.
+- [ ] Add opt-in automatic collection of new creator posts through the canonical capture pipeline, with idempotent platform-ID/URL deduplication and source/creator provenance.
+- [ ] Add creator sync checkpoints, rate-aware scheduling, bounded retries/backoff, last/next-check status, manual sync, content filters and explicit bounded historical backfill.
+- [ ] Add user-reviewed cross-platform creator identity linking after attribution provenance and durable job processing are in place.
 
 - [ ] Cross-content concept and project relationships.
 
@@ -114,7 +118,7 @@ No extracted strategy may be represented as validated or enabled for live tradin
 
 ## Creator identity milestone
 
-Creator identity is a shared library capability, not a social-network-specific workspace. Build the identity/snapshot/attribution schema before expanding platform connectors, then incrementally enrich it through authorized adapters. Do not block core capture on profile enrichment: a content item remains valid when its creator is unknown, unavailable or unresolved. See [ADR 0012](decisions/0012-creator-identity-intelligence.md).
+Creator identity is a shared library capability, not a social-network-specific workspace. Build the identity/snapshot/attribution schema before expanding platform connectors, then incrementally enrich it through authorized adapters. Do not block core capture on profile enrichment: a content item remains valid when its creator is unknown, unavailable or unresolved. Local following and authorized automatic new-content collection are specified separately in [ADR 0013](decisions/0013-creator-following-and-monitoring.md).
 
 ## Delivery rule
 
