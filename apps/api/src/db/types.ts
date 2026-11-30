@@ -66,7 +66,75 @@ export interface WebExtractionsTable {
   extracted_at: Generated<Date>;
 }
 
+export interface CreatorAccountsTable {
+  id: string;
+  platform: string;
+  platform_instance: string;
+  external_account_id: string | null;
+  canonical_identity_url: string | null;
+  canonical_identity_url_hash: string | null;
+  first_observed_at: DateTimeColumn;
+  last_observed_at: DateTimeColumn;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface CreatorProfileSnapshotsTable {
+  id: string;
+  creator_account_id: string;
+  source_record_id: string | null;
+  handle: string | null;
+  display_name: string | null;
+  description: string | null;
+  profile_url: string | null;
+  website_url: string | null;
+  avatar_url: string | null;
+  banner_url: string | null;
+  account_type: "person" | "organization" | "publication" | "bot" | "group" | "unknown" | null;
+  verified: boolean | null;
+  language: string | null;
+  public_metadata: string | null;
+  snapshot_hash: string;
+  adapter_name: string;
+  adapter_version: string;
+  observed_at: DateTimeColumn;
+  created_at: Generated<Date>;
+}
+
+export interface ContentCreatorAttributionsTable {
+  id: string;
+  content_id: string;
+  creator_account_id: string | null;
+  profile_snapshot_id: string | null;
+  source_record_id: string | null;
+  role:
+    | "author"
+    | "creator"
+    | "publisher"
+    | "uploader"
+    | "collaborator"
+    | "quoted"
+    | "mentioned"
+    | "republisher";
+  observed_creator_name: string | null;
+  observed_profile_url: string | null;
+  extraction_method:
+    | "platform_api"
+    | "structured_metadata"
+    | "article_extractor"
+    | "user_input"
+    | "manual_review"
+    | "other";
+  confidence: "source_declared" | "platform_structured" | "user_confirmed" | "inferred" | "unresolved";
+  evidence_locator: string | null;
+  observed_at: DateTimeColumn;
+  created_at: Generated<Date>;
+}
+
 export interface DatabaseSchema {
+  creator_accounts: CreatorAccountsTable;
+  creator_profile_snapshots: CreatorProfileSnapshotsTable;
+  content_creator_attributions: ContentCreatorAttributionsTable;
   content_items: ContentItemsTable;
   source_records: SourceRecordsTable;
   assets: AssetsTable;

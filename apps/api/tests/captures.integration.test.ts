@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
+import { creatorAccountInputSchema, creatorAttributionInputSchema } from "@pie/contracts/creator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { appConfig } from "../src/config.js";
 import { createApp } from "../src/app.js";
@@ -11,6 +12,14 @@ import { reconcileAssetStore } from "../src/services/asset-reconciliation.js";
 import { observeAssetGcCandidates, previewAssetGcCandidates } from "../src/services/asset-gc.js";
 import { AssetObjectLockTimeoutError, withAssetObjectLock } from "../src/services/asset-lifecycle-lock.js";
 import { LocalAssetStore } from "../src/services/asset-store.js";
+import {
+  createContentCreatorAttribution,
+  CreatorAttributionSourceMismatchError,
+  CreatorIdentityConflictError,
+  CreatorProfileSnapshotMismatchError,
+  recordCreatorProfileSnapshot,
+  resolveOrCreateCreatorAccount,
+} from "../src/services/creator-service.js";
 import { createDatabase } from "../src/db/database.js";
 import { migrateDatabase } from "../src/db/migrate.js";
 
@@ -46,6 +55,44 @@ const app = createApp({
   webExtractor,
 });
 
+async function createCreatorContentFixture() {
+  const contentId = randomUUID();
+  const sourceRecordId = randomUUID();
+  const now = new Date();
+
+  await db
+    .insertInto("content_items")
+    .values({
+      id: contentId,
+      kind: "link",
+      status: "received",
+      title: "Creator attribution fixture",
+      summary: null,
+      raw_text: null,
+      canonical_url: null,
+      canonical_url_hash: null,
+    })
+    .execute();
+
+  await db
+    .insertInto("source_records")
+    .values({
+      id: sourceRecordId,
+      content_id: contentId,
+      platform: "web",
+      original_url: "https://example.com/creator-fixture",
+      integration: null,
+      external_message_id: null,
+      sender_label: "Forwarded by user",
+      captured_at: now,
+      idempotency_key: null,
+      request_hash: null,
+    })
+    .execute();
+
+  return { contentId, sourceRecordId };
+}
+
 async function putAssetObject(storage: LocalAssetStore, bytes: Buffer) {
   const staged = await storage.stage(Readable.from([bytes]), 1024);
   try {
@@ -60,6 +107,9 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.deleteFrom("content_creator_attributions").execute();
+  await db.deleteFrom("creator_profile_snapshots").execute();
+  await db.deleteFrom("creator_accounts").execute();
   await db.deleteFrom("web_extractions").execute();
   await db.deleteFrom("asset_gc_candidates").execute();
   await db.deleteFrom("source_records").execute();
@@ -316,6 +366,374 @@ describe("GET /api/inbox", () => {
       integration: "telegram-bot",
       senderLabel: "Saved Messages",
     });
+  });
+});
+
+describe("creator identity and attribution persistence", () => {
+  it("resolves stable identities idempotently without merging across platforms", async () => {
+    const first = await resolveOrCreateCreatorAccount(db, {
+      platform: "youtube",
+      externalAccountId: "UC-example-creator",
+      canonicalIdentityUrl: "https://www.youtube.com/channel/UC-example-creator",
+    });
+    const retry = await resolveOrCreateCreatorAccount(db, {
+      platform: "youtube",
+      externalAccountId: "UC-example-creator",
+    });
+    const otherPlatform = await resolveOrCreateCreatorAccount(db, {
+      platform: "mastodon",
+      platformInstance: "https://social.example",
+      externalAccountId: "UC-example-creator",
+      canonicalIdentityUrl: "https://social.example/users/UC-example-creator",
+    });
+
+    expect(retry.id).toBe(first.id);
+    expect(retry.canonicalIdentityUrl).toBe(first.canonicalIdentityUrl);
+    const federatedOne = await resolveOrCreateCreatorAccount(db, {
+      platform: "mastodon",
+      externalAccountId: "same-instance-local-id",
+      canonicalIdentityUrl: "https://one.social.example/users/alex",
+    });
+    const federatedTwo = await resolveOrCreateCreatorAccount(db, {
+      platform: "mastodon",
+      externalAccountId: "same-instance-local-id",
+      canonicalIdentityUrl: "https://two.social.example/users/alex",
+    });
+
+    expect(otherPlatform.id).not.toBe(first.id);
+    expect(otherPlatform.platformInstance).toBe("https://social.example");
+    expect(federatedOne.id).not.toBe(federatedTwo.id);
+    expect(federatedOne.platformInstance).toBe("https://one.social.example");
+    expect(federatedTwo.platformInstance).toBe("https://two.social.example");
+    expect(await db.selectFrom("creator_accounts").select("id").execute()).toHaveLength(4);
+  });
+
+  it("rejects identity keys that point to two different existing accounts", async () => {
+    await resolveOrCreateCreatorAccount(db, {
+      platform: "mastodon",
+      platformInstance: "https://social.example",
+      externalAccountId: "account-one",
+      canonicalIdentityUrl: "https://social.example/users/one",
+    });
+    await resolveOrCreateCreatorAccount(db, {
+      platform: "mastodon",
+      platformInstance: "https://social.example",
+      externalAccountId: "account-two",
+      canonicalIdentityUrl: "https://social.example/users/two",
+    });
+
+    await expect(
+      resolveOrCreateCreatorAccount(db, {
+        platform: "mastodon",
+        platformInstance: "https://social.example",
+        externalAccountId: "account-one",
+        canonicalIdentityUrl: "https://social.example/users/two",
+      }),
+    ).rejects.toBeInstanceOf(CreatorIdentityConflictError);
+  });
+
+  it("stores immutable profile snapshots and deduplicates unchanged observations", async () => {
+    const creator = await resolveOrCreateCreatorAccount(db, {
+      platform: "youtube",
+      externalAccountId: "UC-history",
+    });
+    const initial = {
+      creatorAccountId: creator.id,
+      handle: "ada",
+      displayName: "Ada",
+      verified: false,
+      publicMetadata: { channelType: "educator" },
+      adapterName: "youtube-data-api",
+      adapterVersion: "3",
+    };
+
+    const first = await recordCreatorProfileSnapshot(db, initial);
+    const retry = await recordCreatorProfileSnapshot(db, initial);
+    const changed = await recordCreatorProfileSnapshot(db, {
+      ...initial,
+      handle: "ada-lovelace",
+      displayName: "Ada Lovelace",
+    });
+
+    expect(retry.id).toBe(first.id);
+    expect(first.verified).toBe(false);
+    expect(first.handle).toBe("ada");
+    expect(first.publicMetadata).toEqual({ channelType: "educator" });
+    expect(changed.id).not.toBe(first.id);
+    expect(changed.handle).toBe("ada-lovelace");
+    expect(changed.verified).toBe(false);
+
+    const history = await db
+      .selectFrom("creator_profile_snapshots")
+      .select(["handle", "display_name", "verified"])
+      .where("creator_account_id", "=", creator.id)
+      .orderBy("created_at", "asc")
+      .execute();
+    expect(
+      history.map((snapshot) => ({
+        handle: snapshot.handle,
+        displayName: snapshot.display_name,
+        verified: Boolean(snapshot.verified),
+      })),
+    ).toEqual([
+      { handle: "ada", displayName: "Ada", verified: false },
+      { handle: "ada-lovelace", displayName: "Ada Lovelace", verified: false },
+    ]);
+  });
+
+  it("keeps multiple attribution roles and unresolved author claims separate from capture sender", async () => {
+    const { contentId, sourceRecordId } = await createCreatorContentFixture();
+    const author = await resolveOrCreateCreatorAccount(db, {
+      platform: "youtube",
+      externalAccountId: "UC-author",
+    });
+    const quoted = await resolveOrCreateCreatorAccount(db, {
+      platform: "mastodon",
+      platformInstance: "https://social.example",
+      externalAccountId: "quoted-account",
+    });
+    const authorSnapshot = await recordCreatorProfileSnapshot(db, {
+      creatorAccountId: author.id,
+      displayName: "Original Author",
+      adapterName: "youtube-data-api",
+      adapterVersion: "3",
+    });
+
+    const authorAttribution = await createContentCreatorAttribution(db, {
+      contentId,
+      creatorAccountId: author.id,
+      profileSnapshotId: authorSnapshot.id,
+      sourceRecordId,
+      role: "author",
+      extractionMethod: "platform_api",
+      confidence: "platform_structured",
+      evidenceLocator: "snippet.channelId",
+    });
+    const quotedAttribution = await createContentCreatorAttribution(db, {
+      contentId,
+      creatorAccountId: quoted.id,
+      role: "quoted",
+      extractionMethod: "structured_metadata",
+      confidence: "source_declared",
+    });
+    const unresolved = await createContentCreatorAttribution(db, {
+      contentId,
+      sourceRecordId,
+      role: "mentioned",
+      observedCreatorName: "Unresolved Author",
+      observedProfileUrl: "https://example.org/@unresolved",
+      extractionMethod: "article_extractor",
+      confidence: "unresolved",
+      evidenceLocator: "meta[name=author]",
+    });
+
+    expect(authorAttribution.creatorAccountId).toBe(author.id);
+    expect(authorAttribution.profileSnapshotId).toBe(authorSnapshot.id);
+    expect(quotedAttribution.role).toBe("quoted");
+    expect(quotedAttribution.creatorAccountId).toBe(quoted.id);
+    expect(unresolved.creatorAccountId).toBeNull();
+    expect(unresolved.observedCreatorName).toBe("Unresolved Author");
+
+    const source = await db
+      .selectFrom("source_records")
+      .select("sender_label")
+      .where("id", "=", sourceRecordId)
+      .executeTakeFirstOrThrow();
+    expect(source.sender_label).toBe("Forwarded by user");
+    expect(
+      await db
+        .selectFrom("content_creator_attributions")
+        .select("id")
+        .where("content_id", "=", contentId)
+        .execute(),
+    ).toHaveLength(3);
+  });
+
+  it("rejects attaching another creator's profile snapshot to an attribution", async () => {
+    const { contentId } = await createCreatorContentFixture();
+    const creator = await resolveOrCreateCreatorAccount(db, {
+      platform: "youtube",
+      externalAccountId: "UC-first",
+    });
+    const differentCreator = await resolveOrCreateCreatorAccount(db, {
+      platform: "youtube",
+      externalAccountId: "UC-second",
+    });
+    const snapshot = await recordCreatorProfileSnapshot(db, {
+      creatorAccountId: creator.id,
+      displayName: "First Creator",
+      adapterName: "test-adapter",
+      adapterVersion: "1",
+    });
+
+    await expect(
+      createContentCreatorAttribution(db, {
+        contentId,
+        creatorAccountId: differentCreator.id,
+        profileSnapshotId: snapshot.id,
+        role: "author",
+        extractionMethod: "manual_review",
+        confidence: "user_confirmed",
+      }),
+    ).rejects.toBeInstanceOf(CreatorProfileSnapshotMismatchError);
+  });
+
+  it("rejects an attribution source record that belongs to a different content item", async () => {
+    const first = await createCreatorContentFixture();
+    const second = await createCreatorContentFixture();
+
+    await expect(
+      createContentCreatorAttribution(db, {
+        contentId: first.contentId,
+        sourceRecordId: second.sourceRecordId,
+        role: "author",
+        observedCreatorName: "An unrelated author",
+        extractionMethod: "manual_review",
+        confidence: "unresolved",
+      }),
+    ).rejects.toBeInstanceOf(CreatorAttributionSourceMismatchError);
+
+    expect(
+      await db
+        .selectFrom("content_creator_attributions")
+        .select("id")
+        .where("content_id", "=", first.contentId)
+        .execute(),
+    ).toHaveLength(0);
+  });
+
+  it("resolves one creator account when identical identities arrive concurrently", async () => {
+    const input = {
+      platform: "youtube",
+      externalAccountId: "UC-concurrent-identity",
+      canonicalIdentityUrl: "https://www.youtube.com/channel/UC-concurrent-identity",
+    };
+
+    const resolved = await Promise.all(
+      Array.from({ length: 8 }, () => resolveOrCreateCreatorAccount(db, input)),
+    );
+
+    expect(new Set(resolved.map((account) => account.id)).size).toBe(1);
+    const rows = await db
+      .selectFrom("creator_accounts")
+      .select("id")
+      .where("platform", "=", input.platform)
+      .where("external_account_id", "=", input.externalAccountId)
+      .execute();
+    expect(rows).toHaveLength(1);
+  });
+
+  it("preserves attribution evidence when linked creator and source records are deleted", async () => {
+    const { contentId, sourceRecordId } = await createCreatorContentFixture();
+    const creator = await resolveOrCreateCreatorAccount(db, {
+      platform: "youtube",
+      externalAccountId: "UC-deletion-history",
+    });
+    const snapshot = await recordCreatorProfileSnapshot(db, {
+      creatorAccountId: creator.id,
+      sourceRecordId,
+      displayName: "Ada Lovelace",
+      adapterName: "youtube-data-api",
+      adapterVersion: "3",
+    });
+    const attribution = await createContentCreatorAttribution(db, {
+      contentId,
+      creatorAccountId: creator.id,
+      profileSnapshotId: snapshot.id,
+      sourceRecordId,
+      role: "author",
+      observedCreatorName: "Ada Lovelace",
+      extractionMethod: "platform_api",
+      confidence: "platform_structured",
+    });
+
+    await db.deleteFrom("source_records").where("id", "=", sourceRecordId).execute();
+
+    const snapshotAfterSourceDeletion = await db
+      .selectFrom("creator_profile_snapshots")
+      .select("source_record_id")
+      .where("id", "=", snapshot.id)
+      .executeTakeFirstOrThrow();
+    const attributionAfterSourceDeletion = await db
+      .selectFrom("content_creator_attributions")
+      .selectAll()
+      .where("id", "=", attribution.id)
+      .executeTakeFirstOrThrow();
+
+    expect(snapshotAfterSourceDeletion.source_record_id).toBeNull();
+    expect(attributionAfterSourceDeletion.source_record_id).toBeNull();
+    expect(attributionAfterSourceDeletion.observed_creator_name).toBe("Ada Lovelace");
+
+    await db.deleteFrom("creator_accounts").where("id", "=", creator.id).execute();
+
+    const remainingSnapshots = await db
+      .selectFrom("creator_profile_snapshots")
+      .select("id")
+      .where("creator_account_id", "=", creator.id)
+      .execute();
+    const preservedAttribution = await db
+      .selectFrom("content_creator_attributions")
+      .selectAll()
+      .where("id", "=", attribution.id)
+      .executeTakeFirstOrThrow();
+
+    expect(remainingSnapshots).toHaveLength(0);
+    expect(preservedAttribution).toMatchObject({
+      creator_account_id: null,
+      profile_snapshot_id: null,
+      source_record_id: null,
+      observed_creator_name: "Ada Lovelace",
+    });
+
+    await db.deleteFrom("content_items").where("id", "=", contentId).execute();
+    expect(
+      await db
+        .selectFrom("content_creator_attributions")
+        .select("id")
+        .where("content_id", "=", contentId)
+        .execute(),
+    ).toHaveLength(0);
+  });
+
+  it("requires stable account identity and preserves unresolved attributions without inventing accounts", () => {
+    expect(() => creatorAccountInputSchema.parse({ platform: "youtube" })).toThrow();
+    expect(() =>
+      creatorAccountInputSchema.parse({
+        platform: "mastodon",
+        externalAccountId: "local-id",
+      }),
+    ).toThrow();
+    expect(() =>
+      creatorAccountInputSchema.parse({
+        platform: "mastodon",
+        platformInstance: "https://one.social.example",
+        externalAccountId: "local-id",
+        canonicalIdentityUrl: "https://two.social.example/users/alex",
+      }),
+    ).toThrow();
+    expect(() =>
+      creatorAccountInputSchema.parse({
+        platform: "youtube",
+        canonicalIdentityUrl: "javascript:alert(1)",
+      }),
+    ).toThrow();
+    expect(() =>
+      creatorAttributionInputSchema.parse({
+        contentId: randomUUID(),
+        role: "author",
+        extractionMethod: "article_extractor",
+        confidence: "unresolved",
+      }),
+    ).toThrow();
+
+    const unresolved = creatorAttributionInputSchema.parse({
+      contentId: randomUUID(),
+      role: "author",
+      observedCreatorName: "Unresolved writer",
+      extractionMethod: "article_extractor",
+      confidence: "unresolved",
+    });
+    expect(unresolved.creatorAccountId).toBeUndefined();
   });
 });
 
