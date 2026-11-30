@@ -5,6 +5,7 @@ import {
   creatorProfileSnapshotInputSchema,
   creatorPublicMetadataSchema,
 } from "@pie/contracts/creator";
+import type { ArticleAuthorProfileDto } from "@pie/contracts/content";
 import type {
   CreatorAccountDto,
   CreatorAccountInput,
@@ -485,4 +486,112 @@ export async function createContentCreatorAttribution(
     .where("id", "=", id)
     .executeTakeFirstOrThrow();
   return toCreatorAttributionDto(created);
+}
+
+/**
+ * Persist an article extractor's plain-text author claim without resolving it to an account.
+ * The extraction row is the evidence source; a capture sender is deliberately not reused here.
+ */
+export async function recordArticleAuthorAttribution(
+  db: Kysely<DatabaseSchema>,
+  input: {
+    contentId: string;
+    extractionId: string;
+    author: string | null;
+    observedAt: string;
+  },
+): Promise<CreatorAttributionDto | null> {
+  const observedCreatorName = input.author?.trim() ?? "";
+  // Keep the original 512-character extractor value in web_extractions; the attribution contract
+  // is intentionally bounded to the existing 255-character database column.
+  if (!observedCreatorName || observedCreatorName.length > 255) return null;
+
+  return createContentCreatorAttribution(db, {
+    contentId: input.contentId,
+    role: "author",
+    observedCreatorName,
+    extractionMethod: "article_extractor",
+    confidence: "unresolved",
+    evidenceLocator: `web_extractions/${input.extractionId}#author`,
+    observedAt: input.observedAt,
+  });
+}
+
+export async function recordArticleAuthorAttributions(
+  db: Kysely<DatabaseSchema>,
+  input: {
+    contentId: string;
+    extractionId: string;
+    author: string | null;
+    authorProfiles: ArticleAuthorProfileDto[];
+    observedAt: string;
+  },
+): Promise<void> {
+  const profiles = input.authorProfiles.slice(0, 10);
+  if (profiles.length === 0) {
+    await recordArticleAuthorAttribution(db, input);
+    return;
+  }
+
+  const seen = new Set<string>();
+  for (const [index, profile] of profiles.entries()) {
+    const name = profile.name.trim();
+    if (!name || name.length > 255) continue;
+
+    const profileUrl = profile.profileUrl;
+    const dedupeKey = `${name.toLocaleLowerCase("en-US")}|${profileUrl ?? ""}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    let creatorAccountId: string | undefined;
+    let profileSnapshotId: string | undefined;
+    if (profileUrl) {
+      const account = await resolveOrCreateCreatorAccount(db, {
+        platform: "web",
+        canonicalIdentityUrl: profileUrl,
+      });
+      creatorAccountId = account.id;
+
+      const snapshot = await recordCreatorProfileSnapshot(db, {
+        creatorAccountId: account.id,
+        displayName: name,
+        description: profile.description,
+        profileUrl,
+        accountType: profile.accountType,
+        adapterName: "schema-org-jsonld",
+        adapterVersion: "1.0",
+        observedAt: input.observedAt,
+      });
+      profileSnapshotId = snapshot.id;
+    }
+
+    await createContentCreatorAttribution(db, {
+      contentId: input.contentId,
+      creatorAccountId,
+      profileSnapshotId,
+      role: "author",
+      observedCreatorName: name,
+      observedProfileUrl: profileUrl,
+      extractionMethod: "structured_metadata",
+      confidence: profileUrl ? "source_declared" : "unresolved",
+      evidenceLocator: `web_extractions/${input.extractionId}#author[${index}]`,
+      observedAt: input.observedAt,
+    });
+  }
+}
+
+export async function listContentCreatorAttributions(
+  db: Kysely<DatabaseSchema>,
+  contentId: string,
+): Promise<CreatorAttributionDto[]> {
+  const rows = await db
+    .selectFrom("content_creator_attributions")
+    .selectAll()
+    .where("content_id", "=", contentId)
+    .orderBy("observed_at", "desc")
+    .orderBy("created_at", "desc")
+    .orderBy("id", "desc")
+    .execute();
+
+  return rows.map(toCreatorAttributionDto);
 }

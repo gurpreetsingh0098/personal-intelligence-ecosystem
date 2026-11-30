@@ -1,7 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Kysely, Selectable } from "kysely";
-import type { WebExtractionDto, WebExtractionPayloadDto } from "@pie/contracts/content";
+import {
+  webExtractionPayloadSchema,
+  type WebExtractionDto,
+  type WebExtractionPayloadDto,
+} from "@pie/contracts/content";
 import type { DatabaseSchema, WebExtractionsTable } from "../db/types.js";
+import { recordArticleAuthorAttributions } from "./creator-service.js";
 
 type WebExtractionRow = Selectable<WebExtractionsTable>;
 
@@ -78,7 +83,11 @@ export async function extractWebPageForContent(
     throw new WebExtractionNotAvailableError();
   }
 
-  const extracted = await extractor.extract(item.canonical_url);
+  const processorPayload = await extractor.extract(item.canonical_url);
+  const validation = webExtractionPayloadSchema.safeParse(processorPayload);
+  if (!validation.success) throw new WebExtractionIntegrityError();
+  const extracted = validation.data;
+
   if (
     !isSafeWebUrl(extracted.sourceUrl) ||
     !isSafeWebUrl(extracted.finalUrl) ||
@@ -117,6 +126,15 @@ export async function extractWebPageForContent(
     extracted_at: new Date(),
   };
 
-  await db.insertInto("web_extractions").values(row).execute();
+  await db.transaction().execute(async (trx) => {
+    await trx.insertInto("web_extractions").values(row).execute();
+    await recordArticleAuthorAttributions(trx, {
+      contentId,
+      extractionId: row.id,
+      author: row.author,
+      authorProfiles: extracted.authorProfiles,
+      observedAt: row.extracted_at.toISOString(),
+    });
+  });
   return toDto(row);
 }

@@ -13,6 +13,8 @@ import aiohttp
 import trafilatura
 from aiohttp.abc import AbstractResolver
 
+from processor.schema_org import extract_article_author_profiles
+
 MAX_URL_LENGTH = 4096
 MAX_HTML_BYTES = 5 * 1024 * 1024
 MAX_EXTRACTED_TEXT_BYTES = 1024 * 1024
@@ -324,6 +326,7 @@ def extract_html_document(html: str, final_url: str) -> dict[str, object]:
     return {
         "title": title,
         "author": _metadata_text(document.get("author"), 512),
+        "authorProfiles": extract_article_author_profiles(html, final_url),
         "publishedDate": _metadata_text(document.get("date"), 40),
         "language": _metadata_text(document.get("language"), 32),
         "text": normalized_text,

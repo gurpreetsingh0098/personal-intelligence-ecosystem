@@ -3,6 +3,7 @@ import type { Kysely, Selectable } from "kysely";
 import type { CreateCaptureInput } from "@pie/contracts/capture";
 import type { ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
 import type { ContentItemsTable, DatabaseSchema } from "../db/types.js";
+import { listContentCreatorAttributions } from "./creator-service.js";
 
 type ContentRow = Selectable<ContentItemsTable>;
 
@@ -299,9 +300,11 @@ export async function getContent(
     .orderBy("id", "desc")
     .limit(10)
     .execute();
+  const creatorAttributions = await listContentCreatorAttributions(db, id);
 
   return {
     item: toDto(item),
+    creatorAttributions,
     sources: sources.map((source) => ({
       id: source.id,
       platform: source.platform,

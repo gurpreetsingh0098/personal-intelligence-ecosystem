@@ -1,6 +1,6 @@
 # ADR 0012: Creator identity, profile history and content attribution
 
-- **Status:** Accepted as the target data model; implementation is planned
+- **Status:** Accepted; creator identity foundation and structured article-author profile enrichment implemented
 - **Date:** 2026-11-30
 - **Scope:** Represent the people, organizations, publications and automated accounts that create or publish captured content, including platform-specific identity, public profile metadata, profile history and evidence-backed content attribution.
 
@@ -30,6 +30,7 @@ Review date: 2026-11-30.
 | [YouTube Data API channel resource](https://developers.google.com/youtube/data/reference/rest/v3/channels) | Exposes a stable channel ID and structured channel title, description, custom URL, thumbnails, language and optional statistics/topic metadata. | **REUSE the official API where access, quota and terms permit.** Do not build a competing channel scraper for fields already provided by the API. |
 | Existing platform connector APIs and permitted exports | Usually provide the most accurate platform-specific stable IDs and creator metadata. | **PREFERRED per connector.** Map into the shared contract and record adapter/version/provenance. |
 | Generic social-profile scraping libraries / all-in-one integration frameworks | May cover selected platforms but cannot remove platform-specific access, permission, identity, rate-limit and data-shape differences. | **DO NOT ADOPT a generic dependency yet.** No reviewed universal library replaces the required first-party identity and attribution model. Evaluate narrowly when the initial platform set is selected. |
+| Schema.org Article structured data / Google Article guidance | Defines `Article.author` as a `Person` or `Organization`; Google's guidance describes `author.url` as a URL that uniquely identifies the author. | **ADOPT as a source-metadata mapping reference.** Treat the URL as publisher-declared evidence, not verification; never fetch it as part of extraction. |
 | Existing processor and acquisition adapters | Already provide bounded acquisition, isolation and a first-party integration boundary. | **REUSE.** Keep platform-specific extraction behind adapters. Do not add another service or general crawler solely for creator profiles. |
 
 The W3C ActivityPub specification describes `preferredUsername`, `name`, `summary`, `url` and `icon` as useful actor properties. Mastodon's account representation demonstrates why platform/instance-scoped IDs, aliases, mutable profile fields and account flags should remain distinct. YouTube's channel resource demonstrates that one platform may provide a stable channel ID, description, custom URL, thumbnail set, language and optional statistics. See the references above.
@@ -178,8 +179,10 @@ These are capabilities the model enables, not claims that automatic monitoring, 
 ### Slice B — Adapter integration
 - Extend the existing permitted acquisition/capture adapters to emit creator references and profile observations when available.
 - Start with the first platform integrations already on the roadmap; evaluate each platform's official API/export before choosing its adapter.
-- Treat plain article author strings as unresolved claims unless a reliable account reference is available.
+- [x] Treat plain article author strings as unresolved claims unless a reliable account reference is available.
 - Preserve source and adapter provenance; make ingestion idempotent.
+
+The initial web adapter reuses the existing Trafilatura 2.4.0 extraction already adopted in ADR 0011. A non-empty plain-text article author remains an unresolved `author` attribution with an evidence locator to the specific `web_extractions` record. When the fetched article also declares a Schema.org JSON-LD `Article.author` object with a safe HTTP(S) `url`, the adapter maps that publisher-declared URL into a `web`-scoped CreatorAccount and records a profile snapshot containing only the supplied name, type and description. This URL is an identity key asserted by the page, not a verified personhood claim. A name without a profile URL remains unresolved. The parser is bounded, uses Python's standard library, and never fetches profile URLs or avatars. The capture sender/source record is not repurposed as author evidence.
 
 ### Slice C — Creator experience
 - Add creator display chips and a creator detail view with profile history and attributed content.
@@ -211,4 +214,7 @@ These are capabilities the model enables, not claims that automatic monitoring, 
 - [Mastodon Account entity](https://docs.joinmastodon.org/entities/Account/)
 - [Mastodon ActivityPub mapping](https://docs.joinmastodon.org/spec/activitypub/)
 - [YouTube Data API channels resource](https://developers.google.com/youtube/data/reference/rest/v3/channels)
+- [Schema.org author property](https://schema.org/author)
+- [Google Article structured-data author guidance](https://developers.google.com/search/docs/appearance/structured-data/article)
+- [Trafilatura 2.4.0 metadata extraction](https://trafilatura.readthedocs.io/en/stable/extraction-overview.html)
 - [OWASP SSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)

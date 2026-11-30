@@ -80,6 +80,7 @@ These are discovery candidates, not blanket approvals or commitments. Verify the
 | Image/gallery acquisition | [gallery-dl](https://github.com/mikf/gallery-dl) | Retrieve supported image/gallery content where permitted |
 | Speech transcription | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Local timestamped transcription |
 | OCR and document vision | [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | OCR and layout/document extraction proof of concept |
+| Embedded HTML metadata | [extruct](https://github.com/scrapinghub/extruct) | Evaluated for JSON-LD/Microdata extraction; reject for this narrow path because its latest listed PyPI release (0.18.0) is dated November 8, 2024 and the project is marked beta. Use a bounded standard-library JSON-LD subset for article authors only. |
 | Vector retrieval | [Qdrant](https://github.com/qdrant/qdrant) | Local semantic index |
 | Local model runtime | [Ollama](https://github.com/ollama/ollama) | Local inference provider |
 | Media library management | [Radarr](https://github.com/Radarr/Radarr), [Sonarr](https://github.com/Sonarr/Sonarr) | Integrate their APIs instead of reimplementing media acquisition/management |

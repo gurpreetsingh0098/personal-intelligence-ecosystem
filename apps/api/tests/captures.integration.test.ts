@@ -39,6 +39,14 @@ const webExtractor = {
       extractorVersion: "2.4.0",
       title: "Example article",
       author: "Ada Lovelace",
+      authorProfiles: [
+        {
+          name: "Ada Lovelace",
+          profileUrl: "https://example.com/authors/ada-lovelace",
+          accountType: "person",
+          description: "Mathematician and writer.",
+        },
+      ],
       publishedDate: "2026-11-30",
       language: "en",
       text: articleText,
@@ -213,7 +221,16 @@ describe("POST /api/captures", () => {
 
 describe("POST /api/inbox/:id/extract", () => {
   it("extracts a saved webpage and preserves extraction provenance", async () => {
-    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/article" });
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({
+        url: "https://example.com/article",
+        platformHint: "telegram",
+        sourceContext: {
+          integration: "telegram-bot",
+          senderLabel: "Forwarded by user",
+        },
+      });
     expect(capture.status).toBe(201);
 
     const response = await request(app).post(`/api/inbox/${capture.body.item.id}/extract`);
@@ -235,6 +252,235 @@ describe("POST /api/inbox/:id/extract", () => {
     expect(detail.body.extractions[0].contentSha256).toBe(
       createHash("sha256").update(articleText, "utf8").digest("hex"),
     );
+    expect(detail.body.creatorAttributions).toHaveLength(1);
+    expect(detail.body.creatorAttributions[0]).toMatchObject({
+      contentId: capture.body.item.id,
+      creatorAccountId: expect.any(String),
+      profileSnapshotId: expect.any(String),
+      sourceRecordId: null,
+      role: "author",
+      observedCreatorName: "Ada Lovelace",
+      observedProfileUrl: "https://example.com/authors/ada-lovelace",
+      extractionMethod: "structured_metadata",
+      confidence: "source_declared",
+      evidenceLocator: `web_extractions/${response.body.extraction.id}#author[0]`,
+    });
+    const creatorAccount = await db
+      .selectFrom("creator_accounts")
+      .selectAll()
+      .where("id", "=", detail.body.creatorAttributions[0].creatorAccountId)
+      .executeTakeFirstOrThrow();
+    expect(creatorAccount).toMatchObject({
+      platform: "web",
+      canonical_identity_url: "https://example.com/authors/ada-lovelace",
+    });
+    const profileSnapshot = await db
+      .selectFrom("creator_profile_snapshots")
+      .selectAll()
+      .where("id", "=", detail.body.creatorAttributions[0].profileSnapshotId)
+      .executeTakeFirstOrThrow();
+    expect(profileSnapshot).toMatchObject({
+      creator_account_id: creatorAccount.id,
+      display_name: "Ada Lovelace",
+      description: "Mathematician and writer.",
+      profile_url: "https://example.com/authors/ada-lovelace",
+      account_type: "person",
+      adapter_name: "schema-org-jsonld",
+      adapter_version: "1.0",
+    });
+    const captureSource = await db
+      .selectFrom("source_records")
+      .select("sender_label")
+      .where("content_id", "=", capture.body.item.id)
+      .executeTakeFirstOrThrow();
+    expect(captureSource.sender_label).toBe("Forwarded by user");
+  });
+
+  it("does not invent a creator account when the webpage has no author metadata", async () => {
+    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/no-author" });
+    expect(capture.status).toBe(201);
+
+    const noAuthorExtractor = {
+      async extract(url: string) {
+        return {
+          sourceUrl: url,
+          finalUrl: url,
+          extractor: "trafilatura" as const,
+          extractorVersion: "2.4.0",
+          title: "Article without author metadata",
+          author: null,
+          authorProfiles: [],
+          publishedDate: null,
+          language: "en",
+          text: articleText,
+          wordCount: articleText.trim().split(/\s+/).length,
+          contentSha256: createHash("sha256").update(articleText, "utf8").digest("hex"),
+        };
+      },
+    };
+    const isolatedApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 64,
+      webExtractor: noAuthorExtractor,
+    });
+
+    const response = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
+    expect(response.status).toBe(201);
+
+    const detail = await request(app).get(`/api/inbox/${capture.body.item.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.creatorAttributions).toEqual([]);
+    expect(await db.selectFrom("creator_accounts").select("id").execute()).toHaveLength(0);
+  });
+
+  it("keeps a structured author claim unresolved when it has no profile URL", async () => {
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ url: "https://example.com/author-without-url" });
+    expect(capture.status).toBe(201);
+
+    const authorExtractor = {
+      async extract(url: string) {
+        return {
+          sourceUrl: url,
+          finalUrl: url,
+          extractor: "trafilatura" as const,
+          extractorVersion: "2.4.0",
+          title: "Article with author name only",
+          author: "Grace Hopper",
+          authorProfiles: [
+            {
+              name: "Grace Hopper",
+              profileUrl: null,
+              accountType: "person" as const,
+              description: "Computer scientist.",
+            },
+          ],
+          publishedDate: null,
+          language: "en",
+          text: articleText,
+          wordCount: articleText.trim().split(/\s+/).length,
+          contentSha256: createHash("sha256").update(articleText, "utf8").digest("hex"),
+        };
+      },
+    };
+    const isolatedApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 64,
+      webExtractor: authorExtractor,
+    });
+
+    const response = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
+    expect(response.status).toBe(201);
+
+    const detail = await request(app).get(`/api/inbox/${capture.body.item.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.creatorAttributions).toHaveLength(1);
+    expect(detail.body.creatorAttributions[0]).toMatchObject({
+      creatorAccountId: null,
+      profileSnapshotId: null,
+      role: "author",
+      observedCreatorName: "Grace Hopper",
+      observedProfileUrl: null,
+      extractionMethod: "structured_metadata",
+      confidence: "unresolved",
+    });
+    expect(await db.selectFrom("creator_accounts").select("id").execute()).toHaveLength(0);
+  });
+
+  it("rejects unsafe structured author profile URLs from the processor", async () => {
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ url: "https://example.com/unsafe-author-url" });
+    expect(capture.status).toBe(201);
+
+    const invalidExtractor = {
+      async extract(url: string) {
+        return {
+          sourceUrl: url,
+          finalUrl: url,
+          extractor: "trafilatura" as const,
+          extractorVersion: "2.4.0",
+          title: "Article with invalid author URL",
+          author: "Ada Lovelace",
+          authorProfiles: [
+            {
+              name: "Ada Lovelace",
+              profileUrl: "javascript:alert(1)",
+              accountType: "person" as const,
+              description: null,
+            },
+          ],
+          publishedDate: null,
+          language: "en",
+          text: articleText,
+          wordCount: articleText.trim().split(/\s+/).length,
+          contentSha256: createHash("sha256").update(articleText, "utf8").digest("hex"),
+        };
+      },
+    };
+    const isolatedApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 64,
+      webExtractor: invalidExtractor,
+    });
+
+    const response = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
+    expect(response.status).toBe(502);
+    expect(response.body.error.code).toBe("INVALID_PROCESSOR_RESPONSE");
+    expect(
+      await db
+        .selectFrom("web_extractions")
+        .select("id")
+        .where("content_id", "=", capture.body.item.id)
+        .execute(),
+    ).toHaveLength(0);
+  });
+
+  it("keeps overlong article author metadata intact without exceeding attribution bounds", async () => {
+    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/long-author" });
+    expect(capture.status).toBe(201);
+
+    const longAuthor = "A".repeat(256);
+    const longAuthorExtractor = {
+      async extract(url: string) {
+        return {
+          sourceUrl: url,
+          finalUrl: url,
+          extractor: "trafilatura" as const,
+          extractorVersion: "2.4.0",
+          title: "Article with long author metadata",
+          author: longAuthor,
+          authorProfiles: [],
+          publishedDate: null,
+          language: "en",
+          text: articleText,
+          wordCount: articleText.trim().split(/\s+/).length,
+          contentSha256: createHash("sha256").update(articleText, "utf8").digest("hex"),
+        };
+      },
+    };
+    const isolatedApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 64,
+      webExtractor: longAuthorExtractor,
+    });
+
+    const response = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
+    expect(response.status).toBe(201);
+    expect(response.body.extraction.author).toBe(longAuthor);
+
+    const detail = await request(app).get(`/api/inbox/${capture.body.item.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.creatorAttributions).toEqual([]);
   });
 
   it("rejects a processor payload whose UTF-8 text exceeds the byte limit", async () => {
@@ -251,6 +497,7 @@ describe("POST /api/inbox/:id/extract", () => {
           extractorVersion: "2.4.0",
           title: "Oversized article",
           author: null,
+          authorProfiles: [],
           publishedDate: null,
           language: "en",
           text: oversizedText,
@@ -294,6 +541,7 @@ describe("POST /api/inbox/:id/extract", () => {
           extractorVersion: "2.4.0",
           title: "Inconsistent article",
           author: null,
+          authorProfiles: [],
           publishedDate: null,
           language: "en",
           text: articleText,

@@ -39,8 +39,10 @@
 - [ ] Implement the destructive reference-aware collector with an explicit opt-in, in-lock final reference check and bounded delete budget after race tests and target-volume validation.
 - [ ] Validate Windows/Docker host-volume durability before enabling destructive asset cleanup. The containerized runtime and CI smoke test do not satisfy the manual filesystem/crash matrix in ADR 0008.
 - [x] Integrate permitted public web-page extraction through a restricted processor adapter with connection-time SSRF checks, bounds and extraction provenance (ADR 0011).
-- [ ] Implement platform-scoped creator accounts, time-stamped profile snapshots and many-to-many content attribution contracts/schema (ADR 0012); keep capture sender separate from original author.
-- [ ] Preserve creator/profile evidence from permitted acquisition adapters; leave plain-text author names unresolved when no stable account identity is available.
+- [x] Implement platform-scoped creator accounts, time-stamped profile snapshots and many-to-many content attribution contracts/schema (ADR 0012); keep capture sender separate from original author.
+- [x] Preserve article-author attribution evidence from permitted acquisition adapters; leave plain-text author names unresolved when no stable account identity is available.
+- [x] Capture article-author profile URL identity references and first profile snapshots from publisher-declared Schema.org JSON-LD when present; keep claims unresolved when no profile URL exists.
+- [ ] Capture stable creator identity references and public profile observations from authorized platform APIs/exports.
 - [ ] Add creator labels, search/filter/grouping and a creator detail view with profile history; use initials until safe local avatar caching is supported.
 - [ ] Add a local creator follow/watch list with pause and unfollow controls; keep local following distinct from following the account on its source platform.
 

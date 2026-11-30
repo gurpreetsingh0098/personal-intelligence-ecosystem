@@ -705,6 +705,46 @@ function ContentDetail({
         </section>
       ) : null}
 
+      {detail.creatorAttributions.length > 0 ? (
+        <section className="detail-section creator-attributions-section">
+          <div className="section-title-row">
+            <div>
+              <p className="panel-eyebrow">SOURCE ATTRIBUTION</p>
+              <h3>Creator claims</h3>
+            </div>
+            <span className="source-count">{detail.creatorAttributions.length}</span>
+          </div>
+          <div className="creator-attribution-list">
+            {detail.creatorAttributions.map((attribution) => (
+              <article className="creator-attribution-record" key={attribution.id}>
+                <div className="creator-attribution-copy">
+                  <strong>{attribution.observedCreatorName ?? "Linked creator account"}</strong>
+                  <span className="creator-attribution-role">{attribution.role}</span>
+                  {attribution.observedProfileUrl ? (
+                    <a
+                      className="creator-attribution-profile-link"
+                      href={attribution.observedProfileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open source-declared profile ↗
+                    </a>
+                  ) : null}
+                </div>
+                <span
+                  className={`creator-attribution-state ${attribution.creatorAccountId ? "linked" : "unresolved"}`}
+                >
+                  {attribution.creatorAccountId ? "Profile URL captured" : "Unresolved claim"}
+                </span>
+              </article>
+            ))}
+          </div>
+          <p className="asset-help">
+            Article author names remain source claims until they can be linked to a stable platform account.
+          </p>
+        </section>
+      ) : null}
+
       {item.rawText ? (
         <section className="detail-section">
           <h3>Original text</h3>

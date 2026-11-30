@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
@@ -21,6 +21,15 @@ class WebExtractionRequest(BaseModel):
     url: str = Field(min_length=8, max_length=4096)
 
 
+class ArticleAuthorProfile(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    name: str = Field(min_length=1, max_length=255)
+    profile_url: str | None = Field(default=None, max_length=2048)
+    account_type: Literal["person", "organization"] | None = None
+    description: str | None = Field(default=None, max_length=5000)
+
+
 class WebExtractionResponse(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
@@ -30,6 +39,7 @@ class WebExtractionResponse(BaseModel):
     extractor_version: str
     title: str
     author: str | None
+    author_profiles: list[ArticleAuthorProfile] = Field(default_factory=list, max_length=10)
     published_date: str | None
     language: str | None
     text: str
