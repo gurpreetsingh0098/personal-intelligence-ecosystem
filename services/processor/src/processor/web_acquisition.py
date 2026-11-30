@@ -120,7 +120,9 @@ def validate_public_web_url(value: str) -> str:
         except UnicodeError as error:
             raise UnsafeWebUrlError("The webpage hostname is invalid.") from error
         if "." not in ascii_host or len(ascii_host) > 253:
-            raise UnsafeWebUrlError("A fully qualified public hostname is required.")
+            raise UnsafeWebUrlError(
+                "A fully qualified public hostname is required."
+            ) from None
     else:
         if not _is_public_ip(normalized_host):
             raise UnsafeWebUrlError("Private, local and reserved IP addresses cannot be fetched.")
