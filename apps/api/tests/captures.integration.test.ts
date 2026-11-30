@@ -1544,9 +1544,7 @@ describe("creator follow API", () => {
     expect(repeatedFollow.body.subscription.id).toBe(subscriptionId);
     expect(await db.selectFrom("creator_subscriptions").select("id").execute()).toHaveLength(1);
 
-    const paused = await request(app)
-      .patch(`/api/creators/${account.id}/follow`)
-      .send({ status: "paused" });
+    const paused = await request(app).patch(`/api/creators/${account.id}/follow`).send({ status: "paused" });
     expect(paused.status).toBe(200);
     expect(paused.body.subscription).toMatchObject({
       id: subscriptionId,
@@ -1555,9 +1553,7 @@ describe("creator follow API", () => {
       unfollowedAt: null,
     });
 
-    const resumed = await request(app)
-      .patch(`/api/creators/${account.id}/follow`)
-      .send({ status: "active" });
+    const resumed = await request(app).patch(`/api/creators/${account.id}/follow`).send({ status: "active" });
     expect(resumed.status).toBe(200);
     expect(resumed.body.subscription).toMatchObject({
       id: subscriptionId,
@@ -1617,85 +1613,80 @@ describe("creator follow API", () => {
     expect(invalidStatus.body.error.code).toBe("VALIDATION_ERROR");
   });
 
-  it(
-    "creates labels, assigns them idempotently, filters creators and deletes without deleting content",
-    async () => {
-      const { account, content } = await createFollowableCreator();
-      const created = await request(app)
-        .post("/api/creator-labels")
-        .send({ name: "Research", color: "violet" });
+  it("creates labels, assigns them idempotently, filters creators and deletes without deleting content", async () => {
+    const { account, content } = await createFollowableCreator();
+    const created = await request(app)
+      .post("/api/creator-labels")
+      .send({ name: "Research", color: "violet" });
 
-      expect(created.status).toBe(201);
-      expect(created.body.label).toMatchObject({ name: "Research", color: "violet" });
-      const labelId = created.body.label.id as string;
+    expect(created.status).toBe(201);
+    expect(created.body.label).toMatchObject({ name: "Research", color: "violet" });
+    const labelId = created.body.label.id as string;
 
-      const duplicate = await request(app)
-        .post("/api/creator-labels")
-        .send({ name: "research", color: "blue" });
-      expect(duplicate.status).toBe(409);
-      expect(duplicate.body.error.code).toBe("CREATOR_LABEL_CONFLICT");
+    const duplicate = await request(app)
+      .post("/api/creator-labels")
+      .send({ name: "research", color: "blue" });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.code).toBe("CREATOR_LABEL_CONFLICT");
 
-      const assignment = await request(app).put(`/api/creators/${account.id}/labels/${labelId}`);
-      expect(assignment.status).toBe(200);
-      expect(assignment.body.success).toBe(true);
-      await request(app).put(`/api/creators/${account.id}/labels/${labelId}`).expect(200);
-      expect(
-        await db
-          .selectFrom("creator_label_assignments")
-          .selectAll()
-          .where("creator_account_id", "=", account.id)
-          .where("label_id", "=", labelId)
-          .execute(),
-      ).toHaveLength(1);
+    const assignment = await request(app).put(`/api/creators/${account.id}/labels/${labelId}`);
+    expect(assignment.status).toBe(200);
+    expect(assignment.body.success).toBe(true);
+    await request(app).put(`/api/creators/${account.id}/labels/${labelId}`).expect(200);
+    expect(
+      await db
+        .selectFrom("creator_label_assignments")
+        .selectAll()
+        .where("creator_account_id", "=", account.id)
+        .where("label_id", "=", labelId)
+        .execute(),
+    ).toHaveLength(1);
 
-      const filtered = await request(app).get(`/api/creators?labelId=${labelId}`);
-      expect(filtered.status).toBe(200);
-      expect(filtered.body.creators).toHaveLength(1);
-      expect(filtered.body.creators[0]).toMatchObject({
-        account: { id: account.id },
-        labels: [{ id: labelId, name: "Research", color: "violet" }],
-      });
-      expect(filtered.body.labels).toMatchObject([
-        { id: labelId, name: "Research", creatorCount: 1 },
-      ]);
+    const filtered = await request(app).get(`/api/creators?labelId=${labelId}`);
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.creators).toHaveLength(1);
+    expect(filtered.body.creators[0]).toMatchObject({
+      account: { id: account.id },
+      labels: [{ id: labelId, name: "Research", color: "violet" }],
+    });
+    expect(filtered.body.labels).toMatchObject([{ id: labelId, name: "Research", creatorCount: 1 }]);
 
-      const detail = await request(app).get(`/api/creators/${account.id}`);
-      expect(detail.status).toBe(200);
-      expect(detail.body.creator.labels).toHaveLength(1);
+    const detail = await request(app).get(`/api/creators/${account.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.creator.labels).toHaveLength(1);
 
-      const updated = await request(app)
-        .patch(`/api/creator-labels/${labelId}`)
-        .send({ name: "Reading", color: "blue" });
-      expect(updated.status).toBe(200);
-      expect(updated.body.label).toMatchObject({ id: labelId, name: "Reading", color: "blue" });
+    const updated = await request(app)
+      .patch(`/api/creator-labels/${labelId}`)
+      .send({ name: "Reading", color: "blue" });
+    expect(updated.status).toBe(200);
+    expect(updated.body.label).toMatchObject({ id: labelId, name: "Reading", color: "blue" });
 
-      const unassigned = await request(app).delete(`/api/creators/${account.id}/labels/${labelId}`);
-      expect(unassigned.status).toBe(200);
-      const reassign = await request(app).put(`/api/creators/${account.id}/labels/${labelId}`);
-      expect(reassign.status).toBe(200);
+    const unassigned = await request(app).delete(`/api/creators/${account.id}/labels/${labelId}`);
+    expect(unassigned.status).toBe(200);
+    const reassign = await request(app).put(`/api/creators/${account.id}/labels/${labelId}`);
+    expect(reassign.status).toBe(200);
 
-      const deleted = await request(app).delete(`/api/creator-labels/${labelId}`);
-      expect(deleted.status).toBe(200);
-      const remaining = await request(app).get(`/api/creators?q=ada`);
-      expect(remaining.status).toBe(200);
-      expect(remaining.body.creators).toHaveLength(1);
-      expect(remaining.body.creators[0].labels).toEqual([]);
-      expect(
-        await db
-          .selectFrom("creator_label_assignments")
-          .selectAll()
-          .where("creator_account_id", "=", account.id)
-          .execute(),
-      ).toHaveLength(0);
-      expect(
-        await db
-          .selectFrom("content_creator_attributions")
-          .select("id")
-          .where("content_id", "=", content.contentId)
-          .execute(),
-      ).toHaveLength(1);
-    },
-  );
+    const deleted = await request(app).delete(`/api/creator-labels/${labelId}`);
+    expect(deleted.status).toBe(200);
+    const remaining = await request(app).get(`/api/creators?q=ada`);
+    expect(remaining.status).toBe(200);
+    expect(remaining.body.creators).toHaveLength(1);
+    expect(remaining.body.creators[0].labels).toEqual([]);
+    expect(
+      await db
+        .selectFrom("creator_label_assignments")
+        .selectAll()
+        .where("creator_account_id", "=", account.id)
+        .execute(),
+    ).toHaveLength(0);
+    expect(
+      await db
+        .selectFrom("content_creator_attributions")
+        .select("id")
+        .where("content_id", "=", content.contentId)
+        .execute(),
+    ).toHaveLength(1);
+  });
 
   it("validates creator label payloads and label assignment identifiers", async () => {
     const invalidCreate = await request(app)
