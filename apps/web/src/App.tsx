@@ -251,7 +251,9 @@ export default function App() {
             aria-current={activeWorkspace === "inbox" ? "page" : undefined}
             onClick={() => setActiveWorkspace("inbox")}
           >
-            <span className="nav-icon" aria-hidden="true">▤</span>
+            <span className="nav-icon" aria-hidden="true">
+              ▤
+            </span>
             <span>Inbox</span>
             <span className="nav-count">{items.length}</span>
           </button>
@@ -261,7 +263,9 @@ export default function App() {
             aria-current={activeWorkspace === "creators" ? "page" : undefined}
             onClick={() => setActiveWorkspace("creators")}
           >
-            <span className="nav-icon" aria-hidden="true">◎</span>
+            <span className="nav-icon" aria-hidden="true">
+              ◎
+            </span>
             <span>Creators</span>
           </button>
         </nav>
@@ -425,7 +429,11 @@ export default function App() {
                         </div>
                         <h3>Nothing here yet</h3>
                         <p>Save a link or a note and it will appear here, ready for you to review.</p>
-                        <button className="secondary-button" type="button" onClick={() => setCaptureOpen(true)}>
+                        <button
+                          className="secondary-button"
+                          type="button"
+                          onClick={() => setCaptureOpen(true)}
+                        >
                           Create your first capture
                         </button>
                       </div>
@@ -485,69 +493,67 @@ export default function App() {
                       ? `Showing the ${Math.min(items.length, 50)} most recent saved item${items.length === 1 ? "" : "s"}`
                       : "Your saved items will appear here"}
                   </footer>
-            </section>
+                </section>
 
-            <section className="detail-panel" aria-label="Content detail">
-              {detailState === "idle" ? (
-                <div className="detail-empty">
-                  <div className="detail-empty-mark" aria-hidden="true">
-                    ↖
-                  </div>
-                  <p className="panel-eyebrow">CONTENT PREVIEW</p>
-                  <h2>Select a capture</h2>
-                  <p>
-                    Choose something from your inbox to inspect its original text, saved link and source
-                    history.
-                  </p>
-                </div>
-              ) : detailState === "loading" ? (
-                <div className="detail-loading" role="status" aria-label="Loading content detail">
-                  <button className="back-button" type="button" onClick={() => setSelectedId(null)}>
-                    ← Back to inbox
-                  </button>
-                  <span className="detail-skeleton-line short" />
-                  <span className="detail-skeleton-line title" />
-                  <span className="detail-skeleton-line" />
-                  <span className="detail-skeleton-block" />
-                  <span className="detail-skeleton-line short" />
-                </div>
-              ) : detailState === "error" ? (
-                <div className="state-card error-state detail-error" role="alert">
-                  <div className="state-symbol" aria-hidden="true">
-                    !
-                  </div>
-                  <h3>Unable to open this item</h3>
-                  <p>{detailError}</p>
-                  <button className="secondary-button" type="button" onClick={retryDetail}>
-                    Try again
-                  </button>
-                  <button className="back-button" type="button" onClick={() => setSelectedId(null)}>
-                    ← Back to inbox
-                  </button>
-                </div>
-              ) : detail ? (
-                <ContentDetail
-                  detail={detail}
-                  onBack={() => setSelectedId(null)}
-                  onAssetUploaded={handleAssetUploaded}
-                  onWebExtracted={handleWebExtraction}
-                />
-              ) : (
-                <div className="detail-empty">
-                  <h2>Content not available</h2>
-                  <p>This item may have been removed. Refresh the inbox to see the latest records.</p>
-                  <button className="secondary-button" type="button" onClick={refreshInbox}>
-                    Refresh inbox
-                  </button>
-                </div>
-              )}
-            </section>
-          </section>
+                <section className="detail-panel" aria-label="Content detail">
+                  {detailState === "idle" ? (
+                    <div className="detail-empty">
+                      <div className="detail-empty-mark" aria-hidden="true">
+                        ↖
+                      </div>
+                      <p className="panel-eyebrow">CONTENT PREVIEW</p>
+                      <h2>Select a capture</h2>
+                      <p>
+                        Choose something from your inbox to inspect its original text, saved link and source
+                        history.
+                      </p>
+                    </div>
+                  ) : detailState === "loading" ? (
+                    <div className="detail-loading" role="status" aria-label="Loading content detail">
+                      <button className="back-button" type="button" onClick={() => setSelectedId(null)}>
+                        ← Back to inbox
+                      </button>
+                      <span className="detail-skeleton-line short" />
+                      <span className="detail-skeleton-line title" />
+                      <span className="detail-skeleton-line" />
+                      <span className="detail-skeleton-block" />
+                      <span className="detail-skeleton-line short" />
+                    </div>
+                  ) : detailState === "error" ? (
+                    <div className="state-card error-state detail-error" role="alert">
+                      <div className="state-symbol" aria-hidden="true">
+                        !
+                      </div>
+                      <h3>Unable to open this item</h3>
+                      <p>{detailError}</p>
+                      <button className="secondary-button" type="button" onClick={retryDetail}>
+                        Try again
+                      </button>
+                      <button className="back-button" type="button" onClick={() => setSelectedId(null)}>
+                        ← Back to inbox
+                      </button>
+                    </div>
+                  ) : detail ? (
+                    <ContentDetail
+                      detail={detail}
+                      onBack={() => setSelectedId(null)}
+                      onAssetUploaded={handleAssetUploaded}
+                      onWebExtracted={handleWebExtraction}
+                    />
+                  ) : (
+                    <div className="detail-empty">
+                      <h2>Content not available</h2>
+                      <p>This item may have been removed. Refresh the inbox to see the latest records.</p>
+                      <button className="secondary-button" type="button" onClick={refreshInbox}>
+                        Refresh inbox
+                      </button>
+                    </div>
+                  )}
+                </section>
+              </section>
 
-          <footer className="page-footer">
-            <span>Sources stay attached to the content they introduced.</span>
-            <span>Capture, local assets and webpage extraction are available.</span>
-          </footer>
+              <footer className="page-footer">
+                <span>Sources stay attached to the content they introduced.</span>
             </>
           )}
         </div>

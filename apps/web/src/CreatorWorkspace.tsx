@@ -46,7 +46,12 @@ function creatorName(creator: CreatorWorkspaceItemDto): string {
 
 function initials(value: string): string {
   const parts = value.trim().split(/\s+/).filter(Boolean);
-  return parts.slice(0, 2).map((part) => part[0]?.toLocaleUpperCase() ?? "").join("") || "?";
+  return (
+    parts
+      .slice(0, 2)
+      .map((part) => part[0]?.toLocaleUpperCase() ?? "")
+      .join("") || "?"
+  );
 }
 
 function statusLabel(creator: CreatorWorkspaceItemDto): string {
@@ -321,8 +326,8 @@ export default function CreatorWorkspace() {
           <p className="eyebrow">IDENTITY · ATTRIBUTION</p>
           <h1>Creators</h1>
           <p className="page-description">
-            Keep track of the people and publications behind the content in your library.
-            Following is a local bookmark; it does not change anything on the source platform.
+            Keep track of the people and publications behind the content in your library. Following is a local
+            bookmark; it does not change anything on the source platform.
           </p>
         </div>
         <div className="creator-overview">
@@ -334,7 +339,9 @@ export default function CreatorWorkspace() {
       {notice ? (
         <div className="notice creator-notice" role="status">
           <span>{notice}</span>
-          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>×</button>
+          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>
+            ×
+          </button>
         </div>
       ) : null}
 
@@ -345,7 +352,9 @@ export default function CreatorWorkspace() {
             <h2>Creator labels</h2>
           </div>
           <form className="creator-label-create-form" onSubmit={handleCreateLabel}>
-            <label className="sr-only" htmlFor="new-creator-label">New label name</label>
+            <label className="sr-only" htmlFor="new-creator-label">
+              New label name
+            </label>
             <input
               id="new-creator-label"
               value={newLabelName}
@@ -353,7 +362,9 @@ export default function CreatorWorkspace() {
               placeholder="Create a label"
               maxLength={48}
             />
-            <label className="sr-only" htmlFor="new-creator-label-color">New label color</label>
+            <label className="sr-only" htmlFor="new-creator-label-color">
+              New label color
+            </label>
             <select
               id="new-creator-label-color"
               value={newLabelColor}
@@ -402,34 +413,26 @@ export default function CreatorWorkspace() {
                       <option value="amber">Amber</option>
                       <option value="rose">Rose</option>
                     </select>
-                    <button className="text-button" type="submit" disabled={labelBusy}>Save</button>
-                    <button
-                      className="text-button"
-                      type="button"
-                      onClick={() => setEditingLabelId(null)}
-                    >
+                    <button className="text-button" type="submit" disabled={labelBusy}>
+                      Save
+                    </button>
+                    <button className="text-button" type="button" onClick={() => setEditingLabelId(null)}>
                       Cancel
                     </button>
                   </form>
                 ) : (
                   <>
                     <button
-                      className={
-                        `creator-label-filter-chip${selectedLabelId === label.id ? " selected" : ""}`
-                      }
+                      className={`creator-label-filter-chip${selectedLabelId === label.id ? " selected" : ""}`}
                       type="button"
                       data-color={label.color}
                       aria-pressed={selectedLabelId === label.id}
-                      onClick={() => setSelectedLabelId((current) => current === label.id ? "" : label.id)}
+                      onClick={() => setSelectedLabelId((current) => (current === label.id ? "" : label.id))}
                     >
                       <span>{label.name}</span>
                       <small>{label.creatorCount}</small>
                     </button>
-                    <button
-                      className="text-button"
-                      type="button"
-                      onClick={() => beginEditLabel(label)}
-                    >
+                    <button className="text-button" type="button" onClick={() => beginEditLabel(label)}>
                       Edit
                     </button>
                     <button
@@ -472,16 +475,14 @@ export default function CreatorWorkspace() {
                 aria-label="Search creators"
               />
               {query ? (
-                <button
-                  type="button"
-                  aria-label="Clear creator search"
-                  onClick={() => setQuery("")}
-                >
+                <button type="button" aria-label="Clear creator search" onClick={() => setQuery("")}>
                   ×
                 </button>
               ) : null}
             </label>
-            <label className="sr-only" htmlFor="creator-filter">Filter creators</label>
+            <label className="sr-only" htmlFor="creator-filter">
+              Filter creators
+            </label>
             <select
               id="creator-filter"
               value={filter}
@@ -493,20 +494,28 @@ export default function CreatorWorkspace() {
               <option value="unfollowed">Unfollowed</option>
               <option value="not_followed">Not followed</option>
             </select>
-            <label className="sr-only" htmlFor="creator-label-filter">Filter by label</label>
+            <label className="sr-only" htmlFor="creator-label-filter">
+              Filter by label
+            </label>
             <select
               id="creator-label-filter"
               value={selectedLabelId}
               onChange={(event) => setSelectedLabelId(event.target.value)}
             >
               <option value="">All labels</option>
-              {labels.map((label) => <option value={label.id} key={label.id}>{label.name}</option>)}
+              {labels.map((label) => (
+                <option value={label.id} key={label.id}>
+                  {label.name}
+                </option>
+              ))}
             </select>
           </div>
 
           <div className="creator-list-scroll" aria-live="polite">
             {loadState === "loading" ? (
-              <div className="creator-empty-state" role="status">Loading creators…</div>
+              <div className="creator-empty-state" role="status">
+                Loading creators…
+              </div>
             ) : loadState === "error" ? (
               <div className="creator-empty-state error-state" role="alert">
                 <h3>Creators could not be loaded</h3>
@@ -521,11 +530,13 @@ export default function CreatorWorkspace() {
               </div>
             ) : creators.length === 0 ? (
               <div className="creator-empty-state">
-                <div className="state-symbol" aria-hidden="true">◎</div>
+                <div className="state-symbol" aria-hidden="true">
+                  ◎
+                </div>
                 <h3>No matching creators</h3>
                 <p>
-                  Creators appear here when captured content includes a stable profile identity.
-                  Names without a profile URL remain unresolved source claims.
+                  Creators appear here when captured content includes a stable profile identity. Names without
+                  a profile URL remain unresolved source claims.
                 </p>
                 {filter !== "all" || query || selectedLabelId ? (
                   <button
@@ -556,7 +567,9 @@ export default function CreatorWorkspace() {
                         aria-pressed={selectedId === creator.account.id}
                         onClick={() => setSelectedId(creator.account.id)}
                       >
-                        <span className="creator-avatar" aria-hidden="true">{initials(name)}</span>
+                        <span className="creator-avatar" aria-hidden="true">
+                          {initials(name)}
+                        </span>
                         <span className="creator-card-copy">
                           <strong>{name}</strong>
                           <span>
@@ -567,8 +580,6 @@ export default function CreatorWorkspace() {
                           {creator.labels.length > 0 ? (
                             <span className="creator-card-labels">
                               {creator.labels.slice(0, 2).map((label) => (
-                                <span
-                                  className="creator-card-label"
                                   data-color={label.color}
                                   key={label.id}
                                 >
