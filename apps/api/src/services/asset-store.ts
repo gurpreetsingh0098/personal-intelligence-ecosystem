@@ -108,7 +108,8 @@ export class LocalAssetStore implements AssetStorage {
 
     try {
       await pipeline(source, meter, createWriteStream(temporaryPath, { flags: "wx", mode: 0o600 }));
-      const stagedFile = await open(temporaryPath, "r");
+      // FlushFileBuffers on Windows requires write access. r+ preserves existing contents.
+      const stagedFile = await open(temporaryPath, "r+");
       try {
         await stagedFile.sync();
       } finally {
