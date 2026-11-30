@@ -8,18 +8,30 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { appConfig } from "../src/config.js";
 import { createApp } from "../src/app.js";
 import { reconcileAssetStore } from "../src/services/asset-reconciliation.js";
+import { AssetObjectLockTimeoutError, withAssetObjectLock } from "../src/services/asset-lifecycle-lock.js";
 import { LocalAssetStore } from "../src/services/asset-store.js";
 import { createDatabase } from "../src/db/database.js";
 import { migrateDatabase } from "../src/db/migrate.js";
 
 const db = createDatabase(appConfig);
+const lockDb = createDatabase(appConfig);
 const assetRoot = join(tmpdir(), `pie-api-assets-${randomUUID()}`);
+const assetStorage = new LocalAssetStore(assetRoot);
 const app = createApp({
   db,
   webOrigin: appConfig.WEB_ORIGIN,
-  assetStorage: new LocalAssetStore(assetRoot),
+  assetStorage,
   assetMaxBytes: 64,
 });
+
+async function putAssetObject(storage: LocalAssetStore, bytes: Buffer) {
+  const staged = await storage.stage(Readable.from([bytes]), 1024);
+  try {
+    return await storage.publish(staged);
+  } finally {
+    await storage.discard(staged);
+  }
+}
 
 beforeAll(async () => {
   await migrateDatabase(db);
@@ -32,7 +44,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   try {
-    await db.destroy();
+    await Promise.all([db.destroy(), lockDb.destroy()]);
   } finally {
     await rm(assetRoot, { recursive: true, force: true });
   }
@@ -207,6 +219,33 @@ describe("local asset storage API", () => {
     expect(download.body).toEqual(bytes);
   });
 
+  it("serializes concurrent uploads of identical bytes into one live metadata row", async () => {
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ text: "Concurrent asset upload parent." });
+    expect(capture.status).toBe(201);
+
+    const bytes = Buffer.from("same bytes arrive at the same time");
+    const upload = () =>
+      request(app)
+        .post(`/api/inbox/${capture.body.item.id}/assets`)
+        .set("Content-Type", "application/octet-stream")
+        .set("X-File-Name", "concurrent.bin")
+        .send(bytes);
+
+    const responses = await Promise.all([upload(), upload()]);
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 201]);
+    expect(responses.map((response) => response.body.duplicate).sort()).toEqual([false, true]);
+    expect(responses[0].body.asset.id).toBe(responses[1].body.asset.id);
+
+    const digest = responses[0].body.asset.sha256 as string;
+    const rows = await db.selectFrom("assets").select("id").where("sha256", "=", digest).execute();
+    expect(rows).toHaveLength(1);
+    await expect(assetStorage.getObjectInfo(`sha256/${digest.slice(0, 2)}/${digest}`)).resolves.toEqual({
+      byteSize: bytes.byteLength,
+    });
+  });
+
   it("rejects an upload above the configured size limit", async () => {
     const capture = await request(app).post("/api/captures").send({ text: "Size limit test parent." });
     expect(capture.status).toBe(201);
@@ -232,8 +271,8 @@ describe("local asset storage API", () => {
 
       const liveBytes = Buffer.from("live referenced object");
       const orphanBytes = Buffer.from("unreferenced object candidate");
-      const live = await storage.put(Readable.from([liveBytes]), 1024);
-      const orphan = await storage.put(Readable.from([orphanBytes]), 1024);
+      const live = await putAssetObject(storage, liveBytes);
+      const orphan = await putAssetObject(storage, orphanBytes);
       const missingDigest = "b".repeat(64);
       const invalidStorageKey = "invalid/storage-key";
       const createdAt = new Date();
@@ -298,5 +337,106 @@ describe("local asset storage API", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("asset lifecycle locks", () => {
+  it("serializes the same object key across independent database pools", async () => {
+    const storageKey = `sha256/aa/${"a".repeat(64)}`;
+    let markFirstEntered!: () => void;
+    let releaseFirst!: () => void;
+    const firstEntered = new Promise<void>((resolve) => {
+      markFirstEntered = resolve;
+    });
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+
+    const first = withAssetObjectLock(
+      db,
+      storageKey,
+      async (lockedDb) => {
+        await lockedDb.selectFrom("content_items").select("id").limit(1).execute();
+        markFirstEntered();
+        await firstGate;
+        return "first";
+      },
+      1,
+    );
+
+    await firstEntered;
+    let secondCallbackEntered = false;
+
+    try {
+      await expect(
+        withAssetObjectLock(
+          lockDb,
+          storageKey,
+          async () => {
+            secondCallbackEntered = true;
+            return "second";
+          },
+          0.1,
+        ),
+      ).rejects.toBeInstanceOf(AssetObjectLockTimeoutError);
+      expect(secondCallbackEntered).toBe(false);
+    } finally {
+      releaseFirst();
+    }
+
+    await expect(first).resolves.toBe("first");
+    await expect(withAssetObjectLock(lockDb, storageKey, async () => "second", 1)).resolves.toBe("second");
+  });
+
+  it("allows different object keys to hold independent locks", async () => {
+    const firstKey = `sha256/aa/${"a".repeat(64)}`;
+    const secondKey = `sha256/cc/${"c".repeat(64)}`;
+    let markFirstEntered!: () => void;
+    let releaseFirst!: () => void;
+    const firstEntered = new Promise<void>((resolve) => {
+      markFirstEntered = resolve;
+    });
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+
+    const first = withAssetObjectLock(
+      db,
+      firstKey,
+      async () => {
+        markFirstEntered();
+        await firstGate;
+        return "first";
+      },
+      1,
+    );
+    await firstEntered;
+
+    try {
+      await expect(withAssetObjectLock(lockDb, secondKey, async () => "second", 0.1)).resolves.toBe("second");
+    } finally {
+      releaseFirst();
+    }
+
+    await expect(first).resolves.toBe("first");
+  });
+
+  it("releases the object lock when protected work throws", async () => {
+    const storageKey = `sha256/bb/${"b".repeat(64)}`;
+
+    await expect(
+      withAssetObjectLock(
+        db,
+        storageKey,
+        async () => {
+          throw new Error("asset metadata persistence failed");
+        },
+        1,
+      ),
+    ).rejects.toThrow("asset metadata persistence failed");
+
+    await expect(withAssetObjectLock(lockDb, storageKey, async () => "recovered", 1)).resolves.toBe(
+      "recovered",
+    );
   });
 });

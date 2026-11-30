@@ -6,6 +6,15 @@ import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AssetIntegrityError, AssetTooLargeError, LocalAssetStore } from "../src/services/asset-store.js";
 
+async function putObject(store: LocalAssetStore, bytes: Buffer, maxBytes = 1024) {
+  const staged = await store.stage(Readable.from([bytes]), maxBytes);
+  try {
+    return await store.publish(staged);
+  } finally {
+    await store.discard(staged);
+  }
+}
+
 describe("LocalAssetStore", () => {
   let root: string;
   let store: LocalAssetStore;
@@ -23,8 +32,8 @@ describe("LocalAssetStore", () => {
     const bytes = Buffer.from("Personal Intelligence asset fixture");
     const expectedSha256 = createHash("sha256").update(bytes).digest("hex");
 
-    const first = await store.put(Readable.from([bytes]), 1024);
-    const second = await store.put(Readable.from([bytes]), 1024);
+    const first = await putObject(store, bytes);
+    const second = await putObject(store, bytes);
 
     expect(first).toEqual({
       storageKey: `sha256/${expectedSha256.slice(0, 2)}/${expectedSha256}`,
@@ -45,14 +54,16 @@ describe("LocalAssetStore", () => {
   });
 
   it("rejects oversized streams and removes their staging files", async () => {
-    await expect(store.put(Readable.from([Buffer.alloc(33)]), 32)).rejects.toBeInstanceOf(AssetTooLargeError);
+    await expect(store.stage(Readable.from([Buffer.alloc(33)]), 32)).rejects.toBeInstanceOf(
+      AssetTooLargeError,
+    );
     expect(await readdir(join(root, ".staging"))).toEqual([]);
     await expect(readdir(join(root, "objects"))).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("detects bytes that have changed after storage", async () => {
     const original = Buffer.from("original");
-    const stored = await store.put(Readable.from([original]), 1024);
+    const stored = await putObject(store, original);
     const objectPath = join(root, "objects", "sha256", stored.sha256.slice(0, 2), stored.sha256);
     await writeFile(objectPath, "modified");
 
@@ -69,9 +80,57 @@ describe("LocalAssetStore", () => {
     );
   });
 
+  it("treats a missing staging directory as an already discarded stage", async () => {
+    const staged = await store.stage(Readable.from([Buffer.from("staging directory removed")]), 1024);
+    await rm(join(root, ".staging"), { recursive: true, force: true });
+
+    await expect(store.discard(staged)).resolves.toBeUndefined();
+  });
+
+  it("removes the partial staging file when the source stream fails", async () => {
+    const source = new Readable({
+      read() {
+        this.destroy(new Error("source stream interrupted"));
+      },
+    });
+
+    await expect(store.stage(source, 1024)).rejects.toThrow("source stream interrupted");
+    expect(await readdir(join(root, ".staging"))).toEqual([]);
+    expect((await store.listObjects(10, 100)).objects).toEqual([]);
+  });
+
+  it("rejects a staged file whose bytes changed before publication", async () => {
+    const staged = await store.stage(Readable.from([Buffer.from("original staged bytes")]), 1024);
+    await writeFile(join(root, ".staging", `${staged.stageId}.part`), "changed staged bytes");
+
+    await expect(store.publish(staged)).rejects.toBeInstanceOf(AssetIntegrityError);
+    await store.discard(staged);
+    expect(await readdir(join(root, ".staging"))).toEqual([]);
+    expect((await store.listObjects(10, 100)).objects).toEqual([]);
+  });
+
+  it("keeps staged bytes out of object inventory until publish and discard", async () => {
+    const bytes = Buffer.from("staged but not published");
+    const staged = await store.stage(Readable.from([bytes]), 1024);
+
+    expect(staged.sha256).toBe(createHash("sha256").update(bytes).digest("hex"));
+    expect((await store.listObjects(10, 100)).objects).toEqual([]);
+    expect(await readdir(join(root, ".staging"))).toHaveLength(1);
+
+    const published = await store.publish(staged);
+    expect(published.storageKey).toBe(staged.storageKey);
+    expect((await store.listObjects(10, 100)).objects.map((object) => object.storageKey)).toEqual([
+      staged.storageKey,
+    ]);
+
+    await store.discard(staged);
+    expect(await readdir(join(root, ".staging"))).toEqual([]);
+    await expect(store.getObjectInfo(staged.storageKey)).resolves.toEqual({ byteSize: bytes.byteLength });
+  });
+
   it("enumerates objects with a bounded page and reports when more remain", async () => {
-    const first = await store.put(Readable.from([Buffer.from("first object")]), 1024);
-    const second = await store.put(Readable.from([Buffer.from("second object")]), 1024);
+    const first = await putObject(store, Buffer.from("first object"));
+    const second = await putObject(store, Buffer.from("second object"));
 
     const page = await store.listObjects(1, 100);
     expect(page.objects).toHaveLength(1);
@@ -101,7 +160,7 @@ describe("LocalAssetStore", () => {
 
   it("returns metadata for a stored object, null for a missing object, and rejects malformed keys", async () => {
     const bytes = Buffer.from("object info");
-    const stored = await store.put(Readable.from([bytes]), 1024);
+    const stored = await putObject(store, bytes);
 
     await expect(store.getObjectInfo(stored.storageKey)).resolves.toEqual({ byteSize: bytes.byteLength });
     await expect(store.getObjectInfo(`sha256/aa/${"a".repeat(64)}`)).resolves.toBeNull();

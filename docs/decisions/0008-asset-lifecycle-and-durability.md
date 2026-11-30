@@ -1,6 +1,6 @@
 # ADR 0008: Asset lifecycle, orphan collection and local-volume durability
 
-- Status: Accepted for read-only reconciliation; destructive GC remains proposed
+- Status: Accepted for read-only reconciliation and serialized publishing; destructive GC remains proposed
 - Date: 2026-11-30
 - Scope: Follow-up to ADR 0007; no storage format or API behavior changes in this decision
 
@@ -55,7 +55,7 @@ The grace period protects against ordinary request/transaction timing and backup
 
 A second upload can publish an object while the collector is between its final reference query and filesystem unlink. A simple final SQL check is therefore insufficient.
 
-Before enabling destructive collection, introduce a per-object lifecycle lock shared by publishers and the collector. The lock must be cross-process and cross-instance for all API processes using the same asset root. The protocol must be:
+A per-object MariaDB lifecycle lock is now implemented for publishers. Before enabling destructive collection, the future collector must use the exact same lock. It must coordinate every API process using the same asset root and the same authoritative MariaDB reference set. The protocol is:
 
 - Publisher: acquire digest lock, publish or verify the object, commit metadata row, then release lock.
 - Collector: acquire the same digest lock, re-check live references in MariaDB, remove only when no reference exists, then release lock.
@@ -96,7 +96,8 @@ Capture OS, Node, Docker Desktop, filesystem and volume type, test commands, res
 ## Consequences
 
 - The initial storage contract remains compatible; a future maintenance interface can be added without changing API asset DTOs.
-- A local collector can reclaim leaked files only after a safe cross-process lock protocol is available.
+- A future collector can use the implemented per-object MariaDB lock, but must still re-check references inside the lock and honor a grace period before unlinking.
+- Every process sharing an asset root must use the same MariaDB server and database/schema. Sharing one asset root across different MariaDB schemas is unsupported because a collector could otherwise miss references held in another schema.
 - MariaDB remains the authority for reference liveness; no fragile reference counter is introduced.
 - The grace period, dry run, conservative defaults and audit trail reduce accidental data loss.
 - Windows/Docker durability remains an explicit manual acceptance gate.
@@ -105,22 +106,25 @@ Capture OS, Node, Docker Desktop, filesystem and volume type, test commands, res
 ## Implementation sequence
 
 1. [x] Add bounded, read-only reconciliation reporting; this is diagnostic only and does not delete files.
-2. Add cross-process per-digest locking with Windows/Docker tests.
+2. [x] Add a cross-process per-digest MariaDB lock and require publishers to hold it through object publication and metadata insert. CI verifies contention with two independent database pools; Windows/Docker host-volume acceptance is still pending.
 3. Add grace-period journal and a re-checking collector behind an opt-in setting.
 4. Add failure injection tests for publisher/collector races and process termination.
 5. Execute the Windows/Docker durability matrix.
 6. Enable destructive collection only after the above evidence is recorded.
 
-## Current implementation: read-only reconciliation
+## Current implementation: reconciliation and serialized publishing
 
-The initial diagnostic slice is implemented without changing asset metadata or storage layout:
+The implemented lifecycle foundation changes neither the asset metadata schema nor the published object layout:
 
 - `LocalAssetStore.listObjects()` enumerates only the existing SHA-256 object layout, ignores non-conforming entries and symlink entries, and applies both object-count and filesystem-entry bounds.
 - `LocalAssetStore.getObjectInfo()` checks path format and rejects symlink/non-regular parent or object entries before reporting file size.
 - `reconcileAssetStore()` compares a bounded distinct set of MariaDB storage-key references with the local object listing. It classifies unreferenced object candidates, missing referenced objects and invalid referenced keys.
 - `npm run assets:reconcile --workspace @pie/api -- --limit=1000` prints a JSON report. Exit code 2 signals an incomplete bounded scan; exit code 1 signals an error.
 - The report is a point-in-time diagnostic. Concurrent uploads/deletes can change classifications while it runs. An unreferenced candidate is not proof that deletion is safe. If the MariaDB reference scan hits its bound, the report suppresses orphan candidates entirely and sets `scanCoverage.referencesComplete` to `false`; it never treats an incomplete reference list as proof of orphanhood.
-- No deletion, journal, lock, staging cleanup or repair is implemented. Destructive cleanup remains disabled until the writer/collector synchronization protocol is validated on Windows and Docker Desktop.
+- Uploads now split into `stage`, `publish` and `discard`: the stream is hashed and synced in `.staging` before lock acquisition; the final object is published only after acquiring the per-object lock; the `assets` row insert or duplicate lookup runs on the same pinned MariaDB connection before the lock is released. The staging file is discarded in a `finally` path.
+- `withAssetObjectLock()` uses MariaDB `GET_LOCK()` / `RELEASE_LOCK()` and `db.connection().execute()` so acquisition, protected database operations and release share one session. MariaDB documents that named locks are server-wide and are released on connection termination ([GET_LOCK](https://mariadb.com/docs/server/reference/sql-functions/secondary-functions/miscellaneous-functions/get_lock), [RELEASE_LOCK](https://mariadb.com/docs/server/reference/sql-functions/secondary-functions/miscellaneous-functions/release_lock)).
+- Lock acquisition defaults to a 10-second timeout and fails closed. Lock names are application-prefixed and bounded to MariaDB's 64-character identifier limit. All API processes sharing an asset root must connect to the same MariaDB server and use the same database/schema as the authoritative `assets` reference set. Sharing one root across independent database servers or schemas is unsupported.
+- The collector does not yet exist. No object deletion, grace-period journal, stale-staging TTL cleanup or repair is implemented. Any future collector must acquire the same per-object lock, re-query MariaDB references while holding it, and delete only after the configured grace period. Destructive cleanup remains disabled until collector race tests and Windows/Docker Desktop durability validation pass.
 
 ## Acceptance criteria
 
