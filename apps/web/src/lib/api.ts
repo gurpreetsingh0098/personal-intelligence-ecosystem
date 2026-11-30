@@ -1,6 +1,24 @@
 import type { CaptureResultDto, CreateCaptureInput } from "@pie/contracts/capture";
 import { captureResultSchema } from "@pie/contracts/capture";
 import type {
+  CreatorDetailDto,
+  CreatorSubscriptionDto,
+  CreatorSubscriptionStatus,
+  CreatorWorkspaceResponseDto,
+  CreatorLabelDto,
+  CreatorLabelInput,
+  CreatorLabelUpdateInput,
+  CreatorLabelsResponseDto,
+} from "@pie/contracts/creator";
+import {
+  creatorDetailResponseSchema,
+  creatorSubscriptionResponseSchema,
+  creatorWorkspaceResponseSchema,
+  creatorLabelResponseSchema,
+  creatorLabelActionResponseSchema,
+  creatorLabelsResponseSchema,
+} from "@pie/contracts/creator";
+import type {
   AssetUploadResponseDto,
   AssetVerificationResponseDto,
   ContentDetailDto,
@@ -136,4 +154,91 @@ export function verifyContentAsset(assetId: string): Promise<AssetVerificationRe
 
 export function contentAssetDownloadUrl(assetId: string): string {
   return endpoint(`/api/assets/${encodeURIComponent(assetId)}/download`);
+}
+
+export type CreatorWorkspaceFilter = "all" | "active" | "paused" | "unfollowed" | "not_followed";
+
+export function getCreators(
+  status: CreatorWorkspaceFilter = "all",
+  query = "",
+  signal?: AbortSignal,
+  labelId?: string,
+): Promise<CreatorWorkspaceResponseDto> {
+  const params = new URLSearchParams({ status, q: query });
+  if (labelId) params.set("labelId", labelId);
+  return request(`/api/creators?${params.toString()}`, creatorWorkspaceResponseSchema, { signal });
+}
+
+export function getCreatorDetail(id: string, signal?: AbortSignal): Promise<CreatorDetailDto> {
+  return request(`/api/creators/${encodeURIComponent(id)}`, creatorDetailResponseSchema, { signal });
+}
+
+export function followCreator(id: string): Promise<{ subscription: CreatorSubscriptionDto | null }> {
+  return request(`/api/creators/${encodeURIComponent(id)}/follow`, creatorSubscriptionResponseSchema, {
+    method: "PUT",
+  });
+}
+
+export function setCreatorFollowStatus(
+  id: string,
+  status: Extract<CreatorSubscriptionStatus, "active" | "paused">,
+): Promise<{ subscription: CreatorSubscriptionDto | null }> {
+  return request(`/api/creators/${encodeURIComponent(id)}/follow`, creatorSubscriptionResponseSchema, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function unfollowCreator(id: string): Promise<{ subscription: CreatorSubscriptionDto | null }> {
+  return request(`/api/creators/${encodeURIComponent(id)}/follow`, creatorSubscriptionResponseSchema, {
+    method: "DELETE",
+  });
+}
+
+
+export function getCreatorLabels(): Promise<CreatorLabelsResponseDto> {
+  return request("/api/creator-labels", creatorLabelsResponseSchema);
+}
+
+export function createCreatorLabel(
+  input: CreatorLabelInput,
+): Promise<{ label: CreatorLabelDto }> {
+  return request("/api/creator-labels", creatorLabelResponseSchema, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateCreatorLabel(
+  id: string,
+  input: CreatorLabelUpdateInput,
+): Promise<{ label: CreatorLabelDto }> {
+  return request(`/api/creator-labels/${encodeURIComponent(id)}`, creatorLabelResponseSchema, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteCreatorLabel(id: string): Promise<{ success: true }> {
+  return request(
+    `/api/creator-labels/${encodeURIComponent(id)}`,
+    creatorLabelActionResponseSchema,
+    { method: "DELETE" },
+  );
+}
+
+export function assignCreatorLabel(creatorId: string, labelId: string): Promise<{ success: true }> {
+  return request(
+    `/api/creators/${encodeURIComponent(creatorId)}/labels/${encodeURIComponent(labelId)}`,
+    creatorLabelActionResponseSchema,
+    { method: "PUT" },
+  );
+}
+
+export function removeCreatorLabel(creatorId: string, labelId: string): Promise<{ success: true }> {
+  return request(
+    `/api/creators/${encodeURIComponent(creatorId)}/labels/${encodeURIComponent(labelId)}`,
+    creatorLabelActionResponseSchema,
+    { method: "DELETE" },
+  );
 }

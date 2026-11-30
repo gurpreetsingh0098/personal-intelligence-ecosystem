@@ -21,7 +21,6 @@
 - [ ] Complete a manual paired database/asset restore drill on Windows Docker Desktop and validate named-volume durability and restore on the target NAS, including host-reboot/crash cases.
 - [ ] Add local secret/configuration validation and setup verification.
 
-
 **Docker-first and paired backup/restore verification:** all four permanent CI jobs passed in [GitHub Actions run 46358524267](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46358524267) for commit `de11402e7dc1315dbfc635f5909665c32fca6911` on November 30, 2026. The Docker job built the API/web/processor images, started the full stack, passed migration/health/HTTP gates, and restored a disposable MariaDB + asset-volume backup. The test then verified metadata/checksum and compared the downloaded asset byte-for-byte. TypeScript/API integration, Python and Windows NTFS asset-store jobs also passed. Windows Docker Desktop TXT upload persistence across API restart and container recreation was manually reported successful on 2026-11-30. Manual Windows restore, target NAS and host-reboot/crash validation remain open.
 
 **Current CI baseline:** all three permanent jobs passed in [GitHub Actions run 46316735875](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46316735875) for commit `9e332ef5f821ef0c0bc6ed8180235688534044cf` on November 29, 2026. TypeScript passed npm ci, Biome lint/format, API/web and shared-contract typechecks, API/web production builds, 9 MariaDB-backed API integration tests and 4 local asset-store unit tests. Python passed Ruff lint/format, processor tests and module compilation. Docker Compose validation passed.
@@ -43,8 +42,10 @@
 - [x] Preserve article-author attribution evidence from permitted acquisition adapters; leave plain-text author names unresolved when no stable account identity is available.
 - [x] Capture article-author profile URL identity references and first profile snapshots from publisher-declared Schema.org JSON-LD when present; keep claims unresolved when no profile URL exists.
 - [ ] Capture stable creator identity references and public profile observations from authorized platform APIs/exports.
-- [ ] Add creator labels, search/filter/grouping and a creator detail view with profile history; use initials until safe local avatar caching is supported.
-- [ ] Add a local creator follow/watch list with pause and unfollow controls; keep local following distinct from following the account on its source platform.
+- [x] Add creator search/filter and a creator detail view with profile history and attributed content; use initials until safe local avatar caching is supported.
+- [x] Add user-defined creator labels with bounded colors, assign/remove controls and directory filtering.
+- [ ] Add saved creator collections/groupings with membership management and manual ordering.
+- [x] Add a local creator follow/watch list with active/paused/unfollowed states; retain creator identity and saved content on unfollow.
 
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
 - [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
@@ -54,6 +55,10 @@
 - [ ] Add native MariaDB vector search after its POC; do not add Qdrant unless the benchmark requires it.
 
 **Acceptance:** capture a URL, preserve its source and accessible assets locally, inspect processing stages, search it, and ask questions with citations to source evidence.
+
+**Creator follow-only slice:** the local creator directory, profile detail/history, attributed-content list and local follow/pause/resume/unfollow controls are implemented in the follow-only API/UI slice. It performs no scheduled polling, automatic collection, media download or source-platform follow action. Automatic monitoring remains in Phase 3 and is gated on authorized connector capabilities and durable MariaDB-owned sync checkpoints/jobs.
+
+**Creator labels slice:** user-defined labels, six bounded color tokens, creator assignment/removal, label management and label-based directory filtering are implemented on the existing MariaDB/Kysely, Express and React stack. Deleting a label removes its assignments only; it does not delete creator identities, attribution records or saved content. Saved creator collections/groupings remain separate roadmap work.
 
 ## Phase 2 — Multimodal understanding
 

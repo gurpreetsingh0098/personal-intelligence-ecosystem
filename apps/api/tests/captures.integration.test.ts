@@ -117,6 +117,9 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.deleteFrom("content_creator_attributions").execute();
   await db.deleteFrom("creator_profile_snapshots").execute();
+  await db.deleteFrom("creator_subscriptions").execute();
+  await db.deleteFrom("creator_label_assignments").execute();
+  await db.deleteFrom("creator_labels").execute();
   await db.deleteFrom("creator_accounts").execute();
   await db.deleteFrom("web_extractions").execute();
   await db.deleteFrom("asset_gc_candidates").execute();
@@ -1473,5 +1476,243 @@ describe("asset lifecycle locks", () => {
     await expect(withAssetObjectLock(lockDb, storageKey, async () => "recovered", 1)).resolves.toBe(
       "recovered",
     );
+  });
+});
+
+describe("creator follow API", () => {
+  async function createFollowableCreator() {
+    const account = await resolveOrCreateCreatorAccount(db, {
+      platform: "web",
+      canonicalIdentityUrl: "https://example.com/creators/ada-lovelace",
+    });
+    await recordCreatorProfileSnapshot(db, {
+      creatorAccountId: account.id,
+      displayName: "Ada Lovelace",
+      handle: "ada",
+      profileUrl: "https://example.com/creators/ada-lovelace",
+      accountType: "person",
+      adapterName: "test-fixture",
+      adapterVersion: "1.0",
+    });
+    const content = await createCreatorContentFixture();
+    await createContentCreatorAttribution(db, {
+      contentId: content.contentId,
+      sourceRecordId: content.sourceRecordId,
+      creatorAccountId: account.id,
+      role: "author",
+      observedCreatorName: "Ada Lovelace",
+      observedProfileUrl: "https://example.com/creators/ada-lovelace",
+      extractionMethod: "manual_review",
+      confidence: "user_confirmed",
+    });
+    return { account, content };
+  }
+
+  it("lists creators with their latest profile and attributed-content summary", async () => {
+    const { account } = await createFollowableCreator();
+
+    const response = await request(app).get("/api/creators?q=ada&status=not_followed");
+
+    expect(response.status).toBe(200);
+    expect(response.body.creators).toHaveLength(1);
+    expect(response.body.creators[0]).toMatchObject({
+      account: { id: account.id, platform: "web" },
+      profile: { displayName: "Ada Lovelace", handle: "ada" },
+      subscription: null,
+      attributedContentCount: 1,
+    });
+    expect(response.body.creators[0].lastAttributedAt).toEqual(expect.any(String));
+
+    const detail = await request(app).get(`/api/creators/${account.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.creator.account.id).toBe(account.id);
+    expect(detail.body.profileHistory).toHaveLength(1);
+    expect(detail.body.attributedContent).toHaveLength(1);
+    expect(detail.body.attributedContent[0].content.title).toBe("Creator attribution fixture");
+  });
+
+  it("supports idempotent follow, pause, resume and history-preserving unfollow", async () => {
+    const { account, content } = await createFollowableCreator();
+
+    const firstFollow = await request(app).put(`/api/creators/${account.id}/follow`);
+    expect(firstFollow.status).toBe(200);
+    expect(firstFollow.body.subscription.status).toBe("active");
+    const subscriptionId = firstFollow.body.subscription.id;
+
+    const repeatedFollow = await request(app).put(`/api/creators/${account.id}/follow`);
+    expect(repeatedFollow.status).toBe(200);
+    expect(repeatedFollow.body.subscription.id).toBe(subscriptionId);
+    expect(await db.selectFrom("creator_subscriptions").select("id").execute()).toHaveLength(1);
+
+    const paused = await request(app)
+      .patch(`/api/creators/${account.id}/follow`)
+      .send({ status: "paused" });
+    expect(paused.status).toBe(200);
+    expect(paused.body.subscription).toMatchObject({
+      id: subscriptionId,
+      status: "paused",
+      pausedAt: expect.any(String),
+      unfollowedAt: null,
+    });
+
+    const resumed = await request(app)
+      .patch(`/api/creators/${account.id}/follow`)
+      .send({ status: "active" });
+    expect(resumed.status).toBe(200);
+    expect(resumed.body.subscription).toMatchObject({
+      id: subscriptionId,
+      status: "active",
+      pausedAt: null,
+      unfollowedAt: null,
+    });
+
+    const unfollowed = await request(app).delete(`/api/creators/${account.id}/follow`);
+    expect(unfollowed.status).toBe(200);
+    expect(unfollowed.body.subscription).toMatchObject({
+      id: subscriptionId,
+      status: "unfollowed",
+      pausedAt: null,
+      unfollowedAt: expect.any(String),
+    });
+
+    const directory = await request(app).get("/api/creators?status=unfollowed");
+    expect(directory.status).toBe(200);
+    const creatorIds = directory.body.creators.map(
+      (creator: { account: { id: string } }) => creator.account.id,
+    );
+    expect(creatorIds).toContain(account.id);
+
+    await expect(
+      db.selectFrom("creator_accounts").select("id").where("id", "=", account.id).executeTakeFirst(),
+    ).resolves.toBeDefined();
+    await expect(
+      db
+        .selectFrom("content_creator_attributions")
+        .select("id")
+        .where("content_id", "=", content.contentId)
+        .executeTakeFirst(),
+    ).resolves.toBeDefined();
+
+    const followedAgain = await request(app).put(`/api/creators/${account.id}/follow`);
+    expect(followedAgain.status).toBe(200);
+    expect(followedAgain.body.subscription).toMatchObject({
+      id: subscriptionId,
+      status: "active",
+      pausedAt: null,
+      unfollowedAt: null,
+    });
+    expect(await db.selectFrom("creator_subscriptions").select("id").execute()).toHaveLength(1);
+  });
+
+  it("validates creator IDs and follow status payloads", async () => {
+    const invalidId = await request(app).put("/api/creators/not-a-uuid/follow");
+    expect(invalidId.status).toBe(400);
+    expect(invalidId.body.error.code).toBe("INVALID_CREATOR_ID");
+
+    const { account } = await createFollowableCreator();
+    const invalidStatus = await request(app)
+      .patch(`/api/creators/${account.id}/follow`)
+      .send({ status: "collecting" });
+    expect(invalidStatus.status).toBe(400);
+    expect(invalidStatus.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it(
+    "creates labels, assigns them idempotently, filters creators and deletes without deleting content",
+    async () => {
+      const { account, content } = await createFollowableCreator();
+      const created = await request(app)
+        .post("/api/creator-labels")
+        .send({ name: "Research", color: "violet" });
+
+      expect(created.status).toBe(201);
+      expect(created.body.label).toMatchObject({ name: "Research", color: "violet" });
+      const labelId = created.body.label.id as string;
+
+      const duplicate = await request(app)
+        .post("/api/creator-labels")
+        .send({ name: "research", color: "blue" });
+      expect(duplicate.status).toBe(409);
+      expect(duplicate.body.error.code).toBe("CREATOR_LABEL_CONFLICT");
+
+      const assignment = await request(app).put(`/api/creators/${account.id}/labels/${labelId}`);
+      expect(assignment.status).toBe(200);
+      expect(assignment.body.success).toBe(true);
+      await request(app).put(`/api/creators/${account.id}/labels/${labelId}`).expect(200);
+      expect(
+        await db
+          .selectFrom("creator_label_assignments")
+          .selectAll()
+          .where("creator_account_id", "=", account.id)
+          .where("label_id", "=", labelId)
+          .execute(),
+      ).toHaveLength(1);
+
+      const filtered = await request(app).get(`/api/creators?labelId=${labelId}`);
+      expect(filtered.status).toBe(200);
+      expect(filtered.body.creators).toHaveLength(1);
+      expect(filtered.body.creators[0]).toMatchObject({
+        account: { id: account.id },
+        labels: [{ id: labelId, name: "Research", color: "violet" }],
+      });
+      expect(filtered.body.labels).toMatchObject([
+        { id: labelId, name: "Research", creatorCount: 1 },
+      ]);
+
+      const detail = await request(app).get(`/api/creators/${account.id}`);
+      expect(detail.status).toBe(200);
+      expect(detail.body.creator.labels).toHaveLength(1);
+
+      const updated = await request(app)
+        .patch(`/api/creator-labels/${labelId}`)
+        .send({ name: "Reading", color: "blue" });
+      expect(updated.status).toBe(200);
+      expect(updated.body.label).toMatchObject({ id: labelId, name: "Reading", color: "blue" });
+
+      const unassigned = await request(app).delete(`/api/creators/${account.id}/labels/${labelId}`);
+      expect(unassigned.status).toBe(200);
+      const reassign = await request(app).put(`/api/creators/${account.id}/labels/${labelId}`);
+      expect(reassign.status).toBe(200);
+
+      const deleted = await request(app).delete(`/api/creator-labels/${labelId}`);
+      expect(deleted.status).toBe(200);
+      const remaining = await request(app).get(`/api/creators?q=ada`);
+      expect(remaining.status).toBe(200);
+      expect(remaining.body.creators).toHaveLength(1);
+      expect(remaining.body.creators[0].labels).toEqual([]);
+      expect(
+        await db
+          .selectFrom("creator_label_assignments")
+          .selectAll()
+          .where("creator_account_id", "=", account.id)
+          .execute(),
+      ).toHaveLength(0);
+      expect(
+        await db
+          .selectFrom("content_creator_attributions")
+          .select("id")
+          .where("content_id", "=", content.contentId)
+          .execute(),
+      ).toHaveLength(1);
+    },
+  );
+
+  it("validates creator label payloads and label assignment identifiers", async () => {
+    const invalidCreate = await request(app)
+      .post("/api/creator-labels")
+      .send({ name: "", color: "ultraviolet" });
+    expect(invalidCreate.status).toBe(400);
+    expect(invalidCreate.body.error.code).toBe("VALIDATION_ERROR");
+
+    const invalidId = await request(app).delete("/api/creator-labels/not-a-uuid");
+    expect(invalidId.status).toBe(400);
+    expect(invalidId.body.error.code).toBe("INVALID_CREATOR_LABEL_ID");
+
+    const { account } = await createFollowableCreator();
+    const missingLabel = await request(app).put(
+      `/api/creators/${account.id}/labels/${randomUUID()}`,
+    );
+    expect(missingLabel.status).toBe(404);
+    expect(missingLabel.body.error.code).toBe("CREATOR_LABEL_NOT_FOUND");
   });
 });

@@ -131,7 +131,35 @@ export interface ContentCreatorAttributionsTable {
   created_at: Generated<Date>;
 }
 
+export interface CreatorSubscriptionsTable {
+  id: string;
+  creator_account_id: string;
+  status: "active" | "paused" | "unfollowed";
+  followed_at: DateTimeColumn;
+  paused_at: DateTimeColumn | null;
+  unfollowed_at: DateTimeColumn | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface CreatorLabelsTable {
+  id: string;
+  name: string;
+  color: "slate" | "blue" | "violet" | "green" | "amber" | "rose";
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface CreatorLabelAssignmentsTable {
+  creator_account_id: string;
+  label_id: string;
+  assigned_at: DateTimeColumn;
+}
+
 export interface DatabaseSchema {
+  creator_labels: CreatorLabelsTable;
+  creator_label_assignments: CreatorLabelAssignmentsTable;
+  creator_subscriptions: CreatorSubscriptionsTable;
   creator_accounts: CreatorAccountsTable;
   creator_profile_snapshots: CreatorProfileSnapshotsTable;
   content_creator_attributions: ContentCreatorAttributionsTable;
