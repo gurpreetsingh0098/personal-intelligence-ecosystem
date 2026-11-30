@@ -307,6 +307,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .creator-attribution-copy { display: grid; min-width: 0; gap: 4px; }
 .creator-attribution-copy strong { overflow-wrap: anywhere; color: #46515e; font-size: 10px; font-weight: 650; }
 .creator-attribution-role { color: #8b96a1; font-size: 9px; text-transform: capitalize; }
+.creator-attribution-profile-link { width: fit-content; color: #6964c3; font-size: 9px; overflow-wrap: anywhere; }
 .creator-attribution-state { flex: 0 0 auto; padding: 4px 7px; border-radius: 999px; font-size: 8px; font-weight: 650; }
 .creator-attribution-state.unresolved { color: #86612b; background: #f8f0df; }
 .creator-attribution-state.linked { color: #3e7058; background: #e8f3ed; }

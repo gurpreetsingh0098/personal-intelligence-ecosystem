@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { creatorAttributionSchema } from "./creator.js";
+import { creatorAttributionSchema, publicHttpUrlSchema } from "./creator.js";
 
 export const contentPlatformSchema = z.enum([
   "manual",
@@ -59,6 +59,13 @@ export const contentAssetSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 
+export const articleAuthorProfileSchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  profileUrl: publicHttpUrlSchema.nullable(),
+  accountType: z.enum(["person", "organization"]).nullable(),
+  description: z.string().max(5000).nullable(),
+});
+
 export const webExtractionPayloadSchema = z.object({
   sourceUrl: z.url().max(4096),
   finalUrl: z.url().max(4096),
@@ -66,6 +73,7 @@ export const webExtractionPayloadSchema = z.object({
   extractorVersion: z.string().min(1).max(40),
   title: z.string().min(1).max(512),
   author: z.string().max(512).nullable(),
+  authorProfiles: z.array(articleAuthorProfileSchema).max(10).default([]),
   publishedDate: z.string().max(40).nullable(),
   language: z.string().max(32).nullable(),
   text: z.string().min(1).max(1_048_576),
@@ -73,7 +81,7 @@ export const webExtractionPayloadSchema = z.object({
   contentSha256: z.string().regex(/^[a-f0-9]{64}$/),
 });
 
-export const webExtractionSchema = webExtractionPayloadSchema.extend({
+export const webExtractionSchema = webExtractionPayloadSchema.omit({ authorProfiles: true }).extend({
   id: z.uuid(),
   extractedAt: z.iso.datetime(),
 });
@@ -110,6 +118,7 @@ export type ContentItemDto = z.infer<typeof contentItemSchema>;
 export type ContentSourceDto = z.infer<typeof contentSourceSchema>;
 export type AssetRole = z.infer<typeof assetRoleSchema>;
 export type ContentAssetDto = z.infer<typeof contentAssetSchema>;
+export type ArticleAuthorProfileDto = z.infer<typeof articleAuthorProfileSchema>;
 export type WebExtractionPayloadDto = z.infer<typeof webExtractionPayloadSchema>;
 export type WebExtractionDto = z.infer<typeof webExtractionSchema>;
 export type InboxResponseDto = z.infer<typeof inboxResponseSchema>;

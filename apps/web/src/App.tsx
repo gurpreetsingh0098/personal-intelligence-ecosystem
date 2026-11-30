@@ -720,11 +720,21 @@ function ContentDetail({
                 <div className="creator-attribution-copy">
                   <strong>{attribution.observedCreatorName ?? "Linked creator account"}</strong>
                   <span className="creator-attribution-role">{attribution.role}</span>
+                  {attribution.observedProfileUrl ? (
+                    <a
+                      className="creator-attribution-profile-link"
+                      href={attribution.observedProfileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open source-declared profile ↗
+                    </a>
+                  ) : null}
                 </div>
                 <span
                   className={`creator-attribution-state ${attribution.creatorAccountId ? "linked" : "unresolved"}`}
                 >
-                  {attribution.creatorAccountId ? "Account linked" : "Unresolved claim"}
+                  {attribution.creatorAccountId ? "Profile URL captured" : "Unresolved claim"}
                 </span>
               </article>
             ))}

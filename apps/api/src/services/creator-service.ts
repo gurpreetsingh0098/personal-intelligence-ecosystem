@@ -5,6 +5,7 @@ import {
   creatorProfileSnapshotInputSchema,
   creatorPublicMetadataSchema,
 } from "@pie/contracts/creator";
+import type { ArticleAuthorProfileDto } from "@pie/contracts/content";
 import type {
   CreatorAccountDto,
   CreatorAccountInput,
@@ -514,6 +515,69 @@ export async function recordArticleAuthorAttribution(
     evidenceLocator: `web_extractions/${input.extractionId}#author`,
     observedAt: input.observedAt,
   });
+}
+
+export async function recordArticleAuthorAttributions(
+  db: Kysely<DatabaseSchema>,
+  input: {
+    contentId: string;
+    extractionId: string;
+    author: string | null;
+    authorProfiles: ArticleAuthorProfileDto[];
+    observedAt: string;
+  },
+): Promise<void> {
+  const profiles = input.authorProfiles.slice(0, 10);
+  if (profiles.length === 0) {
+    await recordArticleAuthorAttribution(db, input);
+    return;
+  }
+
+  const seen = new Set<string>();
+  for (const [index, profile] of profiles.entries()) {
+    const name = profile.name.trim();
+    if (!name || name.length > 255) continue;
+
+    const profileUrl = profile.profileUrl;
+    const dedupeKey = `${name.toLocaleLowerCase("en-US")}|${profileUrl ?? ""}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+
+    let creatorAccountId: string | undefined;
+    let profileSnapshotId: string | undefined;
+    if (profileUrl) {
+      const account = await resolveOrCreateCreatorAccount(db, {
+        platform: "web",
+        canonicalIdentityUrl: profileUrl,
+      });
+      creatorAccountId = account.id;
+
+      const snapshot = await recordCreatorProfileSnapshot(db, {
+        creatorAccountId: account.id,
+        displayName: name,
+        description: profile.description,
+        profileUrl,
+        accountType: profile.accountType,
+        adapterName: "schema-org-jsonld",
+        adapterVersion: "1.0",
+        observedAt: input.observedAt,
+      });
+      profileSnapshotId = snapshot.id;
+    }
+
+    await createContentCreatorAttribution(db, {
+      contentId: input.contentId,
+      creatorAccountId,
+      profileSnapshotId,
+      role: "author",
+      observedCreatorName: name,
+      observedProfileUrl: profileUrl,
+      extractionMethod: "structured_metadata",
+      confidence: profileUrl ? "source_declared" : "unresolved",
+      evidenceLocator: `web_extractions/${input.extractionId}#author[${index}]`,
+      observedAt: input.observedAt,
+    });
+  }
 }
 
 export async function listContentCreatorAttributions(
