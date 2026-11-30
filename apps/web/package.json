@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b --pretty"
+    "typecheck": "tsc -b --pretty",
+    "predev": "npm run build --workspace=@pie/contracts",
+    "prebuild": "npm run build --workspace=@pie/contracts",
+    "pretypecheck": "npm run build --workspace=@pie/contracts"
   },
   "dependencies": {
     "@pie/contracts": "0.1.0",

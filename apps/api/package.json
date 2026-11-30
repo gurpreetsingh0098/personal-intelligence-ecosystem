@@ -11,9 +11,14 @@
     "migrate": "node --env-file-if-exists=../../infra/.env --import tsx src/db/migrate.ts",
     "test": "node --env-file-if-exists=../../infra/.env ../../node_modules/vitest/vitest.mjs --run",
     "assets:reconcile": "node --env-file-if-exists=../../infra/.env --import tsx src/scripts/reconcile-assets.ts",
-    "assets:gc": "node --env-file-if-exists=../../infra/.env --import tsx src/scripts/assets-gc.ts"
+    "assets:gc": "node --env-file-if-exists=../../infra/.env --import tsx src/scripts/assets-gc.ts",
+    "predev": "npm run build --workspace=@pie/contracts",
+    "prebuild": "npm run build --workspace=@pie/contracts",
+    "pretypecheck": "npm run build --workspace=@pie/contracts",
+    "pretest": "npm run build --workspace=@pie/contracts"
   },
   "dependencies": {
+    "@pie/contracts": "0.1.0",
     "cors": "^2.8.5",
     "express": "^5.0.0",
     "zod": "^4.0.0",

@@ -21,6 +21,10 @@ Start with a modular monolith and one separately deployable processing service:
 
 MariaDB Community Server 11.8 makes native vector search generally available in an LTS release. The current image is pinned to the 11.8.10 maintenance release. MariaDB vector indexes are dimensionality-specific and only one vector index can be defined per table; use a separate embedding table for each incompatible model/dimension space. Keep the query form compatible with the MariaDB vector-index optimizer. See ADR 0004 and the open-source evaluation.
 
+## Runtime packaging
+
+The portable single-host deployment is defined by the root `compose.yaml`: Nginx serves the static web build and proxies same-origin API paths; a one-shot migration container gates API startup; MariaDB and the asset store use persistent named volumes. The internal backend network is isolated from host port publishing, and the web entry point binds to loopback by default. `infra/docker-compose.yml` remains the infrastructure-only option for host-native development. See [ADR 0009](decisions/0009-docker-first-runtime.md).
+
 ## Core pipeline
 
 1. **Capture:** accept a URL, text, file or authorized integration event.

@@ -59,48 +59,104 @@ This is a **modular monolith with a separately deployable processing service**, 
 
 ## Getting started
 
-### Prerequisites
+### Recommended: Docker deployment
 
-- Node.js 24 or a currently supported Node.js LTS release compatible with the project configuration.
-- npm.
-- Python 3.11+.
-- Docker Desktop with Docker Compose.
+Docker Desktop with Docker Compose v2 is the only required runtime for the full application. Node.js and Python do not need to be installed on the host.
 
-### 1. Configure local infrastructure
-
-Copy the environment template:
+Create the environment file once:
 
     Copy-Item infra/.env.example infra/.env
 
-Review infra/.env and replace the example database passwords. Then start the infrastructure:
+Edit `infra/.env` and replace the example MariaDB passwords. On an existing installation, keep the same database name, user and password values already associated with the database volume.
+
+From the repository root, build and start the application:
+
+    docker compose --env-file infra/.env up -d --build --wait
+
+Open the app at **http://127.0.0.1:8080**. Compose starts MariaDB, applies pending migrations, waits for API readiness, and then starts the web entry point. The API, processor and database are not published as host ports.
+
+Useful operations:
+
+    docker compose --env-file infra/.env ps
+    docker compose --env-file infra/.env logs -f api
+    docker compose --env-file infra/.env down
+
+The normal `down` command stops/removes containers and networks but leaves named data volumes. **Do not use `down --volumes` or `down -v`** unless you explicitly intend to destroy all persistent database, asset, queue and model data.
+
+#### Existing native-development installation
+
+The full stack deliberately reuses the existing MariaDB volume name `personal-intelligence_mariadb_data`. A database volume must never be mounted by both the old infrastructure container and the full application container at the same time.
+
+Before the first full-stack start on a machine that has the old infrastructure Compose project running:
+
+1. Stop the host-native API process.
+2. Back up the database and any files under `.data/assets`.
+3. Stop the old infrastructure containers without removing volumes:
+
+       docker compose --env-file infra/.env -f infra/docker-compose.yml stop mariadb valkey
+
+4. If `.data/assets` contains existing objects, copy them into the new asset volume before starting the full app. In PowerShell, from the repository root:
+
+       docker volume create personal-intelligence_asset_data
+       docker create --name pie-assets-migration --volume personal-intelligence_asset_data:/destination alpine:3.22
+       docker cp .\.data\assets\. pie-assets-migration:/destination/
+       docker rm pie-assets-migration
+
+   Skip this copy when the native asset directory does not exist or is empty. Verify the backup and copy before starting the containerized API; the new named volume is separate from the old host directory and is not populated automatically.
+
+The full stack uses the same MariaDB volume, but stores new assets in `personal-intelligence_asset_data`. Keep the old `infra/.env` file and its database credentials.
+
+#### Optional infrastructure profiles
+
+Valkey is available with the `queue` profile; the app does not yet enqueue or process application jobs through it:
+
+    docker compose --env-file infra/.env --profile queue up -d
+
+Ollama is available with the `local-ai` profile; the application does not yet have an integrated model-provider call path:
+
+    docker compose --env-file infra/.env --profile local-ai up -d
+
+These profiles add their containers and persistent volumes. They do not imply that queue workers or model-powered features are implemented.
+
+#### Linux server or NAS
+
+The default binding is loopback-only. To allow access from another device on a trusted private network, set the following in `infra/.env`:
+
+    APP_BIND_ADDRESS=0.0.0.0
+    APP_PORT=8080
+    APP_ORIGIN=http://your-server-hostname:8080
+
+Restrict the port with the host firewall and use a private LAN or VPN. **Do not expose this application directly to the public internet**: authentication, authorization, quotas and abuse controls are not implemented yet. For internet-facing access, first put it behind a properly configured authenticated reverse proxy/VPN and complete the application security work.
+
+Back up MariaDB and the asset volume together. A database backup without the corresponding asset files (or vice versa) is not a complete application backup. Automated backup/restore tooling and a restore drill remain future work.
+
+### Host-native development
+
+The infrastructure-only Compose file remains available for contributors who want to run Node.js and Python directly on the host. Do not run it at the same time as the full root Compose stack because both use the same MariaDB data volume.
+
+If the full app is running, stop it first:
+
+    docker compose --env-file infra/.env down
+
+Start the infrastructure dependencies:
 
     docker compose --env-file infra/.env -f infra/docker-compose.yml up -d
 
-Ollama is optional and uses the local-ai Compose profile:
-
-    docker compose --env-file infra/.env -f infra/docker-compose.yml --profile local-ai up -d
-
-For GPU acceleration on Windows, prefer a native Ollama installation on the host and configure the application to connect to it. The Docker profile is an optional alternative and is not configured for GPU passthrough by default.
-
-### 2. Install JavaScript dependencies
-
-From the repository root:
+Install JavaScript dependencies from the repository root:
 
     npm ci
 
-### 3. Start the web application and API
-
-Open separate terminals:
+Open separate terminals for the web app and API:
 
     npm run dev:web
 
     npm run dev:api
 
-The Vite development server proxies /api and /health requests to http://127.0.0.1:3001 by default. Set API_PROXY_TARGET in the web workspace environment when the local API runs elsewhere. For a deployment where the browser reaches a separately hosted API, set VITE_API_BASE_URL to that API's origin. The API's WEB_ORIGIN must allow the browser origin when a same-origin reverse proxy is not used.
+The Vite development server proxies `/api` and `/health` requests to `http://127.0.0.1:3001` by default. Set `API_PROXY_TARGET` in the web workspace environment when the local API runs elsewhere. For a deployment where the browser reaches a separately hosted API, set `VITE_API_BASE_URL` to that API's origin. The API's `WEB_ORIGIN` must allow the browser origin when a same-origin reverse proxy is not used.
 
-The API exposes /health/live and /health/ready; readiness checks the MariaDB connection. The Inbox uses POST /api/captures, GET /api/inbox?limit=50, and GET /api/inbox/:id. Local asset endpoints accept raw bytes at POST /api/inbox/:contentId/assets, download an asset at GET /api/assets/:assetId/download, and verify it at POST /api/assets/:assetId/verify.
+The API exposes `/health/live` and `/health/ready`; readiness checks the MariaDB connection. The Inbox uses `POST /api/captures`, `GET /api/inbox?limit=50`, and `GET /api/inbox/:id`. Asset uploads use `POST /api/inbox/:contentId/assets`; downloads and verification use `GET /api/assets/:assetId/download` and `POST /api/assets/:assetId/verify`.
 
-### 4. Start the Python processing service
+Start the Python processing service:
 
     cd services/processor
     python -m venv .venv
@@ -108,16 +164,16 @@ The API exposes /health/live and /health/ready; readiness checks the MariaDB con
     python -m pip install -e ".[dev]"
     uvicorn processor.main:app --reload --port 8100
 
-## Local endpoints
+## Endpoints
 
-| Service | URL |
-|---|---|
-| Web | http://127.0.0.1:5173 |
-| API | http://127.0.0.1:3001 |
-| Processor | http://127.0.0.1:8100 |
-| MariaDB | 127.0.0.1:3307 |
-| Valkey | 127.0.0.1:6379 |
-| Ollama (optional) | http://127.0.0.1:11434 |
+| Service | Docker deployment | Host-native development |
+|---|---|---|
+| Web | http://127.0.0.1:8080 | http://127.0.0.1:5173 |
+| API | Same-origin via `/api` and `/health`; not published separately | http://127.0.0.1:3001 |
+| Processor | Internal only; health endpoints only | http://127.0.0.1:8100 |
+| MariaDB | Internal only | 127.0.0.1:3307 |
+| Valkey | Optional `queue` profile; internal only | 127.0.0.1:6379 |
+| Ollama | Optional `local-ai` profile | http://127.0.0.1:11434 |
 
 ## Asset storage diagnostics and orphan review
 
@@ -142,7 +198,7 @@ Both modes are bounded by `--limit`, `--max-seconds` and `--lock-timeout-seconds
 All processes sharing an asset root must use the same MariaDB server and database/schema as the authoritative `assets` reference set. A future collector must use the same per-object lock and re-query every reference immediately before unlinking. Windows NTFS and Docker Desktop bind-mount/named-volume durability, process-termination tests, and the destructive collector are still outstanding; automatic cleanup remains disabled.
 ## Quality checks
 
-The root workspace uses Biome 2.6.9 for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff 0.17.6. GitHub Actions runs these checks together with TypeScript API/web and shared-contract typechecks, production builds, Python health tests and Docker Compose configuration validation.
+The root workspace uses Biome 2.6.9 for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff 0.17.6. GitHub Actions runs these checks together with TypeScript API/web and shared-contract typechecks, production builds, Python health tests and Docker Compose image builds, startup health gates and HTTP smoke tests. The Docker-first stack and all four permanent CI jobs passed in [run 46349795420](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46349795420) on November 30, 2026; Docker Desktop/NAS durability and restore drills remain a separate manual acceptance step.
 
 The asset-lock and non-destructive orphan-journal implementation passed [GitHub Actions run 46336473394](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46336473394) on commit `d2c46d2e86478eddccad70064bdd8c065b122ac3`: 19 MariaDB-backed integration tests, 11 asset-store unit tests and 5 CLI tests passed (35 total), along with Biome lint/format, TypeScript API/web/contracts typechecks and builds, Python Ruff/tests and Docker Compose validation. Destructive collection is not implemented.
 
@@ -161,13 +217,15 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 - [Roadmap](docs/ROADMAP.md)
 - [Security model](docs/SECURITY.md)
 - [Architecture decisions](docs/decisions/)
+- [Docker-first runtime decision](docs/decisions/0009-docker-first-runtime.md)
+- [Docker runtime implementation plan](docs/superpowers/plans/2026-11-30-docker-first-runtime.md)
 - [Development rules](AGENTS.md)
 - [Asset GC journal design](docs/superpowers/specs/2026-11-30-asset-gc-journal-design.md)
 - [Asset GC journal implementation plan](docs/superpowers/plans/2026-11-30-asset-gc-journal.md)
 
 ## Development status
 
-The first capture/inbox vertical slice includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, an API-backed Inbox, client-side filtering over the 50 most recent records, and a content-detail pane with source history. Users can attach bounded local files, preserve exact original bytes in a SHA-256 content-addressed store, download them as non-inline attachments, and explicitly verify checksums. Upload publication and metadata persistence are serialized by a per-object MariaDB lock, and the latest lifecycle test run passed 25 API/storage tests. Windows/Docker host-volume durability, grace-period reference-aware orphan collection, malware scanning, authentication/authorization and exposure beyond localhost remain open. External platform extraction, background processing, media understanding, full-library search, chat, agents and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; representative workload benchmarks remain outstanding.
+The first capture/inbox vertical slice includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, an API-backed Inbox, client-side filtering over the 50 most recent records, and a content-detail pane with source history. Users can attach bounded local files, preserve exact original bytes in a SHA-256 content-addressed store, download them as non-inline attachments, and explicitly verify checksums. Upload publication and metadata persistence are serialized by a per-object MariaDB lock, and the latest lifecycle test run passed 25 API/storage tests. Windows Docker Desktop/NAS asset-volume durability, grace-period reference-aware orphan collection, malware scanning, authentication/authorization and safe remote exposure remain open. External platform extraction, background processing, media understanding, full-library search, chat, agents and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; representative workload benchmarks remain outstanding.
 
 ## Brand status
 

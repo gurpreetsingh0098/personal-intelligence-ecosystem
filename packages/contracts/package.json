@@ -4,10 +4,20 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
-    "./capture": "./src/capture.ts",
-    "./content": "./src/content.ts"
+    "./capture": {
+      "types": "./dist/capture.d.ts",
+      "import": "./dist/capture.js"
+    },
+    "./content": {
+      "types": "./dist/content.d.ts",
+      "import": "./dist/content.js"
+    }
   },
   "dependencies": {
     "zod": "^4.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   }
 }
