@@ -11,6 +11,10 @@
     "./content": {
       "types": "./dist/content.d.ts",
       "import": "./dist/content.js"
+    },
+    "./creator": {
+      "types": "./dist/creator.d.ts",
+      "import": "./dist/creator.js"
     }
   },
   "dependencies": {

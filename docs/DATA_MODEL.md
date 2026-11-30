@@ -7,7 +7,7 @@ The relational database is the source of truth. Search indexes, embeddings, thum
 | Entity | Purpose | Important properties |
 |---|---|---|
 | content_item | Canonical saved item | kind, status, title, summary, canonical URL, created/updated timestamps |
-| source_record | Where/how the item was captured | platform, original URL, external ID, capture sender/context, capture time |
+| source_record | Where/how the item was captured | platform, original URL, external ID, capture sender/context and capture time; not the original creator |
 | creator_account | Platform-scoped creator/publisher identity | platform namespace, stable external ID or canonical identity URL, resolution state |
 | creator_profile_snapshot | Time-stamped creator profile observation | handle, display name, bio/tagline, profile/avatar URLs, adapter provenance, observed time |
 | content_creator_attribution | Evidence-backed content-to-creator relationship | creator account, role, source record, profile snapshot, confidence and evidence |
@@ -155,3 +155,4 @@ Default to collecting items published after automatic collection is enabled. His
 
 The UI must show whether automatic collection is supported, active, paused, awaiting authorization, rate-limited, unavailable or in error. Show last successful check and next scheduled check, provide a manually rate-limited `Sync now` action, and let the user pause, resume or unfollow. Pausing/unfollowing stops future acquisition; it does not remove items already saved. See [ADR 0013](decisions/0013-creator-following-and-monitoring.md) for the complete behavior and security requirements.
 
+The first creator-identity implementation slice adds the MariaDB tables, shared contracts and persistence services. It does not yet expose creator APIs or UI, fetch remote profile/avatar URLs, infer sensitive traits or implement platform scraping. Profile URLs remain metadata until an explicitly approved acquisition adapter handles them through the restricted processor boundary.
