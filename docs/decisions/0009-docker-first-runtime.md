@@ -55,9 +55,13 @@ No new npm or Python runtime dependency is introduced. The shared-contract works
 - Existing native asset files need an explicit copy into the new named asset volume. Do not remove or recreate volumes during migration.
 - The default loopback binding is local-only. A private LAN/VPN deployment must deliberately change the bind address and firewall policy; the app still has no authentication.
 - The API backend network has no external route. Add narrowly scoped egress only when a reviewed acquisition/provider adapter actually needs it.
-- Backups must capture MariaDB and the asset volume as one logical set. Backup automation and restore drills remain future work.
+- Backups must capture MariaDB and the asset volume as one logical set. The manual PowerShell/Bash procedure is documented in `docs/DEPLOYMENT_BACKUP_RESTORE.md`; automation, encrypted retention and manual target-machine restore drills remain future work.
 - Docker Desktop and target NAS filesystem durability, large upload behavior, restart recovery and process-termination tests remain to be performed on the user's actual runtime.
 - The asset GC remains observe/dry-run only. No cleanup or deletion feature is enabled by this deployment.
+
+## Manual target-machine validation (2026-11-30)
+
+The user reported that the application loaded on Windows Docker Desktop, a TXT file uploaded successfully, and the uploaded file remained available after an API-container restart and full container removal/recreation. This verifies the tested container-lifecycle persistence only. It does not establish host-reboot durability, process-crash recovery, the full ADR 0008 failure-injection matrix, backup/restore recovery or target-NAS behavior.
 
 ## References
 

@@ -21,6 +21,7 @@ coverage/
 infra/.env
 
 # Local application data and media
+/backups/
 .data/
 data/
 storage/
