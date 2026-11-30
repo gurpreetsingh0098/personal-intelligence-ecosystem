@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { createReadStream, createWriteStream, type ReadStream } from "node:fs";
-import { lstat, link, mkdir, open, unlink } from "node:fs/promises";
+import { createReadStream, createWriteStream, type ReadStream, type Dir, type Stats } from "node:fs";
+import { lstat, link, mkdir, open, opendir, unlink } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { Transform } from "node:stream";
 import type { Readable, TransformCallback } from "node:stream";
@@ -10,6 +10,13 @@ export interface StoredAssetObject {
   storageKey: string;
   sha256: string;
   byteSize: number;
+}
+
+export interface AssetObjectListing {
+  objects: StoredAssetObject[];
+  hasMore: boolean;
+  scannedEntries: number;
+  ignoredEntries: number;
 }
 
 export interface AssetIntegrityResult {
@@ -27,6 +34,8 @@ export interface AssetStorage {
     maxBytes: number,
   ): Promise<AssetIntegrityResult>;
   openReadStream(storageKey: string): Promise<ReadStream>;
+  listObjects(limit: number, maxEntries: number): Promise<AssetObjectListing>;
+  getObjectInfo(storageKey: string): Promise<{ byteSize: number } | null>;
 }
 
 export class AssetTooLargeError extends Error {
@@ -135,6 +144,127 @@ export class LocalAssetStore implements AssetStorage {
     return createReadStream(objectPath);
   }
 
+  async listObjects(limit: number, maxEntries: number): Promise<AssetObjectListing> {
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw new RangeError("limit must be a positive safe integer.");
+    }
+    if (!Number.isSafeInteger(maxEntries) || maxEntries < 1) {
+      throw new RangeError("maxEntries must be a positive safe integer.");
+    }
+
+    const result: AssetObjectListing = {
+      objects: [],
+      hasMore: false,
+      scannedEntries: 0,
+      ignoredEntries: 0,
+    };
+
+    if (!(await this.directoryExists(this.objectsDirectory))) return result;
+    const contentDirectory = join(this.objectsDirectory, "sha256");
+    if (!(await this.directoryExists(contentDirectory))) return result;
+
+    let rootDirectory: Dir;
+    try {
+      rootDirectory = await opendir(contentDirectory);
+    } catch (error) {
+      if (this.errorCode(error) === "ENOENT") return result;
+      throw error;
+    }
+
+    outer: for await (const prefixEntry of rootDirectory) {
+      if (result.scannedEntries >= maxEntries) {
+        result.hasMore = true;
+        break;
+      }
+      result.scannedEntries += 1;
+
+      const prefix = prefixEntry.name;
+      if (!prefixEntry.isDirectory() || !/^[a-f0-9]{2}$/.test(prefix)) {
+        result.ignoredEntries += 1;
+        continue;
+      }
+
+      const prefixPath = join(contentDirectory, prefix);
+      if (!(await this.directoryExists(prefixPath))) {
+        result.ignoredEntries += 1;
+        continue;
+      }
+
+      let prefixDirectory: Dir;
+      try {
+        prefixDirectory = await opendir(prefixPath);
+      } catch (error) {
+        if (this.errorCode(error) === "ENOENT") {
+          result.ignoredEntries += 1;
+          continue;
+        }
+        throw error;
+      }
+
+      for await (const objectEntry of prefixDirectory) {
+        if (result.scannedEntries >= maxEntries) {
+          result.hasMore = true;
+          break outer;
+        }
+        result.scannedEntries += 1;
+
+        const digest = objectEntry.name;
+        if (!objectEntry.isFile() || !/^[a-f0-9]{64}$/.test(digest) || !digest.startsWith(prefix)) {
+          result.ignoredEntries += 1;
+          continue;
+        }
+
+        const objectPath = join(prefixPath, digest);
+        let file: Stats;
+        try {
+          file = await lstat(objectPath);
+        } catch (error) {
+          if (this.errorCode(error) === "ENOENT") {
+            result.ignoredEntries += 1;
+            continue;
+          }
+          throw error;
+        }
+        if (!file.isFile() || file.isSymbolicLink()) {
+          result.ignoredEntries += 1;
+          continue;
+        }
+
+        if (result.objects.length >= limit) {
+          result.hasMore = true;
+          break outer;
+        }
+
+        result.objects.push({
+          storageKey: `sha256/${prefix}/${digest}`,
+          sha256: digest,
+          byteSize: file.size,
+        });
+      }
+    }
+
+    return result;
+  }
+
+  async getObjectInfo(storageKey: string): Promise<{ byteSize: number } | null> {
+    const objectPath = this.pathForStorageKey(storageKey);
+    const prefixPath = dirname(objectPath);
+    const contentDirectory = dirname(prefixPath);
+
+    if (!(await this.directoryExists(this.objectsDirectory))) return null;
+    if (!(await this.directoryExists(contentDirectory))) return null;
+    if (!(await this.directoryExists(prefixPath))) return null;
+
+    try {
+      const file = await lstat(objectPath);
+      if (!file.isFile() || file.isSymbolicLink()) throw new AssetIntegrityError();
+      return { byteSize: file.size };
+    } catch (error) {
+      if (this.errorCode(error) === "ENOENT") return null;
+      throw error;
+    }
+  }
+
   private async inspectObject(
     objectPath: string,
     maxBytes: number,
@@ -160,6 +290,17 @@ export class LocalAssetStore implements AssetStorage {
       return await lstat(objectPath);
     } catch (error) {
       if (this.errorCode(error) === "ENOENT") throw new AssetObjectNotFoundError();
+      throw error;
+    }
+  }
+
+  private async directoryExists(directoryPath: string): Promise<boolean> {
+    try {
+      const directory = await lstat(directoryPath);
+      if (!directory.isDirectory() || directory.isSymbolicLink()) throw new AssetIntegrityError();
+      return true;
+    } catch (error) {
+      if (this.errorCode(error) === "ENOENT") return false;
       throw error;
     }
   }

@@ -1,6 +1,6 @@
 # ADR 0008: Asset lifecycle, orphan collection and local-volume durability
 
-- Status: Proposed
+- Status: Accepted for read-only reconciliation; destructive GC remains proposed
 - Date: 2026-11-30
 - Scope: Follow-up to ADR 0007; no storage format or API behavior changes in this decision
 
@@ -23,6 +23,9 @@ Search date: 2026-11-30.
 | S3-compatible object storage | Can provide lifecycle policies and object-store durability, but adds a service and changes the single-machine local-first operational model. | DEFER; keep the existing adapter boundary. |
 | [The Update Framework (TUF)](https://github.com/theupdateframework/python-tuf) | Addresses secure software update metadata, not content-addressed user asset garbage collection. | REJECT as unrelated. |
 | [OpenContainers distribution / ORAS](https://github.com/oras-project/oras) | OCI artifact stores and registries solve a different distribution/indexing problem and do not provide the desired MariaDB reference transaction. | REJECT as unnecessary for this local asset lifecycle. |
+| [cacache](https://github.com/npm/cacache) 21.0.2 | Mature ISC-licensed Node cache with content-addressing, verification and cache garbage collection. Its own append-only cache index defines liveness; it does not read our MariaDB `assets` references, and adopting it would introduce a second index that must be kept consistent. | REJECT as the asset-store backend; retain as a reference implementation for cache integrity/concurrency patterns. |
+| [@adhd/sox-blob-store](https://www.npmjs.com/package/@adhd/sox-blob-store) 0.2.11 | MIT-licensed, recent Node blob-store package advertising mark-and-sweep GC, grace periods and a cross-process sweep lock. Its documented `refs`, `blob_meta` and `gc_runs` records use a SQLite or Turso adapter, creating a separate reference authority unless a compatible MariaDB adapter is written and validated. | REJECT for direct adoption; reconsider only after source-level review and a MariaDB adapter proof of concept. |
+
 
 No additional dependency is justified. The critical requirement is a cross-resource lifecycle protocol, not a more elaborate upload parser or object-store SDK.
 
@@ -101,12 +104,23 @@ Capture OS, Node, Docker Desktop, filesystem and volume type, test commands, res
 
 ## Implementation sequence
 
-1. Add read-only reconciliation and GC dry-run reporting.
+1. [x] Add bounded, read-only reconciliation reporting; this is diagnostic only and does not delete files.
 2. Add cross-process per-digest locking with Windows/Docker tests.
 3. Add grace-period journal and a re-checking collector behind an opt-in setting.
 4. Add failure injection tests for publisher/collector races and process termination.
 5. Execute the Windows/Docker durability matrix.
 6. Enable destructive collection only after the above evidence is recorded.
+
+## Current implementation: read-only reconciliation
+
+The initial diagnostic slice is implemented without changing asset metadata or storage layout:
+
+- `LocalAssetStore.listObjects()` enumerates only the existing SHA-256 object layout, ignores non-conforming entries and symlink entries, and applies both object-count and filesystem-entry bounds.
+- `LocalAssetStore.getObjectInfo()` checks path format and rejects symlink/non-regular parent or object entries before reporting file size.
+- `reconcileAssetStore()` compares a bounded distinct set of MariaDB storage-key references with the local object listing. It classifies unreferenced object candidates, missing referenced objects and invalid referenced keys.
+- `npm run assets:reconcile --workspace @pie/api -- --limit=1000` prints a JSON report. Exit code 2 signals an incomplete bounded scan; exit code 1 signals an error.
+- The report is a point-in-time diagnostic. Concurrent uploads/deletes can change classifications while it runs. An unreferenced candidate is not proof that deletion is safe. If the MariaDB reference scan hits its bound, the report suppresses orphan candidates entirely and sets `scanCoverage.referencesComplete` to `false`; it never treats an incomplete reference list as proof of orphanhood.
+- No deletion, journal, lock, staging cleanup or repair is implemented. Destructive cleanup remains disabled until the writer/collector synchronization protocol is validated on Windows and Docker Desktop.
 
 ## Acceptance criteria
 

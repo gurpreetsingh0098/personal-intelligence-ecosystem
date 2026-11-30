@@ -119,6 +119,16 @@ The API exposes /health/live and /health/ready; readiness checks the MariaDB con
 | Valkey | 127.0.0.1:6379 |
 | Ollama (optional) | http://127.0.0.1:11434 |
 
+## Asset storage diagnostics
+
+After configuring `infra/.env` and starting MariaDB, run a bounded, read-only consistency report:
+
+    npm run assets:reconcile --workspace @pie/api -- --limit=1000
+
+The command compares valid content-addressed objects with distinct `assets.storage_key` references. It reports unreferenced object candidates only when the reference scan is complete, metadata references whose files are missing, and malformed storage keys. It does not modify files or database rows. The default limit is 1,000; the maximum is 10,000. Exit code 2 means the scan hit a configured bound and the report is incomplete. When reference coverage is incomplete, orphan candidates are suppressed rather than guessed. Increase the limit and run it again before drawing conclusions.
+
+This is a diagnostic only, not a garbage collector. No object is eligible for automatic deletion until the cross-process writer/collector lock and Windows/Docker durability gates in ADR 0008 are implemented and validated.
+
 ## Quality checks
 
 The root workspace uses Biome 2.6.9 for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff 0.17.6. GitHub Actions runs these checks together with TypeScript API/web and shared-contract typechecks, production builds, Python health tests and Docker Compose configuration validation.

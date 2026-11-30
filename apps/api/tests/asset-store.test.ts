@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -67,5 +67,44 @@ describe("LocalAssetStore", () => {
     await expect(store.verify(`sha256/aa/${"b".repeat(64)}`, "b".repeat(64), 1, 1024)).rejects.toBeInstanceOf(
       AssetIntegrityError,
     );
+  });
+
+  it("enumerates objects with a bounded page and reports when more remain", async () => {
+    const first = await store.put(Readable.from([Buffer.from("first object")]), 1024);
+    const second = await store.put(Readable.from([Buffer.from("second object")]), 1024);
+
+    const page = await store.listObjects(1, 100);
+    expect(page.objects).toHaveLength(1);
+    expect(page.hasMore).toBe(true);
+    expect(page.scannedEntries).toBeGreaterThan(0);
+
+    const complete = await store.listObjects(2, 100);
+    expect(complete.hasMore).toBe(false);
+    expect(complete.objects.map((object) => object.storageKey).sort()).toEqual(
+      [first.storageKey, second.storageKey].sort(),
+    );
+  });
+
+  it("ignores malformed object entries and does not follow unexpected directory names", async () => {
+    const malformedPrefix = join(root, "objects", "sha256", "not-a-prefix");
+    const malformedObject = join(root, "objects", "sha256", "aa");
+    await mkdir(malformedPrefix, { recursive: true });
+    await mkdir(malformedObject, { recursive: true });
+    await writeFile(join(malformedPrefix, "not-a-digest"), "ignored");
+    await writeFile(join(malformedObject, "not-a-digest"), "ignored");
+
+    const listing = await store.listObjects(10, 100);
+    expect(listing.objects).toEqual([]);
+    expect(listing.ignoredEntries).toBeGreaterThanOrEqual(2);
+    expect(listing.hasMore).toBe(false);
+  });
+
+  it("returns metadata for a stored object, null for a missing object, and rejects malformed keys", async () => {
+    const bytes = Buffer.from("object info");
+    const stored = await store.put(Readable.from([bytes]), 1024);
+
+    await expect(store.getObjectInfo(stored.storageKey)).resolves.toEqual({ byteSize: bytes.byteLength });
+    await expect(store.getObjectInfo(`sha256/aa/${"a".repeat(64)}`)).resolves.toBeNull();
+    await expect(store.getObjectInfo("../outside")).rejects.toBeInstanceOf(AssetIntegrityError);
   });
 });
