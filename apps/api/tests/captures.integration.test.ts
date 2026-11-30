@@ -267,9 +267,7 @@ describe("POST /api/inbox/:id/extract", () => {
   });
 
   it("does not invent a creator account when the webpage has no author metadata", async () => {
-    const capture = await request(app)
-      .post("/api/captures")
-      .send({ url: "https://example.com/no-author" });
+    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/no-author" });
     expect(capture.status).toBe(201);
 
     const noAuthorExtractor = {
@@ -307,9 +305,7 @@ describe("POST /api/inbox/:id/extract", () => {
   });
 
   it("keeps overlong article author metadata intact without exceeding attribution bounds", async () => {
-    const capture = await request(app)
-      .post("/api/captures")
-      .send({ url: "https://example.com/long-author" });
+    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/long-author" });
     expect(capture.status).toBe(201);
 
     const longAuthor = "A".repeat(256);
