@@ -106,9 +106,8 @@ def validate_public_web_url(value: str) -> str:
         raise UnsafeWebUrlError("The webpage URL must contain a public hostname.")
 
     normalized_host = hostname.rstrip(".").lower()
-    if (
-        normalized_host == "localhost"
-        or any(normalized_host.endswith(suffix) for suffix in _BLOCKED_SUFFIXES)
+    if normalized_host == "localhost" or any(
+        normalized_host.endswith(suffix) for suffix in _BLOCKED_SUFFIXES
     ):
         raise UnsafeWebUrlError("Local and non-public hostnames cannot be fetched.")
 
@@ -120,9 +119,7 @@ def validate_public_web_url(value: str) -> str:
         except UnicodeError as error:
             raise UnsafeWebUrlError("The webpage hostname is invalid.") from error
         if "." not in ascii_host or len(ascii_host) > 253:
-            raise UnsafeWebUrlError(
-                "A fully qualified public hostname is required."
-            ) from None
+            raise UnsafeWebUrlError("A fully qualified public hostname is required.") from None
     else:
         if not _is_public_ip(normalized_host):
             raise UnsafeWebUrlError("Private, local and reserved IP addresses cannot be fetched.")
@@ -220,9 +217,7 @@ async def fetch_public_html(url: str) -> FetchedPage:
                             continue
 
                         if response.status != 200:
-                            raise WebPageFetchError(
-                                f"The webpage returned HTTP {response.status}."
-                            )
+                            raise WebPageFetchError(f"The webpage returned HTTP {response.status}.")
 
                         content_type = (
                             response.headers.get("Content-Type", "")
