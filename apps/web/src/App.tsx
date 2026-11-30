@@ -665,9 +665,14 @@ function ContentDetail({
             <span>Public webpage · saved locally with provenance</span>
           </div>
           <p className="asset-help">
-            Fetches the public HTML page and extracts its main text. Pages requiring sign-in or browser-side JavaScript may not be readable.
+            Fetches the public HTML page and extracts its main text. Pages requiring sign-in or browser-side
+            JavaScript may not be readable.
           </p>
-          {extractionError ? <p className="form-error" role="alert">{extractionError}</p> : null}
+          {extractionError ? (
+            <p className="form-error" role="alert">
+              {extractionError}
+            </p>
+          ) : null}
           {detail.extractions.length > 0 ? (
             <div className="web-extraction-list">
               {detail.extractions.map((extraction) => (
@@ -684,8 +689,12 @@ function ContentDetail({
                   </a>
                   <pre className="extracted-text">{extraction.text}</pre>
                   <div className="web-extraction-footer">
-                    <span>{extraction.extractor} {extraction.extractorVersion}</span>
-                    <code title={extraction.contentSha256}>SHA-256 {extraction.contentSha256.slice(0, 16)}…</code>
+                    <span>
+                      {extraction.extractor} {extraction.extractorVersion}
+                    </span>
+                    <code title={extraction.contentSha256}>
+                      SHA-256 {extraction.contentSha256.slice(0, 16)}…
+                    </code>
                   </div>
                 </article>
               ))}
