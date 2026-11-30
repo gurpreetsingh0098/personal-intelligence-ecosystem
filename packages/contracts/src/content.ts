@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { creatorAttributionSchema } from "./creator.js";
 
 export const contentPlatformSchema = z.enum([
   "manual",
@@ -87,6 +88,7 @@ export const contentDetailResponseSchema = z.object({
   sources: z.array(contentSourceSchema),
   assets: z.array(contentAssetSchema),
   extractions: z.array(webExtractionSchema),
+  creatorAttributions: z.array(creatorAttributionSchema),
 });
 
 export const assetUploadResponseSchema = z.object({

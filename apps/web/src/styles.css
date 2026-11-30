@@ -301,3 +301,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .extracted-text { max-height: 360px; overflow: auto; margin: 12px 0 0; padding: 12px; border: 1px solid #edf0f3; border-radius: 7px; color: #66717e; background: #fff; font-family: inherit; font-size: 10px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .web-extraction-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 10px; color: #929ba5; font-size: 8px; }
 .web-extraction-footer code { color: #8a949f; font-size: 8px; }
+
+.creator-attribution-list { display: grid; gap: 8px; margin-top: 13px; }
+.creator-attribution-record { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid #e9edf1; border-radius: 8px; background: #fcfcfd; }
+.creator-attribution-copy { display: grid; min-width: 0; gap: 4px; }
+.creator-attribution-copy strong { overflow-wrap: anywhere; color: #46515e; font-size: 10px; font-weight: 650; }
+.creator-attribution-role { color: #8b96a1; font-size: 9px; text-transform: capitalize; }
+.creator-attribution-state { flex: 0 0 auto; padding: 4px 7px; border-radius: 999px; font-size: 8px; font-weight: 650; }
+.creator-attribution-state.unresolved { color: #86612b; background: #f8f0df; }
+.creator-attribution-state.linked { color: #3e7058; background: #e8f3ed; }
+@media (max-width: 560px) {
+  .creator-attribution-record { align-items: flex-start; flex-direction: column; }
+}

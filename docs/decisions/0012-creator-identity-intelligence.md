@@ -1,6 +1,6 @@
 # ADR 0012: Creator identity, profile history and content attribution
 
-- **Status:** Accepted as the target data model; implementation is planned
+- **Status:** Accepted; creator identity foundation and initial article-author adapter integration implemented
 - **Date:** 2026-11-30
 - **Scope:** Represent the people, organizations, publications and automated accounts that create or publish captured content, including platform-specific identity, public profile metadata, profile history and evidence-backed content attribution.
 
@@ -178,8 +178,10 @@ These are capabilities the model enables, not claims that automatic monitoring, 
 ### Slice B — Adapter integration
 - Extend the existing permitted acquisition/capture adapters to emit creator references and profile observations when available.
 - Start with the first platform integrations already on the roadmap; evaluate each platform's official API/export before choosing its adapter.
-- Treat plain article author strings as unresolved claims unless a reliable account reference is available.
+- [x] Treat plain article author strings as unresolved claims unless a reliable account reference is available.
 - Preserve source and adapter provenance; make ingestion idempotent.
+
+The initial web adapter reuses the existing Trafilatura 2.4.0 extraction already adopted in ADR 0011. A non-empty article author string is stored as an unresolved `author` attribution with extraction-method provenance and an evidence locator to the specific `web_extractions` record. It is not converted into a creator account, and the capture sender/source record is not repurposed as author evidence. Missing or overlong author values do not block extraction; the original extracted author value remains preserved in `web_extractions`.
 
 ### Slice C — Creator experience
 - Add creator display chips and a creator detail view with profile history and attributed content.

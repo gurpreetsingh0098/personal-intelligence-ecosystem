@@ -486,3 +486,48 @@ export async function createContentCreatorAttribution(
     .executeTakeFirstOrThrow();
   return toCreatorAttributionDto(created);
 }
+
+/**
+ * Persist an article extractor's plain-text author claim without resolving it to an account.
+ * The extraction row is the evidence source; a capture sender is deliberately not reused here.
+ */
+export async function recordArticleAuthorAttribution(
+  db: Kysely<DatabaseSchema>,
+  input: {
+    contentId: string;
+    extractionId: string;
+    author: string | null;
+    observedAt: string;
+  },
+): Promise<CreatorAttributionDto | null> {
+  const observedCreatorName = input.author?.trim() ?? "";
+  // Keep the original 512-character extractor value in web_extractions; the attribution contract
+  // is intentionally bounded to the existing 255-character database column.
+  if (!observedCreatorName || observedCreatorName.length > 255) return null;
+
+  return createContentCreatorAttribution(db, {
+    contentId: input.contentId,
+    role: "author",
+    observedCreatorName,
+    extractionMethod: "article_extractor",
+    confidence: "unresolved",
+    evidenceLocator: `web_extractions/${input.extractionId}#author`,
+    observedAt: input.observedAt,
+  });
+}
+
+export async function listContentCreatorAttributions(
+  db: Kysely<DatabaseSchema>,
+  contentId: string,
+): Promise<CreatorAttributionDto[]> {
+  const rows = await db
+    .selectFrom("content_creator_attributions")
+    .selectAll()
+    .where("content_id", "=", contentId)
+    .orderBy("observed_at", "desc")
+    .orderBy("created_at", "desc")
+    .orderBy("id", "desc")
+    .execute();
+
+  return rows.map(toCreatorAttributionDto);
+}

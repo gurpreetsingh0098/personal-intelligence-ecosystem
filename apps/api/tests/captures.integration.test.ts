@@ -213,7 +213,16 @@ describe("POST /api/captures", () => {
 
 describe("POST /api/inbox/:id/extract", () => {
   it("extracts a saved webpage and preserves extraction provenance", async () => {
-    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/article" });
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({
+        url: "https://example.com/article",
+        platformHint: "telegram",
+        sourceContext: {
+          integration: "telegram-bot",
+          senderLabel: "Forwarded by user",
+        },
+      });
     expect(capture.status).toBe(201);
 
     const response = await request(app).post(`/api/inbox/${capture.body.item.id}/extract`);
@@ -235,6 +244,107 @@ describe("POST /api/inbox/:id/extract", () => {
     expect(detail.body.extractions[0].contentSha256).toBe(
       createHash("sha256").update(articleText, "utf8").digest("hex"),
     );
+    expect(detail.body.creatorAttributions).toHaveLength(1);
+    expect(detail.body.creatorAttributions[0]).toMatchObject({
+      contentId: capture.body.item.id,
+      creatorAccountId: null,
+      profileSnapshotId: null,
+      sourceRecordId: null,
+      role: "author",
+      observedCreatorName: "Ada Lovelace",
+      observedProfileUrl: null,
+      extractionMethod: "article_extractor",
+      confidence: "unresolved",
+      evidenceLocator: `web_extractions/${response.body.extraction.id}#author`,
+    });
+    expect(await db.selectFrom("creator_accounts").select("id").execute()).toHaveLength(0);
+    const captureSource = await db
+      .selectFrom("source_records")
+      .select("sender_label")
+      .where("content_id", "=", capture.body.item.id)
+      .executeTakeFirstOrThrow();
+    expect(captureSource.sender_label).toBe("Forwarded by user");
+  });
+
+  it("does not invent a creator account when the webpage has no author metadata", async () => {
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ url: "https://example.com/no-author" });
+    expect(capture.status).toBe(201);
+
+    const noAuthorExtractor = {
+      async extract(url: string) {
+        return {
+          sourceUrl: url,
+          finalUrl: url,
+          extractor: "trafilatura" as const,
+          extractorVersion: "2.4.0",
+          title: "Article without author metadata",
+          author: null,
+          publishedDate: null,
+          language: "en",
+          text: articleText,
+          wordCount: articleText.trim().split(/\s+/).length,
+          contentSha256: createHash("sha256").update(articleText, "utf8").digest("hex"),
+        };
+      },
+    };
+    const isolatedApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 64,
+      webExtractor: noAuthorExtractor,
+    });
+
+    const response = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
+    expect(response.status).toBe(201);
+
+    const detail = await request(app).get(`/api/inbox/${capture.body.item.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.creatorAttributions).toEqual([]);
+    expect(await db.selectFrom("creator_accounts").select("id").execute()).toHaveLength(0);
+  });
+
+  it("keeps overlong article author metadata intact without exceeding attribution bounds", async () => {
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ url: "https://example.com/long-author" });
+    expect(capture.status).toBe(201);
+
+    const longAuthor = "A".repeat(256);
+    const longAuthorExtractor = {
+      async extract(url: string) {
+        return {
+          sourceUrl: url,
+          finalUrl: url,
+          extractor: "trafilatura" as const,
+          extractorVersion: "2.4.0",
+          title: "Article with long author metadata",
+          author: longAuthor,
+          publishedDate: null,
+          language: "en",
+          text: articleText,
+          wordCount: articleText.trim().split(/\s+/).length,
+          contentSha256: createHash("sha256").update(articleText, "utf8").digest("hex"),
+        };
+      },
+    };
+    const isolatedApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 64,
+      webExtractor: longAuthorExtractor,
+    });
+
+    const response = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
+    expect(response.status).toBe(201);
+    expect(response.body.extraction.author).toBe(longAuthor);
+
+    const detail = await request(app).get(`/api/inbox/${capture.body.item.id}`);
+    expect(detail.status).toBe(200);
+    expect(detail.body.creatorAttributions).toEqual([]);
   });
 
   it("rejects a processor payload whose UTF-8 text exceeds the byte limit", async () => {

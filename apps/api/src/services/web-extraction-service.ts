@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { Kysely, Selectable } from "kysely";
 import type { WebExtractionDto, WebExtractionPayloadDto } from "@pie/contracts/content";
 import type { DatabaseSchema, WebExtractionsTable } from "../db/types.js";
+import { recordArticleAuthorAttribution } from "./creator-service.js";
 
 type WebExtractionRow = Selectable<WebExtractionsTable>;
 
@@ -117,6 +118,14 @@ export async function extractWebPageForContent(
     extracted_at: new Date(),
   };
 
-  await db.insertInto("web_extractions").values(row).execute();
+  await db.transaction().execute(async (trx) => {
+    await trx.insertInto("web_extractions").values(row).execute();
+    await recordArticleAuthorAttribution(trx, {
+      contentId,
+      extractionId: row.id,
+      author: row.author,
+      observedAt: row.extracted_at.toISOString(),
+    });
+  });
   return toDto(row);
 }
