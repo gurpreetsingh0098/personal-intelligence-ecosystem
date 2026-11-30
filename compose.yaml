@@ -17,7 +17,7 @@ x-api-environment: &api-environment
 
 services:
   mariadb:
-    image: ${MARIADB_IMAGE:-mariadb:11.8.10}
+    image: ${MARIADB_IMAGE:-mariadb:13.0.2}
     restart: unless-stopped
     environment:
       MARIADB_DATABASE: ${MARIADB_DATABASE:-personal_intelligence}
