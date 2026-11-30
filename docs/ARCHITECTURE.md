@@ -61,6 +61,22 @@ Do not automatically download or hotlink avatar URLs. A later avatar-cache adapt
 
 See [ADR 0012](decisions/0012-creator-identity-intelligence.md) for the data model, reuse review, security boundaries and staged delivery plan.
 
+### Creator subscriptions and monitored capture
+
+A creator **Follow** is a local library subscription; it does not follow, friend, subscribe to or otherwise modify the user's account on the source platform. Keep two independent choices: whether the creator is followed in this library, and whether automatic collection of new content is enabled. Following alone must never trigger background collection.
+
+A connector advertises monitoring capabilities explicitly. Prefer, in order where supported and authorized: platform push/webhook events; official API endpoints with incremental cursors; standards-based ActivityPub outboxes or RSS/Atom feeds; and user-provided exports or explicit manual refresh. Use a permitted page-acquisition adapter only when that platform and source allow it. If none of these mechanisms is available, the creator can still be followed and refreshed manually, but the UI must say automatic collection is unavailable.
+
+Persist subscription preferences and monitor cursors in MariaDB. The durable scheduler should select due monitor states and enqueue versioned, idempotent jobs through the existing first-party queue boundary. Valkey/BullMQ coordinates execution; it is not the source of truth for whether a creator is followed, which items have been observed, or when a source is next due. Do not introduce a second scheduler or agent runtime for this feature.
+
+Each connector owns its polling strategy, cursor semantics, rate limits and supported filters. Prefer incremental cursors, conditional HTTP requests and event delivery over repeated full-history scans. Batch work by platform/source, apply global and per-account concurrency limits, honour response rate-limit headers and Retry-After, and back off with jitter after failures. Do not promise real-time delivery; show the last successful check, next scheduled check and connector status.
+
+Every newly discovered post passes through the existing capture, normalization, deduplication, acquisition and processing pipeline. Use the platform content ID as the primary idempotency key where available, with canonical URL as a secondary signal. When an item already exists, attach the new source/creator attribution instead of creating a duplicate content item. Media downloads remain subject to connector capabilities, user settings, size limits, terms and the shared asset lifecycle.
+
+The UI must provide pause/resume, unfollow, manual sync, content-type filters, an explicit initial-backfill choice and a clear automatic-collection toggle. Pausing or unfollowing stops future checks but does not silently delete previously captured items. A source that requires renewed authorization, is rate-limited, is unavailable or does not support monitoring must expose that state rather than retry indefinitely.
+
+See [ADR 0013](decisions/0013-creator-following-and-monitoring.md) for the subscription/state model, protocol and parser reuse review, scheduler behaviour, user controls, security requirements and delivery plan.
+
 ### Acquisition adapters
 
 Adapters resolve and retrieve platform content where legally and technically accessible. They must be isolated from internal networks and revalidate redirect destinations. A failed fetch must not discard the submitted URL or original message context. Prefer maintained acquisition tools such as yt-dlp behind a narrow adapter; platform access rules and tool-specific licences still apply.

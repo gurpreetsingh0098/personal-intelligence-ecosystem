@@ -11,6 +11,8 @@ The relational database is the source of truth. Search indexes, embeddings, thum
 | creator_account | Platform-scoped creator/publisher identity | platform namespace, stable external ID or canonical identity URL, resolution state |
 | creator_profile_snapshot | Time-stamped creator profile observation | handle, display name, bio/tagline, profile/avatar URLs, adapter provenance, observed time |
 | content_creator_attribution | Evidence-backed content-to-creator relationship | creator account, role, source record, profile snapshot, confidence and evidence |
+| creator_subscription | Local follow relationship and collection preferences | creator account, follow state, auto-collect opt-in, content filters, backfill preference |
+| creator_monitor_state | Per-connector/source monitoring checkpoint | cursor/HTTP validators, last/next check, rate-limit/backoff and sync status |
 | asset | Local binary or derived artifact | storage key, MIME type, size, checksum, role, parent asset |
 | processing_job | Durable processing lifecycle | job type, status, attempts, priority, input/output refs, error details |
 | extraction | AI or deterministic interpretation | schema version, model/provider, prompt/skill version, output JSON, confidence |
@@ -131,4 +133,25 @@ Do not use follower counts, view counts, likes or verification badges as a unive
 - Reuse across design, media, research and trading workspaces without losing source attribution.
 
 These are capabilities enabled by the model; monitoring, discovery and social-graph collection require separate authorized connectors and user controls.
+
+### Creator subscriptions and monitored ingestion
+
+A follow is a local relationship between this library and a platform-scoped creator account. It does not call a platform's social-follow API. Keep the local follow state separate from the explicit `auto_collect_enabled` preference so a user can bookmark a creator without starting background requests.
+
+Proposed persistence responsibilities:
+
+| Table | Responsibility |
+|---|---|
+| `creator_subscriptions` | One local follow record per library/creator, with active/paused state, automatic-collection opt-in, supported content-type filters, reply/repost preferences, optional notification preference and an explicit backfill choice. |
+| `creator_monitor_states` | A checkpoint for one creator + connector + monitor source. Store the provider cursor or feed validators (ETag/Last-Modified), last/next check, last success, rate-limit reset/backoff, failure/status fields and a concurrency lease. Never store raw OAuth secrets in this row or in job payloads. |
+
+The repository currently models one local library and does not yet have a user/account ownership table. Do not invent a speculative `user_id` or tenant foreign key for this feature; bind subscriptions to the existing library scope and revisit ownership only if multi-library/account support is designed.
+
+Only schedule a monitor when an active subscription has opted into automatic collection and the connector advertises a supported, authorized monitoring capability. A followed creator may remain follow-only where a platform offers no permitted incremental source.
+
+Use provider webhooks/push delivery when available and authorized. Otherwise prefer official API cursors, ActivityPub actor outboxes, and RSS/Atom feeds. Keep a source-specific cursor so the next run asks only for new entries. The scheduler reads due monitor state from MariaDB and submits idempotent work through the existing durable-job boundary; the queue is coordination, not the system of record. Do not create one high-frequency poll loop per UI subscription or scan all creator history on every run.
+
+Default to collecting items published after automatic collection is enabled. Historical backfill is a separate, explicit user choice with a bounded count or time window. Each discovered item enters the same capture pipeline. Deduplicate by platform + provider content ID, then canonical URL; on a duplicate, preserve additional source records and creator attributions rather than duplicating the content item. Capture text/metadata by default where available; download attached media only when the connector, platform terms and user settings permit it.
+
+The UI must show whether automatic collection is supported, active, paused, awaiting authorization, rate-limited, unavailable or in error. Show last successful check and next scheduled check, provide a manually rate-limited `Sync now` action, and let the user pause, resume or unfollow. Pausing/unfollowing stops future acquisition; it does not remove items already saved. See [ADR 0013](decisions/0013-creator-following-and-monitoring.md) for the complete behavior and security requirements.
 
