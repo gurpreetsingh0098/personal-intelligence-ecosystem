@@ -87,6 +87,19 @@ export async function uploadContentAsset(
     return await withAssetObjectLock(db, staged.storageKey, async (lockedDb) => {
       const stored = await storage.publish(staged);
       const createdAt = new Date();
+
+      // If an orphan candidate was already journaled, publishing the same
+      // digest resets its grace clock. A successful reference insert clears it.
+      await lockedDb
+        .updateTable("asset_gc_candidates")
+        .set({
+          first_seen_at: createdAt,
+          last_seen_at: createdAt,
+          byte_size: stored.byteSize,
+        })
+        .where("storage_key", "=", stored.storageKey)
+        .execute();
+
       const row = {
         id: randomUUID(),
         content_id: input.contentId,
@@ -101,6 +114,10 @@ export async function uploadContentAsset(
 
       try {
         await lockedDb.insertInto("assets").values(row).execute();
+        await lockedDb
+          .deleteFrom("asset_gc_candidates")
+          .where("storage_key", "=", stored.storageKey)
+          .execute();
         return {
           asset: {
             id: row.id,
@@ -117,6 +134,10 @@ export async function uploadContentAsset(
         if (!isDuplicateKeyError(error)) throw error;
         const existing = await findDuplicate(lockedDb, input.contentId, stored.sha256, input.role);
         if (!existing) throw error;
+        await lockedDb
+          .deleteFrom("asset_gc_candidates")
+          .where("storage_key", "=", stored.storageKey)
+          .execute();
         return { asset: toDto(existing), duplicate: true };
       }
     });

@@ -42,8 +42,16 @@ export interface AssetsTable {
   created_at: Generated<Date>;
 }
 
+export interface AssetGcCandidatesTable {
+  storage_key: string;
+  first_seen_at: DateTimeColumn;
+  last_seen_at: DateTimeColumn;
+  byte_size: number;
+}
+
 export interface DatabaseSchema {
   content_items: ContentItemsTable;
   source_records: SourceRecordsTable;
   assets: AssetsTable;
+  asset_gc_candidates: AssetGcCandidatesTable;
 }

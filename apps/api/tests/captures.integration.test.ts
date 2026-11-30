@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { appConfig } from "../src/config.js";
 import { createApp } from "../src/app.js";
 import { reconcileAssetStore } from "../src/services/asset-reconciliation.js";
+import { observeAssetGcCandidates, previewAssetGcCandidates } from "../src/services/asset-gc.js";
 import { AssetObjectLockTimeoutError, withAssetObjectLock } from "../src/services/asset-lifecycle-lock.js";
 import { LocalAssetStore } from "../src/services/asset-store.js";
 import { createDatabase } from "../src/db/database.js";
@@ -38,6 +39,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.deleteFrom("asset_gc_candidates").execute();
   await db.deleteFrom("source_records").execute();
   await db.deleteFrom("content_items").execute();
 });
@@ -334,6 +336,225 @@ describe("local asset storage API", () => {
       expect(bounded.scanCoverage.referencesComplete).toBe(false);
       expect(bounded.unreferencedObjects).toEqual([]);
       expect(bounded.scanned.uniqueReferences).toBeLessThanOrEqual(1);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("asset GC candidate journal", () => {
+  it("records first-seen and last-seen observations without changing asset objects", async () => {
+    const root = join(tmpdir(), `pie-gc-observe-${randomUUID()}`);
+    const storage = new LocalAssetStore(root);
+    const bytes = Buffer.from("an unreferenced object for the GC journal");
+
+    try {
+      const stored = await putAssetObject(storage, bytes);
+      const first = await observeAssetGcCandidates(db, storage, {
+        maxObjects: 100,
+        maxDurationMs: 10_000,
+      });
+
+      expect(first.complete).toBe(true);
+      expect(first.newCandidates).toBe(1);
+      expect(first.trackedCandidates).toBe(1);
+      expect(first.destructiveActionsPerformed).toBe(false);
+
+      const initial = await db
+        .selectFrom("asset_gc_candidates")
+        .selectAll()
+        .where("storage_key", "=", stored.storageKey)
+        .executeTakeFirstOrThrow();
+      expect(initial.byte_size).toBe(bytes.byteLength);
+      expect(initial.first_seen_at).toBeInstanceOf(Date);
+
+      const second = await observeAssetGcCandidates(db, storage, {
+        maxObjects: 100,
+        maxDurationMs: 10_000,
+      });
+      expect(second.complete).toBe(true);
+      expect(second.refreshedCandidates).toBe(1);
+
+      const refreshed = await db
+        .selectFrom("asset_gc_candidates")
+        .selectAll()
+        .where("storage_key", "=", stored.storageKey)
+        .executeTakeFirstOrThrow();
+      expect(refreshed.first_seen_at.getTime()).toBe(initial.first_seen_at.getTime());
+      expect(refreshed.last_seen_at.getTime()).toBeGreaterThanOrEqual(initial.last_seen_at.getTime());
+      await expect(storage.getObjectInfo(stored.storageKey)).resolves.toEqual({
+        byteSize: bytes.byteLength,
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reports grace-period eligible objects in read-only dry-run mode", async () => {
+    const root = join(tmpdir(), `pie-gc-preview-${randomUUID()}`);
+    const storage = new LocalAssetStore(root);
+    const bytes = Buffer.from("eligible orphan for a dry run");
+
+    try {
+      const stored = await putAssetObject(storage, bytes);
+      await observeAssetGcCandidates(db, storage, { maxObjects: 100, maxDurationMs: 10_000 });
+
+      const initial = await db
+        .selectFrom("asset_gc_candidates")
+        .selectAll()
+        .where("storage_key", "=", stored.storageKey)
+        .executeTakeFirstOrThrow();
+      const before = {
+        firstSeenAt: initial.first_seen_at.getTime(),
+        lastSeenAt: initial.last_seen_at.getTime(),
+      };
+
+      const waiting = await previewAssetGcCandidates(db, storage, {
+        maxCandidates: 100,
+        gracePeriodMs: 7 * 24 * 60 * 60 * 1000,
+        maxDurationMs: 10_000,
+      });
+      expect(waiting.waitingCandidates).toHaveLength(1);
+      expect(waiting.eligibleCandidates).toEqual([]);
+      expect(waiting.destructiveActionsPerformed).toBe(false);
+
+      await db
+        .updateTable("asset_gc_candidates")
+        .set({ first_seen_at: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000) })
+        .where("storage_key", "=", stored.storageKey)
+        .execute();
+
+      const eligible = await previewAssetGcCandidates(db, storage, {
+        maxCandidates: 100,
+        gracePeriodMs: 7 * 24 * 60 * 60 * 1000,
+        maxDurationMs: 10_000,
+      });
+      expect(eligible.eligibleCandidates).toHaveLength(1);
+      expect(eligible.eligibleCandidates[0]?.storageKey).toBe(stored.storageKey);
+      expect(eligible.eligibleCandidates[0]?.byteSize).toBe(bytes.byteLength);
+      expect(eligible.plannedRemovals).toEqual({ count: 1, byteSize: bytes.byteLength });
+      expect(eligible.destructiveActionsPerformed).toBe(false);
+
+      const after = await db
+        .selectFrom("asset_gc_candidates")
+        .selectAll()
+        .where("storage_key", "=", stored.storageKey)
+        .executeTakeFirstOrThrow();
+      expect(after.first_seen_at.getTime()).toBeLessThanOrEqual(before.firstSeenAt);
+      expect(after.last_seen_at.getTime()).toBe(before.lastSeenAt);
+      await expect(storage.getObjectInfo(stored.storageKey)).resolves.toEqual({
+        byteSize: bytes.byteLength,
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("clears a journal entry when a live reference is found during observation", async () => {
+    const root = join(tmpdir(), `pie-gc-referenced-${randomUUID()}`);
+    const storage = new LocalAssetStore(root);
+    const bytes = Buffer.from("object that already has a live reference");
+
+    try {
+      const stored = await putAssetObject(storage, bytes);
+      const first = await observeAssetGcCandidates(db, storage, {
+        maxObjects: 100,
+        maxDurationMs: 10_000,
+      });
+      expect(first.newCandidates).toBe(1);
+
+      const capture = await request(app).post("/api/captures").send({ text: "Existing asset reference." });
+      expect(capture.status).toBe(201);
+
+      await db
+        .insertInto("assets")
+        .values({
+          id: randomUUID(),
+          content_id: capture.body.item.id,
+          role: "original",
+          storage_key: stored.storageKey,
+          original_filename: "already-live.bin",
+          media_type: "application/octet-stream",
+          byte_size: stored.byteSize,
+          sha256: stored.sha256,
+          created_at: new Date(),
+        })
+        .execute();
+
+      const second = await observeAssetGcCandidates(db, storage, {
+        maxObjects: 100,
+        maxDurationMs: 10_000,
+      });
+      expect(second.referencedObjects).toBe(1);
+      expect(second.clearedReferencedCandidates).toBe(1);
+      await expect(
+        db
+          .selectFrom("asset_gc_candidates")
+          .select("storage_key")
+          .where("storage_key", "=", stored.storageKey)
+          .executeTakeFirst(),
+      ).resolves.toBeUndefined();
+      await expect(storage.getObjectInfo(stored.storageKey)).resolves.toEqual({
+        byteSize: bytes.byteLength,
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("clears a candidate when an upload creates a live reference under the same lock", async () => {
+    const bytes = Buffer.from("candidate object that becomes referenced");
+    const stored = await putAssetObject(assetStorage, bytes);
+    await observeAssetGcCandidates(db, assetStorage, { maxObjects: 100, maxDurationMs: 10_000 });
+
+    const candidate = await db
+      .selectFrom("asset_gc_candidates")
+      .select("storage_key")
+      .where("storage_key", "=", stored.storageKey)
+      .executeTakeFirst();
+    expect(candidate).toBeDefined();
+
+    const capture = await request(app).post("/api/captures").send({ text: "Reference an existing orphan." });
+    expect(capture.status).toBe(201);
+
+    const upload = await request(app)
+      .post(`/api/inbox/${capture.body.item.id}/assets`)
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "promoted.bin")
+      .send(bytes);
+    expect(upload.status).toBe(201);
+
+    await expect(
+      db
+        .selectFrom("asset_gc_candidates")
+        .select("storage_key")
+        .where("storage_key", "=", stored.storageKey)
+        .executeTakeFirst(),
+    ).resolves.toBeUndefined();
+
+    const reference = await db
+      .selectFrom("assets")
+      .select("id")
+      .where("storage_key", "=", stored.storageKey)
+      .executeTakeFirst();
+    expect(reference).toBeDefined();
+  });
+
+  it("marks an object scan incomplete when the filesystem inventory is bounded", async () => {
+    const root = join(tmpdir(), `pie-gc-bounded-${randomUUID()}`);
+    const storage = new LocalAssetStore(root);
+
+    try {
+      await putAssetObject(storage, Buffer.from("first bounded candidate"));
+      await putAssetObject(storage, Buffer.from("second bounded candidate"));
+
+      const report = await observeAssetGcCandidates(db, storage, {
+        maxObjects: 1,
+        maxDurationMs: 10_000,
+      });
+      expect(report.complete).toBe(false);
+      expect(report.scanCoverage.filesystemComplete).toBe(false);
+      expect(report.destructiveActionsPerformed).toBe(false);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

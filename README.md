@@ -119,21 +119,32 @@ The API exposes /health/live and /health/ready; readiness checks the MariaDB con
 | Valkey | 127.0.0.1:6379 |
 | Ollama (optional) | http://127.0.0.1:11434 |
 
-## Asset storage diagnostics
+## Asset storage diagnostics and orphan review
 
-After configuring `infra/.env` and starting MariaDB, run a bounded, read-only consistency report:
+After configuring `infra/.env`, starting MariaDB and applying pending migrations, run the bounded read-only reconciliation report:
 
+    npm run migrate --workspace @pie/api
     npm run assets:reconcile --workspace @pie/api -- --limit=1000
 
-The command compares valid content-addressed objects with distinct `assets.storage_key` references. It reports unreferenced object candidates only when the reference scan is complete, metadata references whose files are missing, and malformed storage keys. It does not modify files or database rows. The default limit is 1,000; the maximum is 10,000. Exit code 2 means the scan hit a configured bound and the report is incomplete. When reference coverage is incomplete, orphan candidates are suppressed rather than guessed. Increase the limit and run it again before drawing conclusions.
+The reconciliation command compares valid content-addressed objects with distinct `assets.storage_key` references. It reports unreferenced object candidates only when the reference scan is complete, metadata references whose files are missing, and malformed storage keys. It does not change files or database rows.
 
-This remains a diagnostic, not a garbage collector. Upload publishers now stage and sync bytes first, then acquire a per-object MariaDB named lock before publishing the object and inserting its `assets` row. All processes sharing an asset root must use the same MariaDB server and database/schema. A collector and grace-period journal do not exist yet; any future collector must acquire the same lock and re-check all references before removal. Windows NTFS and Docker Desktop host-volume durability remain unvalidated, so destructive cleanup is disabled.
+The durable orphan-candidate journal and grace-period preview are separate, explicit steps:
 
+    npm run assets:gc --workspace @pie/api -- --mode observe --limit=1000
+    npm run assets:gc --workspace @pie/api -- --mode dry-run --grace-days=7 --limit=1000
+
+`observe` is the only mode that writes data. It records first-seen and last-seen timestamps in MariaDB's `asset_gc_candidates` table for objects that are still present and have no `assets` reference while the per-object lock is held. Repeated observations preserve `first_seen_at`; uploads reset the candidate age and clear the row when their reference is committed.
+
+`dry-run` is the default mode. It reads the journal, rechecks the object and MariaDB reference under the same per-object lock, and reports candidates whose first-seen time has passed the grace period. It does not modify the journal, asset rows or files. `plannedRemovals` is a preview only. There is deliberately no `--delete` option or destructive code path.
+
+Both modes are bounded by `--limit`, `--max-seconds` and `--lock-timeout-seconds`. Exit code 2 means the report is incomplete; exit code 1 means an error. Resolve incomplete coverage or lock timeouts before relying on the report.
+
+All processes sharing an asset root must use the same MariaDB server and database/schema as the authoritative `assets` reference set. A future collector must use the same per-object lock and re-query every reference immediately before unlinking. Windows NTFS and Docker Desktop bind-mount/named-volume durability, process-termination tests, and the destructive collector are still outstanding; automatic cleanup remains disabled.
 ## Quality checks
 
 The root workspace uses Biome 2.6.9 for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff 0.17.6. GitHub Actions runs these checks together with TypeScript API/web and shared-contract typechecks, production builds, Python health tests and Docker Compose configuration validation.
 
-The asset-lifecycle implementation was verified in [workflow run 46333025539](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46333025539) for commit `35922af1b3130df4e8ed10f0f35ea1dfbc984221`. The final PR-head verification, including lock acquisition error classification, passed in [workflow run 46333304333](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46333304333) for commit `5d9b910abd9c62e35082359063dc5a7edc9e1c27`. Both runs passed 25 API/storage tests, Biome lint/format, TypeScript typechecks/builds, Python checks and Docker Compose validation.
+The asset-lock and non-destructive orphan-journal implementation passed [GitHub Actions run 46336473394](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46336473394) on commit `d2c46d2e86478eddccad70064bdd8c065b122ac3`: 19 MariaDB-backed integration tests, 11 asset-store unit tests and 5 CLI tests passed (35 total), along with Biome lint/format, TypeScript API/web/contracts typechecks and builds, Python Ruff/tests and Docker Compose validation. Destructive collection is not implemented.
 
 The npm v3 workspace lockfile is committed (344 package entries). Use npm ci for reproducible installs. The Inbox UI slice adds no runtime dependencies, so the lockfile does not change.
 
@@ -151,6 +162,8 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 - [Security model](docs/SECURITY.md)
 - [Architecture decisions](docs/decisions/)
 - [Development rules](AGENTS.md)
+- [Asset GC journal design](docs/superpowers/specs/2026-11-30-asset-gc-journal-design.md)
+- [Asset GC journal implementation plan](docs/superpowers/plans/2026-11-30-asset-gc-journal.md)
 
 ## Development status
 

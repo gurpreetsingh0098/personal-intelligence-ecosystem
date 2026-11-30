@@ -1,6 +1,6 @@
 # ADR 0008: Asset lifecycle, orphan collection and local-volume durability
 
-- Status: Accepted for read-only reconciliation and serialized publishing; destructive GC remains proposed
+- Status: Accepted for read-only reconciliation, serialized publishing, durable candidate observation and dry-run preview; destructive GC remains proposed
 - Date: 2026-11-30
 - Scope: Follow-up to ADR 0007; no storage format or API behavior changes in this decision
 
@@ -24,7 +24,7 @@ Search date: 2026-11-30.
 | [The Update Framework (TUF)](https://github.com/theupdateframework/python-tuf) | Addresses secure software update metadata, not content-addressed user asset garbage collection. | REJECT as unrelated. |
 | [OpenContainers distribution / ORAS](https://github.com/oras-project/oras) | OCI artifact stores and registries solve a different distribution/indexing problem and do not provide the desired MariaDB reference transaction. | REJECT as unnecessary for this local asset lifecycle. |
 | [cacache](https://github.com/npm/cacache) 21.0.2 | Mature ISC-licensed Node cache with content-addressing, verification and cache garbage collection. Its own append-only cache index defines liveness; it does not read our MariaDB `assets` references, and adopting it would introduce a second index that must be kept consistent. | REJECT as the asset-store backend; retain as a reference implementation for cache integrity/concurrency patterns. |
-| [@adhd/sox-blob-store](https://www.npmjs.com/package/@adhd/sox-blob-store) 0.2.11 | MIT-licensed, recent Node blob-store package advertising mark-and-sweep GC, grace periods and a cross-process sweep lock. Its documented `refs`, `blob_meta` and `gc_runs` records use a SQLite or Turso adapter, creating a separate reference authority unless a compatible MariaDB adapter is written and validated. | REJECT for direct adoption; reconsider only after source-level review and a MariaDB adapter proof of concept. |
+| [@adhd/sox-blob-store](https://www.npmjs.com/package/@adhd/sox-blob-store) 0.2.11 | MIT-licensed Node content-addressed store with staged writes, read-handle guard and mark-and-sweep GC with grace period/cross-process sweep coordination. Its documented `refs`, `blob_meta` and `gc_runs` tables use `@adhd/sox-store-adapter`, whose documented backends are SQLite or Turso rather than this app's MariaDB schema. | REJECT as a direct backend; adopting it would create a second reference authority or require maintaining an unverified MariaDB adapter. Reuse the safety concepts while keeping `assets` authoritative. |
 
 
 No additional dependency is justified. The critical requirement is a cross-resource lifecycle protocol, not a more elaborate upload parser or object-store SDK.
@@ -37,7 +37,7 @@ The `assets` table remains the authoritative set of live references. Physical ob
 
 Do not add a denormalized reference count until measurements show that a grouped database query is insufficient. A count would introduce a second consistency invariant across insert, duplicate handling, parent cascade, restore and future asset reassignment.
 
-### 2. Add a two-phase, grace-period collector
+### 2. Proposed two-phase, grace-period collector (not implemented)
 
 The collector is a maintenance operation, not part of upload or delete request handling.
 
@@ -107,12 +107,13 @@ Capture OS, Node, Docker Desktop, filesystem and volume type, test commands, res
 
 1. [x] Add bounded, read-only reconciliation reporting; this is diagnostic only and does not delete files.
 2. [x] Add a cross-process per-digest MariaDB lock and require publishers to hold it through object publication and metadata insert. CI verifies contention with two independent database pools; Windows/Docker host-volume acceptance is still pending.
-3. Add grace-period journal and a re-checking collector behind an opt-in setting.
-4. Add failure injection tests for publisher/collector races and process termination.
-5. Execute the Windows/Docker durability matrix.
-6. Enable destructive collection only after the above evidence is recorded.
+3. [x] Add a durable MariaDB first-seen/last-seen candidate journal and lock-coordinated, read-only grace-period preview. This is not a collector and cannot unlink objects.
+4. Add a destructive collector only after failure injection, cross-writer audit and Windows/Docker validation; require a fresh reference check under the same lock and explicit opt-in.
+5. Add failure injection tests for publisher/collector races and process termination.
+6. Execute the Windows/Docker durability matrix.
+7. Enable destructive collection only after the above evidence is recorded.
 
-## Current implementation: reconciliation and serialized publishing
+## Current implementation: reconciliation, serialized publishing and dry-run candidate review
 
 The implemented lifecycle foundation changes neither the asset metadata schema nor the published object layout:
 
@@ -124,7 +125,11 @@ The implemented lifecycle foundation changes neither the asset metadata schema n
 - Uploads now split into `stage`, `publish` and `discard`: the stream is hashed and synced in `.staging` before lock acquisition; the final object is published only after acquiring the per-object lock; the `assets` row insert or duplicate lookup runs on the same pinned MariaDB connection before the lock is released. The staging file is discarded in a `finally` path.
 - `withAssetObjectLock()` uses MariaDB `GET_LOCK()` / `RELEASE_LOCK()` and `db.connection().execute()` so acquisition, protected database operations and release share one session. MariaDB documents that named locks are server-wide and are released on connection termination ([GET_LOCK](https://mariadb.com/docs/server/reference/sql-functions/secondary-functions/miscellaneous-functions/get_lock), [RELEASE_LOCK](https://mariadb.com/docs/server/reference/sql-functions/secondary-functions/miscellaneous-functions/release_lock)).
 - Lock acquisition defaults to a 10-second timeout and fails closed. Lock names are application-prefixed and bounded to MariaDB's 64-character identifier limit. All API processes sharing an asset root must connect to the same MariaDB server and use the same database/schema as the authoritative `assets` reference set. Sharing one root across independent database servers or schemas is unsupported.
-- The collector does not yet exist. No object deletion, grace-period journal, stale-staging TTL cleanup or repair is implemented. Any future collector must acquire the same per-object lock, re-query MariaDB references while holding it, and delete only after the configured grace period. Destructive cleanup remains disabled until collector race tests and Windows/Docker Desktop durability validation pass.
+- `asset_gc_candidates` is a durable MariaDB journal keyed by canonical `storage_key`, storing `first_seen_at`, `last_seen_at` and `byte_size`. The table deliberately has no foreign key to `assets`: an orphan has no live asset row by definition, and candidate history must survive the reference disappearing.
+- `observeAssetGcCandidates()` performs a bounded inventory, then takes the same per-object lock as upload publishers, rechecks the object and live `assets` reference, and inserts/refreshes the journal row only for unreferenced objects. It clears candidate rows when an observed object is now referenced or disappears during the scan. It never modifies object files or `assets` rows.
+- `previewAssetGcCandidates()` reads a bounded page from the journal and, under the same per-object lock, reloads the journal row, rechecks the object and live reference, then reports waiting or grace-period-eligible candidates. It does not modify the journal or filesystem. `plannedRemovals` is a preview count/byte total only.
+- Run `npm run migrate --workspace @pie/api` to install migration `003_asset_gc_candidates` before using the new CLI. Run `npm run assets:gc --workspace @pie/api -- --mode observe` to seed/update the journal. The default CLI mode is `dry-run`: `npm run assets:gc --workspace @pie/api` previews after the configured seven-day grace period. `--mode observe` is the only CLI mode that mutates anything, and it writes only the candidate journal.
+- There is intentionally no `--delete` option and no unlink path in this implementation. No staging cleanup, reference repair or automatic collection is implemented. A future collector must acquire the same per-object lock, re-query the MariaDB reference set while holding it and only then unlink after the configured grace period. Destructive cleanup remains disabled until crash/race tests and Windows/Docker Desktop durability validation pass.
 
 ## Acceptance criteria
 
