@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Destructive by design: restricted to GitHub Actions' disposable Compose environment.
 if [[ "${GITHUB_ACTIONS:-}" != "true" || "${GITHUB_REPOSITORY:-}" != "gurpreetsingh0098/personal-intelligence-ecosystem" ]]; then
-  echo "Refusing to run outside this repository\x27s GitHub Actions workflow; this test deletes Compose volumes." >&2
+  echo "Refusing to run outside the configured GitHub Actions workflow; this test deletes Compose volumes." >&2
   exit 2
 fi
 
