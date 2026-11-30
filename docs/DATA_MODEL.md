@@ -8,7 +8,10 @@ The relational database is the source of truth. Search indexes, embeddings, thum
 |---|---|---|
 | content_item | Canonical saved item | kind, status, title, summary, canonical URL, created/updated timestamps |
 | source_record | Where/how the item was captured | platform, original URL, external ID, capture sender/context, capture time |
-| creator_account | Platform-scoped creator/publisher identity | platform namespace, stable external ID or canonical identity URL, resolution state |\n| creator_profile_snapshot | Time-stamped creator profile observation | handle, display name, bio/tagline, profile/avatar URLs, adapter provenance, observed time |\n| content_creator_attribution | Evidence-backed content-to-creator relationship | creator account, role, source record, profile snapshot, confidence and evidence |\n| asset | Local binary or derived artifact | storage key, MIME type, size, checksum, role, parent asset |
+| creator_account | Platform-scoped creator/publisher identity | platform namespace, stable external ID or canonical identity URL, resolution state |
+| creator_profile_snapshot | Time-stamped creator profile observation | handle, display name, bio/tagline, profile/avatar URLs, adapter provenance, observed time |
+| content_creator_attribution | Evidence-backed content-to-creator relationship | creator account, role, source record, profile snapshot, confidence and evidence |
+| asset | Local binary or derived artifact | storage key, MIME type, size, checksum, role, parent asset |
 | processing_job | Durable processing lifecycle | job type, status, attempts, priority, input/output refs, error details |
 | extraction | AI or deterministic interpretation | schema version, model/provider, prompt/skill version, output JSON, confidence |
 | evidence_ref | Provenance for extracted facts | content/asset ID, timestamp range, page, frame or region locator |
