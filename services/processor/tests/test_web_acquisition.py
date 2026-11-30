@@ -130,3 +130,46 @@ def test_processor_endpoint_rejects_private_destinations() -> None:
     response = client.post("/extract/webpage", json={"url": "http://127.0.0.1/private"})
 
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1/",
+        "http://[::1]/",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://example.com:8080/",
+    ],
+)
+def test_fetch_public_html_rejects_unsafe_url_before_network(
+    url: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def unexpected_fetch(*args: object, **kwargs: object):
+        raise AssertionError("network fetch must not be attempted")
+
+    monkeypatch.setattr(web_acquisition.aiohttp.ClientSession, "get", unexpected_fetch)
+
+    with pytest.raises(web_acquisition.UnsafeWebUrlError):
+        asyncio.run(web_acquisition.fetch_public_html(url))
+
+
+def test_public_address_resolver_rejects_ipv4_mapped_private_ipv6(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FakeLoop:
+        async def getaddrinfo(self, host: str, port: int, **kwargs: object):
+            return [
+                (
+                    socket.AF_INET6,
+                    socket.SOCK_STREAM,
+                    socket.IPPROTO_TCP,
+                    "",
+                    ("::ffff:10.0.0.12", port, 0, 0),
+                )
+            ]
+
+    monkeypatch.setattr(asyncio, "get_running_loop", lambda: FakeLoop())
+
+    with pytest.raises(web_acquisition.UnsafeDestinationError):
+        asyncio.run(web_acquisition.PublicAddressResolver().resolve("example.com", 443))
