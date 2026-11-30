@@ -40,6 +40,10 @@
 - [ ] Implement the destructive reference-aware collector with an explicit opt-in, in-lock final reference check and bounded delete budget after race tests and target-volume validation.
 - [ ] Validate Windows/Docker host-volume durability before enabling destructive asset cleanup. The containerized runtime and CI smoke test do not satisfy the manual filesystem/crash matrix in ADR 0008.
 - [x] Integrate permitted public web-page extraction through a restricted processor adapter with connection-time SSRF checks, bounds and extraction provenance (ADR 0011).
+- [ ] Implement platform-scoped creator accounts, time-stamped profile snapshots and many-to-many content attribution contracts/schema (ADR 0012); keep capture sender separate from original author.
+- [ ] Preserve creator/profile evidence from permitted acquisition adapters; leave plain-text author names unresolved when no stable account identity is available.
+- [ ] Add creator labels, search/filter/grouping and a creator detail view with profile history; use initials until safe local avatar caching is supported.
+
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
 - [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
 - [ ] Implement a durable job lifecycle and processing progress UI.
@@ -56,6 +60,8 @@
 - [ ] Add video frame sampling and frame-to-transcript alignment.
 - [ ] Evaluate Docling against lighter document parsers for PDFs, DOCX, PPTX and tables.
 - [ ] Add classification and structured extraction schemas.
+- [ ] Add versioned creator-profile and authored-content topic/interest interpretations with evidence references, uncertainty and user review; keep self-description separate from inferred expertise.
+
 - [ ] Add provenance, review and reprocessing controls.
 - [ ] Add embeddings and hybrid retrieval on the MariaDB vector layer.
 - [ ] Reconsider Qdrant only if measurable functional or performance limits appear.
@@ -67,6 +73,9 @@
 - [ ] WhatsApp share-to-capture and supported exports.
 - [ ] Browser extension / share target (evaluate WXT).
 - [ ] Additional platform adapters based on official API access and permitted acquisition methods.
+- [ ] Extend each authorized connector to emit stable platform creator IDs, profile snapshots and role-aware attributions through the shared creator contract.
+- [ ] Add user-reviewed cross-platform creator identity linking and favorites/watchlists after attribution provenance and durable job processing are in place.
+
 - [ ] Cross-content concept and project relationships.
 
 ## Phase 4 — Specialized workspaces
@@ -78,6 +87,8 @@
 - [ ] Media title recognition and independent watchlists.
 - [ ] Radarr/Sonarr API integrations with approval gates.
 - [ ] Research workspace and comparison tools.
+- [ ] Use creator attribution and topic history in research comparisons and source-grounded creator summaries.
+
 - [ ] Evaluate Haystack versus LlamaIndex only if the first-party retrieval layer becomes costly to maintain.
 
 ## Phase 5 — Trading Intelligence Lab
@@ -101,6 +112,10 @@ No extracted strategy may be represented as validated or enabled for live tradin
 - [ ] Review queue and approval policy engine.
 - [ ] Execution audit trail and replayable runs.
 - [ ] Optional model fine-tuning only after high-quality reviewed examples exist.
+
+## Creator identity milestone
+
+Creator identity is a shared library capability, not a social-network-specific workspace. Build the identity/snapshot/attribution schema before expanding platform connectors, then incrementally enrich it through authorized adapters. Do not block core capture on profile enrichment: a content item remains valid when its creator is unknown, unavailable or unresolved. See [ADR 0012](decisions/0012-creator-identity-intelligence.md).
 
 ## Delivery rule
 
