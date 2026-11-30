@@ -248,8 +248,11 @@ export async function resolveOrCreateCreatorAccount(
   return toCreatorAccountDto(created);
 }
 
-function parsePublicMetadata(value: string | null): Record<string, string> {
-  return value ? creatorPublicMetadataSchema.parse(JSON.parse(value)) : {};
+function parsePublicMetadata(value: unknown): Record<string, string> {
+  if (value === null || value === undefined || value === "") return {};
+
+  const parsed: unknown = typeof value === "string" ? JSON.parse(value) : value;
+  return creatorPublicMetadataSchema.parse(parsed);
 }
 
 function toCreatorProfileSnapshotDto(row: {

@@ -458,6 +458,7 @@ describe("creator identity and attribution persistence", () => {
     expect(retry.id).toBe(first.id);
     expect(first.verified).toBe(false);
     expect(first.handle).toBe("ada");
+    expect(first.publicMetadata).toEqual({ channelType: "educator" });
     expect(changed.id).not.toBe(first.id);
     expect(changed.handle).toBe("ada-lovelace");
     expect(changed.verified).toBe(false);
