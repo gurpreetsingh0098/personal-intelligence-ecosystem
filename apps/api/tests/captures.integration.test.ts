@@ -187,11 +187,8 @@ describe("POST /api/inbox/:id/extract", () => {
     );
   });
 
-
   it("rejects a processor payload whose UTF-8 text exceeds the byte limit", async () => {
-    const capture = await request(app)
-      .post("/api/captures")
-      .send({ url: "https://example.com/oversized" });
+    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/oversized" });
     expect(capture.status).toBe(201);
 
     const oversizedText = "é".repeat(524_289);
@@ -220,9 +217,7 @@ describe("POST /api/inbox/:id/extract", () => {
       webExtractor: invalidExtractor,
     });
 
-    const response = await request(isolatedApp).post(
-      `/api/inbox/${capture.body.item.id}/extract`,
-    );
+    const response = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
     expect(response.status).toBe(502);
     expect(response.body.error.code).toBe("INVALID_PROCESSOR_RESPONSE");
     expect(
@@ -235,9 +230,7 @@ describe("POST /api/inbox/:id/extract", () => {
   });
 
   it("rejects inconsistent derived fields from the processor", async () => {
-    const capture = await request(app)
-      .post("/api/captures")
-      .send({ url: "https://example.com/inconsistent" });
+    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/inconsistent" });
     expect(capture.status).toBe(201);
 
     const invalidExtractor = {
