@@ -1,6 +1,6 @@
 # ADR 0013: Creator following and automatic content monitoring
 
-- **Status:** Accepted as planned product behavior; implementation is deferred until the creator identity and durable-job foundations are ready
+- **Status:** Accepted; local follow and creator labels are implemented, while automatic monitoring remains deferred until the authorized connector and durable-job foundations are ready
 - **Date:** 2026-11-30
 - **Scope:** Let a user follow platform-scoped creator accounts inside the local library and optionally collect newly published content through supported, authorized sources.
 
@@ -187,7 +187,53 @@ Show connector capability and sync status, add content filters and pause/resume 
 - Imported items retain source IDs, URLs, author/publisher attribution, observed/published timestamps and acquisition provenance.
 - Unfollowing does not delete prior library content; content deletion remains a separate user action.
 
+## Follow-only slice implementation record
+
+Implementation review: 2026-11-30.
+
+### Scope delivered in the follow-only slice
+
+The initial single-library creator follow experience uses the existing platform-scoped creator account and attribution records. A new `creator_subscriptions` row stores one local subscription per creator account with `active`, `paused` or `unfollowed` state and the relevant lifecycle timestamps.
+
+- The API exposes a bounded creator directory with text search and status filtering, a creator detail response with profile history and attributed content, and idempotent follow, pause/resume and unfollow operations.
+- Unfollow is a soft state transition. It retains creator identity, profile history, attributions and already captured content.
+- The UI makes local follow semantics explicit, uses initials rather than fetching remote avatars, and labels automatic collection/polling as unavailable.
+- No monitor checkpoint, scheduler, queue job, remote source request, automatic media download, OAuth credential or speculative user/tenant table is introduced.
+- The list is currently bounded to the most recent 250 creator accounts; detail history/content responses are bounded. Pagination can be added with the wider library navigation/search work.
+
+### Build-versus-reuse review
+
+The creator follow state is product-specific, and the existing Kysely/MariaDB account and attribution tables, Express API, shared Zod contracts and React app provide the right boundaries. For the label slice, we reviewed complete bookmark managers for their organization UX but did not find a reusable creator-label module that fits the current TypeScript/MariaDB modular monolith.
+
+| Candidate | Relevant capabilities and licence | Decision |
+|---|---|---|
+| [Karakeep](https://github.com/karakeep-app/karakeep) | Self-hostable bookmark application with AI-assisted tagging and full-text search; repository licence is AGPL-3.0. | **REFERENCE, do not embed.** It is a complete bookmark product, not a creator-label package; adopting its app/runtime and copyleft terms is disproportionate for a small domain feature. |
+| [Linkwarden](https://github.com/linkwarden/linkwarden) | Self-hosted bookmark archive with collections and tags; repository licence is AGPL-3.0. | **REFERENCE, do not embed.** Its collection/archive domain and standalone application architecture do not supply a focused creator-label module. |
+| [Faved](https://github.com/denho/faved) | MIT-licensed bookmark manager with nested, colorable tags and bulk tagging; its documented self-hosted stack uses PHP 8 and SQLite with a React frontend. | **REFERENCE, do not adopt as a runtime.** Its tag UX is useful prior art, but its backend/data model is not a composable module for this Express/MariaDB application. |
+| Existing PIE stack | MariaDB/Kysely, Express route/service boundaries, Zod contracts and React workspace. | **REUSE.** Add the narrow creator-label and assignment tables/services here; keep label behavior independent of source-platform connectors. |
+
+**Decision: BUILD a small first-party creator-label domain slice and reuse the existing application stack.** The implementation uses case-insensitive unique label names, bounded color tokens, many-to-many creator assignments, idempotent assignment operations and label-filtered directory queries. Deleting a label removes its assignments through a foreign-key cascade; it does not delete creator accounts, attributions or saved content.
+
+Saved creator collections/groupings are not part of this slice. They may need membership ordering, descriptions and collection-specific views, so they remain a separate roadmap decision rather than being conflated with labels.
+
+Automatic monitoring remains deferred. Implementing it still requires a connector capability contract, authorized source selection, durable per-source checkpoints, idempotent queue handlers, bounded retry/rate-limit behavior and explicit user opt-in as set out above.
+
+## Creator labels implementation record
+
+Implementation review: 2026-11-30.
+
+- Added MariaDB migrations and Kysely types for `creator_labels` and `creator_label_assignments`.
+- Added shared Zod contracts and Express APIs to create, rename, recolor and delete labels, and assign/remove labels on creator accounts.
+- Added creator label chips, a bounded color palette, label management, creator-detail assignment controls and directory filtering.
+- Label names are unique under the table's case-insensitive collation. Creator-label assignment is idempotent through its composite primary key.
+- Deleting a label cascades only to assignment rows. It leaves creator identities, profile snapshots, content attribution and saved content intact.
+- No new runtime dependency, service, queue or remote connector is introduced.
+
 ## References
+
+- [Karakeep repository — self-hosted bookmark app and AGPL-3.0 licence](https://github.com/karakeep-app/karakeep)
+- [Linkwarden repository — self-hosted archive, collections/tags and AGPL-3.0 licence](https://github.com/linkwarden/linkwarden)
+- [Faved repository — nested tags, MIT licence, PHP/SQLite backend](https://github.com/denho/faved)
 
 - [W3C ActivityPub Recommendation — actor outbox and visibility](https://www.w3.org/TR/activitypub/#outbox)
 - [Mastodon account methods — account statuses and incremental cursors](https://docs.joinmastodon.org/methods/accounts/)

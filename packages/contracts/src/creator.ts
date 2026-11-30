@@ -238,3 +238,113 @@ export type CreatorProfileSnapshotInput = z.infer<typeof creatorProfileSnapshotI
 export type CreatorProfileSnapshotDto = z.infer<typeof creatorProfileSnapshotSchema>;
 export type CreatorAttributionInput = z.infer<typeof creatorAttributionInputSchema>;
 export type CreatorAttributionDto = z.infer<typeof creatorAttributionSchema>;
+
+export const creatorSubscriptionStatusSchema = z.enum(["active", "paused", "unfollowed"]);
+
+export const creatorSubscriptionSchema = z.object({
+  id: z.uuid(),
+  creatorAccountId: z.uuid(),
+  status: creatorSubscriptionStatusSchema,
+  followedAt: z.iso.datetime(),
+  pausedAt: z.iso.datetime().nullable(),
+  unfollowedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const creatorLabelColorSchema = z.enum([
+  "slate",
+  "blue",
+  "violet",
+  "green",
+  "amber",
+  "rose",
+]);
+
+export const creatorLabelInputSchema = z.object({
+  name: z.string().trim().min(1).max(48),
+  color: creatorLabelColorSchema.default("slate"),
+});
+
+export const creatorLabelUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(48).optional(),
+    color: creatorLabelColorSchema.optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, "At least one label field must be updated.");
+
+export const creatorLabelSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1).max(48),
+  color: creatorLabelColorSchema,
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const creatorLabelSummarySchema = creatorLabelSchema.extend({
+  creatorCount: z.number().int().nonnegative(),
+});
+
+export const creatorLabelsResponseSchema = z.object({
+  labels: z.array(creatorLabelSummarySchema),
+});
+
+export const creatorLabelResponseSchema = z.object({
+  label: creatorLabelSchema,
+});
+
+export const creatorLabelActionResponseSchema = z.object({
+  success: z.literal(true),
+});
+
+export const creatorWorkspaceItemSchema = z.object({
+  account: creatorAccountSchema,
+  profile: creatorProfileSnapshotSchema.nullable(),
+  subscription: creatorSubscriptionSchema.nullable(),
+  labels: z.array(creatorLabelSchema),
+  attributedContentCount: z.number().int().nonnegative(),
+  lastAttributedAt: z.iso.datetime().nullable(),
+});
+
+export const creatorWorkspaceResponseSchema = z.object({
+  creators: z.array(creatorWorkspaceItemSchema),
+  labels: z.array(creatorLabelSummarySchema),
+});
+
+export const creatorSubscriptionResponseSchema = z.object({
+  subscription: creatorSubscriptionSchema.nullable(),
+});
+
+export const creatorAttributedContentSchema = z.object({
+  attribution: creatorAttributionSchema,
+  content: z.object({
+    id: z.uuid(),
+    kind: z.string(),
+    status: z.string(),
+    title: z.string(),
+    summary: z.string().nullable(),
+    rawText: z.string().nullable(),
+    canonicalUrl: z.string().nullable(),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+  }),
+});
+
+export const creatorDetailResponseSchema = z.object({
+  creator: creatorWorkspaceItemSchema,
+  profileHistory: z.array(creatorProfileSnapshotSchema),
+  attributedContent: z.array(creatorAttributedContentSchema),
+});
+
+export type CreatorSubscriptionStatus = z.infer<typeof creatorSubscriptionStatusSchema>;
+export type CreatorSubscriptionDto = z.infer<typeof creatorSubscriptionSchema>;
+export type CreatorWorkspaceItemDto = z.infer<typeof creatorWorkspaceItemSchema>;
+export type CreatorWorkspaceResponseDto = z.infer<typeof creatorWorkspaceResponseSchema>;
+export type CreatorDetailDto = z.infer<typeof creatorDetailResponseSchema>;
+
+export type CreatorLabelColor = z.infer<typeof creatorLabelColorSchema>;
+export type CreatorLabelInput = z.infer<typeof creatorLabelInputSchema>;
+export type CreatorLabelUpdateInput = z.infer<typeof creatorLabelUpdateSchema>;
+export type CreatorLabelDto = z.infer<typeof creatorLabelSchema>;
+export type CreatorLabelSummaryDto = z.infer<typeof creatorLabelSummarySchema>;
+export type CreatorLabelsResponseDto = z.infer<typeof creatorLabelsResponseSchema>;

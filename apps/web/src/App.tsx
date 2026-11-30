@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { CreateCaptureInput } from "@pie/contracts/capture";
+import CreatorWorkspace from "./CreatorWorkspace";
 import type { ContentAssetDto, ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
 import {
   checkReadiness,
@@ -89,6 +90,7 @@ function platformLabel(platform: string): string {
 }
 
 export default function App() {
+  const [activeWorkspace, setActiveWorkspace] = useState<"inbox" | "creators">("inbox");
   const [items, setItems] = useState<ContentItemDto[]>([]);
   const [inboxState, setInboxState] = useState<InboxState>("loading");
   const [inboxError, setInboxError] = useState("");
@@ -243,14 +245,25 @@ export default function App() {
 
         <nav className="sidebar-nav" aria-label="Primary navigation">
           <p className="nav-label">WORKSPACE</p>
-          <a className="nav-item active" href="#inbox" aria-current="page">
-            <span className="nav-icon" aria-hidden="true">
-              ▤
-            </span>
+          <button
+            className={`nav-item${activeWorkspace === "inbox" ? " active" : ""}`}
+            type="button"
+            aria-current={activeWorkspace === "inbox" ? "page" : undefined}
+            onClick={() => setActiveWorkspace("inbox")}
+          >
+            <span className="nav-icon" aria-hidden="true">▤</span>
             <span>Inbox</span>
             <span className="nav-count">{items.length}</span>
-          </a>
-          <p className="nav-hint">More workspaces will appear here as they become available.</p>
+          </button>
+          <button
+            className={`nav-item${activeWorkspace === "creators" ? " active" : ""}`}
+            type="button"
+            aria-current={activeWorkspace === "creators" ? "page" : undefined}
+            onClick={() => setActiveWorkspace("creators")}
+          >
+            <span className="nav-icon" aria-hidden="true">◎</span>
+            <span>Creators</span>
+          </button>
         </nav>
 
         <div className="sidebar-footer">
@@ -268,10 +281,11 @@ export default function App() {
         </div>
       </aside>
 
-      <section className="main-panel" id="inbox">
+      <section className="main-panel" id={activeWorkspace}>
         <header className="topbar">
           <div className="breadcrumbs">
-            Workspace <span aria-hidden="true">/</span> <strong>Inbox</strong>
+            Workspace <span aria-hidden="true">/</span>{" "}
+            <strong>{activeWorkspace === "inbox" ? "Inbox" : "Creators"}</strong>
           </div>
           <div className="topbar-right">
             <span className="local-pill">
@@ -284,189 +298,193 @@ export default function App() {
         </header>
 
         <div className="content-wrap">
-          <section className="page-heading">
-            <div>
-              <p className="eyebrow">CAPTURE · REVIEW</p>
-              <h1>Your inbox</h1>
-              <p className="page-description">
-                A calm place for the links and notes worth keeping. Open an item to inspect its original
-                content and where it came from.
-              </p>
-            </div>
-            <button
-              ref={captureTriggerRef}
-              className="primary-button heading-capture"
-              type="button"
-              onClick={() => setCaptureOpen(true)}
-            >
-              <span aria-hidden="true">＋</span> New capture
-            </button>
-          </section>
-
-          {notice ? (
-            <div className="notice" role="status">
-              <span>{notice}</span>
-              <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>
-                ×
-              </button>
-            </div>
-          ) : null}
-
-          <section
-            className={`inbox-workspace${selectedId ? " has-selection" : ""}`}
-            aria-label="Inbox and content detail"
-          >
-            <section className="list-panel" aria-label="Recent captures">
-              <header className="list-panel-header">
+          {activeWorkspace === "creators" ? (
+            <CreatorWorkspace />
+          ) : (
+            <>
+              <section className="page-heading">
                 <div>
-                  <p className="panel-eyebrow">YOUR COLLECTION</p>
-                  <h2>Recent captures</h2>
+                  <p className="eyebrow">CAPTURE · REVIEW</p>
+                  <h1>Your inbox</h1>
+                  <p className="page-description">
+                    A calm place for the links and notes worth keeping. Open an item to inspect its original
+                    content and where it came from.
+                  </p>
                 </div>
-                <div className="list-header-actions">
-                  <span className="item-count">{items.length}</span>
-                  <button
-                    className="icon-button"
-                    type="button"
-                    aria-label="Refresh inbox"
-                    title="Refresh inbox"
-                    onClick={refreshInbox}
-                  >
-                    ↻
+                <button
+                  ref={captureTriggerRef}
+                  className="primary-button heading-capture"
+                  type="button"
+                  onClick={() => setCaptureOpen(true)}
+                >
+                  <span aria-hidden="true">＋</span> New capture
+                </button>
+              </section>
+
+              {notice ? (
+                <div className="notice" role="status">
+                  <span>{notice}</span>
+                  <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>
+                    ×
                   </button>
                 </div>
-              </header>
+              ) : null}
 
-              <div className="list-controls">
-                <label className="search-field">
-                  <span aria-hidden="true">⌕</span>
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search recent captures"
-                    aria-label="Search recent captures"
-                  />
-                  {search ? (
-                    <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
-                      ×
-                    </button>
-                  ) : null}
-                </label>
-                <fieldset className="filter-row">
-                  <legend className="sr-only">Filter captures</legend>
-                  {(
-                    [
-                      ["all", "All"],
-                      ["link", "Links"],
-                      ["text", "Notes"],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <button
-                      className={`filter-button${filter === value ? " selected" : ""}`}
-                      type="button"
-                      key={value}
-                      aria-pressed={filter === value}
-                      onClick={() => setFilter(value)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                  <span className="filter-result-count">{visibleItems.length} shown</span>
-                </fieldset>
-              </div>
-
-              <div className="list-scroll" aria-live="polite">
-                {inboxState === "loading" ? (
-                  <div className="skeleton-list" role="status" aria-label="Loading inbox">
-                    {["skeleton-a", "skeleton-b", "skeleton-c", "skeleton-d", "skeleton-e"].map((key) => (
-                      <div className="skeleton-item" key={key}>
-                        <span className="skeleton-icon" />
-                        <span className="skeleton-copy">
-                          <span />
-                          <span />
-                          <span />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : inboxState === "error" ? (
-                  <div className="state-card error-state" role="alert">
-                    <div className="state-symbol" aria-hidden="true">
-                      !
+              <section
+                className={`inbox-workspace${selectedId ? " has-selection" : ""}`}
+                aria-label="Inbox and content detail"
+              >
+                <section className="list-panel" aria-label="Recent captures">
+                  <header className="list-panel-header">
+                    <div>
+                      <p className="panel-eyebrow">YOUR COLLECTION</p>
+                      <h2>Recent captures</h2>
                     </div>
-                    <h3>We couldn’t load your inbox</h3>
-                    <p>{inboxError}</p>
-                    <button className="secondary-button" type="button" onClick={refreshInbox}>
-                      Try again
-                    </button>
-                  </div>
-                ) : items.length === 0 ? (
-                  <div className="state-card empty-state">
-                    <div className="state-symbol" aria-hidden="true">
-                      ＋
-                    </div>
-                    <h3>Nothing here yet</h3>
-                    <p>Save a link or a note and it will appear here, ready for you to review.</p>
-                    <button className="secondary-button" type="button" onClick={() => setCaptureOpen(true)}>
-                      Create your first capture
-                    </button>
-                  </div>
-                ) : visibleItems.length === 0 ? (
-                  <div className="state-card empty-state">
-                    <div className="state-symbol" aria-hidden="true">
-                      ⌕
-                    </div>
-                    <h3>No matching captures</h3>
-                    <p>Try another search or switch the content filter.</p>
-                    <button
-                      className="text-button"
-                      type="button"
-                      onClick={() => {
-                        setSearch("");
-                        setFilter("all");
-                      }}
-                    >
-                      Clear filters
-                    </button>
-                  </div>
-                ) : (
-                  <div className="capture-list">
-                    {visibleItems.map((item) => (
+                    <div className="list-header-actions">
+                      <span className="item-count">{items.length}</span>
                       <button
-                        className={`capture-row${selectedId === item.id ? " active" : ""}`}
+                        className="icon-button"
                         type="button"
-                        key={item.id}
-                        aria-pressed={selectedId === item.id}
-                        onClick={() => setSelectedId(item.id)}
+                        aria-label="Refresh inbox"
+                        title="Refresh inbox"
+                        onClick={refreshInbox}
                       >
-                        <span className={`capture-type-icon ${item.kind}`} aria-hidden="true">
-                          {item.kind === "link" ? "↗" : item.kind === "text" ? "T" : "·"}
-                        </span>
-                        <span className="capture-row-content">
-                          <span className="capture-row-meta">
-                            <span className="kind-label">{kindLabel(item.kind)}</span>
-                            <span className={`status-label status-${item.status}`}>
-                              {statusLabel(item.status)}
-                            </span>
-                            <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
-                          </span>
-                          <span className="capture-row-title">{item.title}</span>
-                          <span className="capture-row-preview">{previewText(item)}</span>
-                        </span>
-                        <span className="row-chevron" aria-hidden="true">
-                          ›
-                        </span>
+                        ↻
                       </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+                    </div>
+                  </header>
 
-              <footer className="list-footer">
-                {inboxState === "ready"
-                  ? `Showing the ${Math.min(items.length, 50)} most recent saved item${items.length === 1 ? "" : "s"}`
-                  : "Your saved items will appear here"}
-              </footer>
+                  <div className="list-controls">
+                    <label className="search-field">
+                      <span aria-hidden="true">⌕</span>
+                      <input
+                        type="search"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        placeholder="Search recent captures"
+                        aria-label="Search recent captures"
+                      />
+                      {search ? (
+                        <button type="button" aria-label="Clear search" onClick={() => setSearch("")}>
+                          ×
+                        </button>
+                      ) : null}
+                    </label>
+                    <fieldset className="filter-row">
+                      <legend className="sr-only">Filter captures</legend>
+                      {(
+                        [
+                          ["all", "All"],
+                          ["link", "Links"],
+                          ["text", "Notes"],
+                        ] as const
+                      ).map(([value, label]) => (
+                        <button
+                          className={`filter-button${filter === value ? " selected" : ""}`}
+                          type="button"
+                          key={value}
+                          aria-pressed={filter === value}
+                          onClick={() => setFilter(value)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                      <span className="filter-result-count">{visibleItems.length} shown</span>
+                    </fieldset>
+                  </div>
+
+                  <div className="list-scroll" aria-live="polite">
+                    {inboxState === "loading" ? (
+                      <div className="skeleton-list" role="status" aria-label="Loading inbox">
+                        {["skeleton-a", "skeleton-b", "skeleton-c", "skeleton-d", "skeleton-e"].map((key) => (
+                          <div className="skeleton-item" key={key}>
+                            <span className="skeleton-icon" />
+                            <span className="skeleton-copy">
+                              <span />
+                              <span />
+                              <span />
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : inboxState === "error" ? (
+                      <div className="state-card error-state" role="alert">
+                        <div className="state-symbol" aria-hidden="true">
+                          !
+                        </div>
+                        <h3>We couldn’t load your inbox</h3>
+                        <p>{inboxError}</p>
+                        <button className="secondary-button" type="button" onClick={refreshInbox}>
+                          Try again
+                        </button>
+                      </div>
+                    ) : items.length === 0 ? (
+                      <div className="state-card empty-state">
+                        <div className="state-symbol" aria-hidden="true">
+                          ＋
+                        </div>
+                        <h3>Nothing here yet</h3>
+                        <p>Save a link or a note and it will appear here, ready for you to review.</p>
+                        <button className="secondary-button" type="button" onClick={() => setCaptureOpen(true)}>
+                          Create your first capture
+                        </button>
+                      </div>
+                    ) : visibleItems.length === 0 ? (
+                      <div className="state-card empty-state">
+                        <div className="state-symbol" aria-hidden="true">
+                          ⌕
+                        </div>
+                        <h3>No matching captures</h3>
+                        <p>Try another search or switch the content filter.</p>
+                        <button
+                          className="text-button"
+                          type="button"
+                          onClick={() => {
+                            setSearch("");
+                            setFilter("all");
+                          }}
+                        >
+                          Clear filters
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="capture-list">
+                        {visibleItems.map((item) => (
+                          <button
+                            className={`capture-row${selectedId === item.id ? " active" : ""}`}
+                            type="button"
+                            key={item.id}
+                            aria-pressed={selectedId === item.id}
+                            onClick={() => setSelectedId(item.id)}
+                          >
+                            <span className={`capture-type-icon ${item.kind}`} aria-hidden="true">
+                              {item.kind === "link" ? "↗" : item.kind === "text" ? "T" : "·"}
+                            </span>
+                            <span className="capture-row-content">
+                              <span className="capture-row-meta">
+                                <span className="kind-label">{kindLabel(item.kind)}</span>
+                                <span className={`status-label status-${item.status}`}>
+                                  {statusLabel(item.status)}
+                                </span>
+                                <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+                              </span>
+                              <span className="capture-row-title">{item.title}</span>
+                              <span className="capture-row-preview">{previewText(item)}</span>
+                            </span>
+                            <span className="row-chevron" aria-hidden="true">
+                              ›
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <footer className="list-footer">
+                    {inboxState === "ready"
+                      ? `Showing the ${Math.min(items.length, 50)} most recent saved item${items.length === 1 ? "" : "s"}`
+                      : "Your saved items will appear here"}
+                  </footer>
             </section>
 
             <section className="detail-panel" aria-label="Content detail">
@@ -530,6 +548,8 @@ export default function App() {
             <span>Sources stay attached to the content they introduced.</span>
             <span>Capture, local assets and webpage extraction are available.</span>
           </footer>
+            </>
+          )}
         </div>
       </section>
 
