@@ -1700,9 +1700,7 @@ describe("creator follow API", () => {
     expect(invalidId.body.error.code).toBe("INVALID_CREATOR_LABEL_ID");
 
     const { account } = await createFollowableCreator();
-    const missingLabel = await request(app).put(
-      `/api/creators/${account.id}/labels/${randomUUID()}`,
-    );
+    const missingLabel = await request(app).put(`/api/creators/${account.id}/labels/${randomUUID()}`);
     expect(missingLabel.status).toBe(404);
     expect(missingLabel.body.error.code).toBe("CREATOR_LABEL_NOT_FOUND");
   });
