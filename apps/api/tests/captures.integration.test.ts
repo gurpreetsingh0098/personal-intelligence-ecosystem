@@ -336,7 +336,9 @@ describe("POST /api/inbox/:id/extract", () => {
   });
 
   it("keeps a structured author claim unresolved when it has no profile URL", async () => {
-    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/author-without-url" });
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ url: "https://example.com/author-without-url" });
     expect(capture.status).toBe(201);
 
     const authorExtractor = {
@@ -391,7 +393,9 @@ describe("POST /api/inbox/:id/extract", () => {
   });
 
   it("rejects unsafe structured author profile URLs from the processor", async () => {
-    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/unsafe-author-url" });
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ url: "https://example.com/unsafe-author-url" });
     expect(capture.status).toBe(201);
 
     const invalidExtractor = {

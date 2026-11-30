@@ -1,6 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Kysely, Selectable } from "kysely";
-import { webExtractionPayloadSchema, type WebExtractionDto, type WebExtractionPayloadDto } from "@pie/contracts/content";
+import {
+  webExtractionPayloadSchema,
+  type WebExtractionDto,
+  type WebExtractionPayloadDto,
+} from "@pie/contracts/content";
 import type { DatabaseSchema, WebExtractionsTable } from "../db/types.js";
 import { recordArticleAuthorAttributions } from "./creator-service.js";
 
