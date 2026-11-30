@@ -38,11 +38,11 @@
 - Create: `services/processor/Dockerfile`
 - Create: `.dockerignore`
 
-- [ ] API multi-stage build: compile with locked workspace dependencies, then install API production dependencies only.
-- [ ] Web build: compile the Vite application and copy static assets into the official unprivileged Nginx runtime.
-- [ ] Nginx: serve SPA routes, proxy same-origin API/health requests, and disable proxy request buffering for streaming uploads.
-- [ ] Processor: install the existing FastAPI package and run it as a non-root user.
-- [ ] Exclude local credentials, generated output, host data and node_modules from Docker build contexts.
+- [x] API multi-stage build: compile with locked workspace dependencies, then install API production dependencies only.
+- [x] Web build: compile the Vite application and copy static assets into the official unprivileged Nginx runtime.
+- [x] Nginx: serve SPA routes, proxy same-origin API/health requests, and disable proxy request buffering for streaming uploads.
+- [x] Processor: install the existing FastAPI package and run it as a non-root user.
+- [x] Exclude local credentials, generated output, host data and node_modules from Docker build contexts.
 
 ### Task 2: Compose deployment and persistence
 
@@ -50,10 +50,10 @@
 - Create: `compose.yaml`
 - Modify: `infra/.env.example`
 
-- [ ] Define MariaDB, one-shot migration, API, processor, web, and optional Valkey/Ollama services.
-- [ ] Gate API startup on MariaDB health and successful migration; gate web startup on API health.
-- [ ] Keep DB/assets and optional service data in named volumes; retain legacy DB volume names.
-- [ ] Publish only the web port, on 127.0.0.1 by default; keep backend containers on a private network.
+- [x] Define MariaDB, one-shot migration, API, processor, web, and optional Valkey/Ollama services.
+- [x] Gate API startup on MariaDB health and successful migration; gate web startup on API health.
+- [x] Keep DB/assets and optional service data in named volumes; retain legacy DB volume names.
+- [x] Publish only the web port, on 127.0.0.1 by default; keep backend containers on a private network.
 
 ### Task 3: Documentation and architecture record
 
@@ -64,19 +64,19 @@
 - Modify: `docs/ROADMAP.md`
 - Modify: `docs/ARCHITECTURE.md`
 
-- [ ] Document deployment, host-native development, old-volume reuse, asset-volume migration and private-network requirements.
-- [ ] Record adopted official images, versions, rejected extra runtime dependencies and outstanding durability checks.
-- [ ] Keep the Docker Desktop durability matrix and backups/restore drills explicitly open.
+- [x] Document deployment, host-native development, old-volume reuse, asset-volume migration and private-network requirements.
+- [x] Record adopted official images, versions, rejected extra runtime dependencies and outstanding durability checks.
+- [x] Keep the Docker Desktop durability matrix and backups/restore drills explicitly open.
 
 ### Task 4: CI acceptance
 
 **Files:**
 - Modify: `.github/workflows/ci.yml`
 
-- [ ] Validate root Compose configuration.
-- [ ] Build default application images on a GitHub-hosted Linux runner.
-- [ ] Start the stack and wait for all health-gated services and migrations.
-- [ ] Smoke-test the static web entrypoint and proxied API liveness/readiness endpoints.
-- [ ] Print service logs on failure and clean up only the disposable CI runner's containers/volumes.
+- [x] Validate root Compose configuration.
+- [x] Build default application images on a GitHub-hosted Linux runner.
+- [x] Start the stack and wait for all health-gated services and migrations.
+- [x] Smoke-test the static web entrypoint and proxied API liveness/readiness endpoints.
+- [x] Print service logs on failure and clean up only the disposable CI runner's containers/volumes.
 
 **Completion checks:** all existing CI jobs remain green; the new Compose job builds images, starts MariaDB/API/web/processor, completes migrations, and verifies HTTP endpoints. Manual Windows Docker Desktop/NAS durability remains a user-machine acceptance step.
