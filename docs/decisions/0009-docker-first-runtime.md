@@ -23,12 +23,12 @@ Search date: 2026-11-30.
 | MariaDB and Valkey images | Existing selected versions and proofs of concept are already recorded in ADR 0004. | **RETAIN** MariaDB 11.8.10; Valkey remains optional until application queue integration. |
 | Ollama image | Existing optional local inference provider; no integrated model call path exists yet. | **RETAIN** behind the `local-ai` profile; no default startup. |
 
-No new npm or Python runtime dependency is introduced. The deployment uses Docker's supported multi-stage build, health checks and dependency conditions rather than introducing a custom orchestration layer. See [Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/), [Compose jobs](https://docs.docker.com/compose/how-tos/jobs/) and the [official Nginx image](https://hub.docker.com/_/nginx).
+No new npm or Python runtime dependency is introduced. The shared-contract workspace is an existing package; its existing TypeScript compiler emits a small ESM package before the web/API workflows run. The deployment uses Docker's supported multi-stage build, health checks and dependency conditions rather than introducing a custom orchestration layer. See [Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/), [Compose jobs](https://docs.docker.com/compose/how-tos/jobs/) and the [official Nginx image](https://hub.docker.com/_/nginx).
 
 ## Decision
 
 1. Add a root `compose.yaml` as the full application deployment. Keep `infra/docker-compose.yml` as the infrastructure-only path for host-native development.
-2. Build the API, web frontend and processor from their current source and lock/configuration files. Use multi-stage Node builds, production-only API dependencies and non-root runtime users.
+2. Build the API, web frontend and processor from their current source and lock/configuration files. Compile the shared Zod contracts workspace to JavaScript and declarations before API/web build, typecheck, development and tests; export runtime JavaScript so production Node does not load TypeScript source. Use multi-stage Node builds, production-only API dependencies and non-root runtime users.
 3. Serve the static web build and proxy `/api/` and `/health/` through one unprivileged Nginx container. The browser continues using relative same-origin API paths.
 4. Use a one-shot migration service. It waits for MariaDB health; the API starts only after migrations complete successfully and its MariaDB readiness check passes; the web service waits for API health.
 5. Persist MariaDB and assets in Docker named volumes. Keep the existing MariaDB volume name `personal-intelligence_mariadb_data` so the new stack reuses the database created by the infrastructure-only Compose file. Preserve the previous Valkey and Ollama volume names too.
