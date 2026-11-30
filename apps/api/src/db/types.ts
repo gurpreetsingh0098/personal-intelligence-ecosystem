@@ -107,10 +107,24 @@ export interface ContentCreatorAttributionsTable {
   creator_account_id: string | null;
   profile_snapshot_id: string | null;
   source_record_id: string | null;
-  role: "author" | "creator" | "publisher" | "uploader" | "collaborator" | "quoted" | "mentioned" | "republisher";
+  role:
+    | "author"
+    | "creator"
+    | "publisher"
+    | "uploader"
+    | "collaborator"
+    | "quoted"
+    | "mentioned"
+    | "republisher";
   observed_creator_name: string | null;
   observed_profile_url: string | null;
-  extraction_method: "platform_api" | "structured_metadata" | "article_extractor" | "user_input" | "manual_review" | "other";
+  extraction_method:
+    | "platform_api"
+    | "structured_metadata"
+    | "article_extractor"
+    | "user_input"
+    | "manual_review"
+    | "other";
   confidence: "source_declared" | "platform_structured" | "user_confirmed" | "inferred" | "unresolved";
   evidence_locator: string | null;
   observed_at: DateTimeColumn;

@@ -177,8 +177,7 @@ async function refreshCreatorAccount(
     .set({
       external_account_id: existing.external_account_id ?? identity.externalAccountId,
       canonical_identity_url: existing.canonical_identity_url ?? identity.canonicalIdentityUrl,
-      canonical_identity_url_hash:
-        existing.canonical_identity_url_hash ?? identity.canonicalIdentityUrlHash,
+      canonical_identity_url_hash: existing.canonical_identity_url_hash ?? identity.canonicalIdentityUrlHash,
       last_observed_at: new Date(),
     })
     .where("id", "=", existing.id)
@@ -469,9 +468,7 @@ export async function createContentCreatorAttribution(
       source_record_id: parsed.sourceRecordId ?? null,
       role: parsed.role,
       observed_creator_name: parsed.observedCreatorName ?? null,
-      observed_profile_url: parsed.observedProfileUrl
-        ? normalizeHttpUrl(parsed.observedProfileUrl)
-        : null,
+      observed_profile_url: parsed.observedProfileUrl ? normalizeHttpUrl(parsed.observedProfileUrl) : null,
       extraction_method: parsed.extractionMethod,
       confidence: parsed.confidence,
       evidence_locator: parsed.evidenceLocator ?? null,

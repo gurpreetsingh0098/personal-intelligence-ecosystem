@@ -4,10 +4,7 @@ import { Readable } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
-import {
-  creatorAccountInputSchema,
-  creatorAttributionInputSchema,
-} from "@pie/contracts/creator";
+import { creatorAccountInputSchema, creatorAttributionInputSchema } from "@pie/contracts/creator";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { appConfig } from "../src/config.js";
 import { createApp } from "../src/app.js";
@@ -471,11 +468,13 @@ describe("creator identity and attribution persistence", () => {
       .where("creator_account_id", "=", creator.id)
       .orderBy("created_at", "asc")
       .execute();
-    expect(history.map((snapshot) => ({
-      handle: snapshot.handle,
-      displayName: snapshot.display_name,
-      verified: Boolean(snapshot.verified),
-    }))).toEqual([
+    expect(
+      history.map((snapshot) => ({
+        handle: snapshot.handle,
+        displayName: snapshot.display_name,
+        verified: Boolean(snapshot.verified),
+      })),
+    ).toEqual([
       { handle: "ada", displayName: "Ada", verified: false },
       { handle: "ada-lovelace", displayName: "Ada Lovelace", verified: false },
     ]);
