@@ -22,7 +22,6 @@
 - [ ] Add local secret/configuration validation and setup verification.
 
 
-
 **Docker-first and paired backup/restore verification:** all four permanent CI jobs passed in [GitHub Actions run 46358524267](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46358524267) for commit `de11402e7dc1315dbfc635f5909665c32fca6911` on November 30, 2026. The Docker job built the API/web/processor images, started the full stack, passed migration/health/HTTP gates, and restored a disposable MariaDB + asset-volume backup. The test then verified metadata/checksum and compared the downloaded asset byte-for-byte. TypeScript/API integration, Python and Windows NTFS asset-store jobs also passed. Windows Docker Desktop TXT upload persistence across API restart and container recreation was manually reported successful on 2026-11-30. Manual Windows restore, target NAS and host-reboot/crash validation remain open.
 
 **Current CI baseline:** all three permanent jobs passed in [GitHub Actions run 46316735875](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46316735875) for commit `9e332ef5f821ef0c0bc6ed8180235688534044cf` on November 29, 2026. TypeScript passed npm ci, Biome lint/format, API/web and shared-contract typechecks, API/web production builds, 9 MariaDB-backed API integration tests and 4 local asset-store unit tests. Python passed Ruff lint/format, processor tests and module compilation. Docker Compose validation passed.
