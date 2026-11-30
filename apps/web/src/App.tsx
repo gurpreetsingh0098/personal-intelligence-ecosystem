@@ -554,6 +554,8 @@ export default function App() {
 
               <footer className="page-footer">
                 <span>Sources stay attached to the content they introduced.</span>
+                <span>Capture, local assets and webpage extraction are available.</span>
+              </footer>
             </>
           )}
         </div>

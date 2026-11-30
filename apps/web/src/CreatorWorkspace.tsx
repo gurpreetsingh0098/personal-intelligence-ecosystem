@@ -580,6 +580,8 @@ export default function CreatorWorkspace() {
                           {creator.labels.length > 0 ? (
                             <span className="creator-card-labels">
                               {creator.labels.slice(0, 2).map((label) => (
+                                <span
+                                  className="creator-card-label"
                                   data-color={label.color}
                                   key={label.id}
                                 >
