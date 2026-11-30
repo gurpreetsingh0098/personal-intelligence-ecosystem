@@ -3,6 +3,7 @@ import type { Readable } from "node:stream";
 import type { Kysely, Selectable } from "kysely";
 import type { AssetRole, ContentAssetDto } from "@pie/contracts/content";
 import type { AssetsTable, DatabaseSchema } from "../db/types.js";
+import { withAssetObjectLock } from "./asset-lifecycle-lock.js";
 import type { AssetIntegrityResult, AssetStorage } from "./asset-store.js";
 
 type AssetRow = Selectable<AssetsTable>;
@@ -81,39 +82,46 @@ export async function uploadContentAsset(
     .executeTakeFirst();
   if (!content) throw new ContentNotFoundError();
 
-  const stored = await storage.put(input.stream, input.maxBytes);
-  const createdAt = new Date();
-  const row = {
-    id: randomUUID(),
-    content_id: input.contentId,
-    role: input.role,
-    storage_key: stored.storageKey,
-    original_filename: input.filename,
-    media_type: input.mediaType,
-    byte_size: stored.byteSize,
-    sha256: stored.sha256,
-    created_at: createdAt,
-  };
-
+  const staged = await storage.stage(input.stream, input.maxBytes);
   try {
-    await db.insertInto("assets").values(row).execute();
-    return {
-      asset: {
-        id: row.id,
-        role: row.role,
-        filename: row.original_filename,
-        mediaType: row.media_type,
-        byteSize: row.byte_size,
-        sha256: row.sha256,
-        createdAt: createdAt.toISOString(),
-      },
-      duplicate: false,
-    };
-  } catch (error) {
-    if (!isDuplicateKeyError(error)) throw error;
-    const existing = await findDuplicate(db, input.contentId, stored.sha256, input.role);
-    if (!existing) throw error;
-    return { asset: toDto(existing), duplicate: true };
+    return await withAssetObjectLock(db, staged.storageKey, async (lockedDb) => {
+      const stored = await storage.publish(staged);
+      const createdAt = new Date();
+      const row = {
+        id: randomUUID(),
+        content_id: input.contentId,
+        role: input.role,
+        storage_key: stored.storageKey,
+        original_filename: input.filename,
+        media_type: input.mediaType,
+        byte_size: stored.byteSize,
+        sha256: stored.sha256,
+        created_at: createdAt,
+      };
+
+      try {
+        await lockedDb.insertInto("assets").values(row).execute();
+        return {
+          asset: {
+            id: row.id,
+            role: row.role,
+            filename: row.original_filename,
+            mediaType: row.media_type,
+            byteSize: row.byte_size,
+            sha256: row.sha256,
+            createdAt: createdAt.toISOString(),
+          },
+          duplicate: false,
+        };
+      } catch (error) {
+        if (!isDuplicateKeyError(error)) throw error;
+        const existing = await findDuplicate(lockedDb, input.contentId, stored.sha256, input.role);
+        if (!existing) throw error;
+        return { asset: toDto(existing), duplicate: true };
+      }
+    });
+  } finally {
+    await storage.discard(staged);
   }
 }
 

@@ -12,6 +12,14 @@ export interface StoredAssetObject {
   byteSize: number;
 }
 
+export interface StagedAssetObject extends StoredAssetObject {
+  readonly stageId: string;
+}
+
+interface PendingAssetStage extends StagedAssetObject {
+  temporaryPath: string;
+}
+
 export interface AssetObjectListing {
   objects: StoredAssetObject[];
   hasMore: boolean;
@@ -26,7 +34,9 @@ export interface AssetIntegrityResult {
 }
 
 export interface AssetStorage {
-  put(source: Readable, maxBytes: number): Promise<StoredAssetObject>;
+  stage(source: Readable, maxBytes: number): Promise<StagedAssetObject>;
+  publish(staged: StagedAssetObject): Promise<StoredAssetObject>;
+  discard(staged: StagedAssetObject): Promise<void>;
   verify(
     storageKey: string,
     expectedSha256: string,
@@ -62,6 +72,7 @@ export class AssetIntegrityError extends Error {
 export class LocalAssetStore implements AssetStorage {
   private readonly stagingDirectory: string;
   private readonly objectsDirectory: string;
+  private readonly pendingStages = new Map<string, PendingAssetStage>();
 
   constructor(rootDirectory: string) {
     const root = resolve(rootDirectory);
@@ -69,13 +80,16 @@ export class LocalAssetStore implements AssetStorage {
     this.objectsDirectory = join(root, "objects");
   }
 
-  async put(source: Readable, maxBytes: number): Promise<StoredAssetObject> {
+  async stage(source: Readable, maxBytes: number): Promise<StagedAssetObject> {
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) {
       throw new RangeError("maxBytes must be a positive safe integer.");
     }
 
     await mkdir(this.stagingDirectory, { recursive: true, mode: 0o700 });
-    const temporaryPath = join(this.stagingDirectory, `${randomUUID()}.part`);
+    if (!(await this.directoryExists(this.stagingDirectory))) throw new AssetIntegrityError();
+
+    const stageId = randomUUID();
+    const temporaryPath = join(this.stagingDirectory, `${stageId}.part`);
     const hash = createHash("sha256");
     let byteSize = 0;
 
@@ -102,25 +116,76 @@ export class LocalAssetStore implements AssetStorage {
       }
 
       const sha256 = hash.digest("hex");
-      const storageKey = `sha256/${sha256.slice(0, 2)}/${sha256}`;
-      const destinationPath = this.pathForStorageKey(storageKey);
-      await mkdir(dirname(destinationPath), { recursive: true, mode: 0o700 });
-
-      try {
-        // Publish only complete files; the hard link never replaces an existing object.
-        await link(temporaryPath, destinationPath);
-      } catch (error) {
-        if (this.errorCode(error) !== "EEXIST") throw error;
-        const existing = await this.inspectObject(destinationPath, maxBytes);
-        if (existing.sha256 !== sha256 || existing.byteSize !== byteSize) {
-          throw new AssetIntegrityError();
-        }
-      }
-
-      return { storageKey, sha256, byteSize };
-    } finally {
+      const staged: StagedAssetObject = {
+        stageId,
+        storageKey: `sha256/${sha256.slice(0, 2)}/${sha256}`,
+        sha256,
+        byteSize,
+      };
+      this.pendingStages.set(stageId, { ...staged, temporaryPath });
+      return staged;
+    } catch (error) {
       await unlink(temporaryPath).catch(() => undefined);
+      throw error;
     }
+  }
+
+  async publish(staged: StagedAssetObject): Promise<StoredAssetObject> {
+    const pending = this.getPendingStage(staged);
+    if (!(await this.directoryExists(this.stagingDirectory))) throw new AssetIntegrityError();
+
+    // Re-verify the staged file so a modified or substituted temporary file
+    // can never be published under a digest it does not match.
+    const actual = await this.inspectObject(pending.temporaryPath, Math.max(1, staged.byteSize));
+    if (actual.sha256 !== staged.sha256 || actual.byteSize !== staged.byteSize) {
+      throw new AssetIntegrityError();
+    }
+
+    const destinationPath = this.pathForStorageKey(staged.storageKey);
+    const contentDirectory = join(this.objectsDirectory, "sha256");
+    await this.ensureDirectory(this.objectsDirectory);
+    await this.ensureDirectory(contentDirectory);
+    await this.ensureDirectory(dirname(destinationPath));
+
+    try {
+      // Publish only complete files; the hard link never replaces an existing object.
+      await link(pending.temporaryPath, destinationPath);
+    } catch (error) {
+      if (this.errorCode(error) !== "EEXIST") throw error;
+      const existing = await this.inspectObject(destinationPath, Math.max(1, staged.byteSize));
+      if (existing.sha256 !== staged.sha256 || existing.byteSize !== staged.byteSize) {
+        throw new AssetIntegrityError();
+      }
+    }
+
+    return {
+      storageKey: staged.storageKey,
+      sha256: staged.sha256,
+      byteSize: staged.byteSize,
+    };
+  }
+
+  async discard(staged: StagedAssetObject): Promise<void> {
+    const pending = this.pendingStages.get(staged.stageId);
+    if (!pending) return;
+    if (
+      pending.storageKey !== staged.storageKey ||
+      pending.sha256 !== staged.sha256 ||
+      pending.byteSize !== staged.byteSize
+    ) {
+      throw new AssetIntegrityError();
+    }
+
+    if (!(await this.directoryExists(this.stagingDirectory))) {
+      this.pendingStages.delete(staged.stageId);
+      return;
+    }
+    try {
+      await unlink(pending.temporaryPath);
+    } catch (error) {
+      if (this.errorCode(error) !== "ENOENT") throw error;
+    }
+    this.pendingStages.delete(staged.stageId);
   }
 
   async verify(
@@ -263,6 +328,24 @@ export class LocalAssetStore implements AssetStorage {
       if (this.errorCode(error) === "ENOENT") return null;
       throw error;
     }
+  }
+
+  private getPendingStage(staged: StagedAssetObject): PendingAssetStage {
+    const pending = this.pendingStages.get(staged.stageId);
+    if (
+      !pending ||
+      pending.storageKey !== staged.storageKey ||
+      pending.sha256 !== staged.sha256 ||
+      pending.byteSize !== staged.byteSize
+    ) {
+      throw new AssetIntegrityError();
+    }
+    return pending;
+  }
+
+  private async ensureDirectory(directoryPath: string): Promise<void> {
+    await mkdir(directoryPath, { recursive: true, mode: 0o700 });
+    if (!(await this.directoryExists(directoryPath))) throw new AssetIntegrityError();
   }
 
   private async inspectObject(

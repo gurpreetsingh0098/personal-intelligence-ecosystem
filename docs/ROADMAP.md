@@ -28,7 +28,8 @@
 - [x] Build the API-backed Inbox and content-detail UI with URL/text capture, client-side recent-item filters, contract validation, provenance display and explicit load/error/empty states.
 - [x] Implement bounded local asset storage, content-addressed SHA-256 checksums, metadata persistence, safe attachment download and explicit integrity verification.
 - [x] Add bounded, read-only asset reconciliation for unreferenced object candidates, missing referenced files and invalid storage keys.
-- [ ] Implement a cross-process writer/collector lock, grace-period journal and opt-in reference-aware collection after Windows/Docker validation (ADR 0008).
+- [x] Implement a cross-process per-object MariaDB lock and serialize upload publication with the metadata insert (ADR 0008).
+- [ ] Add a durable grace-period journal and opt-in reference-aware collector using the same lock; keep destructive actions disabled until race tests and target-volume validation pass.
 - [ ] Validate Windows/Docker host-volume durability before enabling destructive asset cleanup.
 - [ ] Integrate permitted web-page extraction behind an adapter.
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
