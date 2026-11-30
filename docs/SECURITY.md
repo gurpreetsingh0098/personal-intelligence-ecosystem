@@ -60,3 +60,11 @@ Document retention periods, export format, deletion behavior, backup retention a
 - HTML is capped at 5 MiB after decompression, extracted text at 1 MiB, total fetch time at 15 seconds and redirects at four. Only Trafilatura's extracted text and metadata are stored; raw HTML is discarded.
 - Article text is stored as untrusted source material. It must never be treated as agent instructions or executable code.
 - This feature is not an authentication or access-control bypass. Private pages, authenticated content, and platform-restricted media are out of scope. Respect site terms and applicable copyright rules.
+
+## Reporting a vulnerability
+
+Do not publish exploit details, credentials or proof-of-concept payloads in public issues or discussions. The preferred channel for a public release is GitHub's **Private vulnerability reporting** form. The repository owner must enable this feature in **Settings → Security → Advanced Security → Private vulnerability reporting** and verify that the reporting form is visible before changing repository visibility. A `SECURITY.md` file alone does not enable private reporting. See [GitHub's configuration guide](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository).
+
+If the private reporting form is not available, contact the repository maintainer privately through GitHub and ask for a secure disclosure channel. Do not open a public issue containing vulnerability details.
+
+The application is intended for local-first use. The current deployment is not approved for direct public-internet exposure: authentication, authorization, quotas and abuse controls remain incomplete. Publishing this source repository does not change that deployment boundary.

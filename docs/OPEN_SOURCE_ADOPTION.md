@@ -12,6 +12,10 @@ The default order of preference is:
 
 This applies to application features, media processing, AI inference, search, document handling, connectors, developer tooling and infrastructure.
 
+## Project licensing
+
+The project-owned source code and documentation are released under the MIT License; see the repository [LICENSE](../LICENSE). This does not change the licenses or terms of third-party dependencies, containers, models/weights, datasets, media, codecs, websites or external services. Preserve upstream notices and verify redistribution rights for every separately supplied artifact.
+
 ## Required evaluation before implementation
 
 For every material feature or infrastructure choice:

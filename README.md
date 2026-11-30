@@ -53,6 +53,7 @@ This is a **modular monolith with a separately deployable processing service**, 
       DATA_MODEL.md
       OPEN_SOURCE_ADOPTION.md
       OPEN_SOURCE_EVALUATION.md
+      PUBLIC_RELEASE_CHECKLIST.md
       ROADMAP.md
       SECURITY.md
       decisions/           Architecture decision records
@@ -214,6 +215,8 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 - [Data model](docs/DATA_MODEL.md)
 - [Open-source adoption policy](docs/OPEN_SOURCE_ADOPTION.md)
 - [Open-source landscape evaluation](docs/OPEN_SOURCE_EVALUATION.md)
+- [Public-release checklist](docs/PUBLIC_RELEASE_CHECKLIST.md)
+- [Contributing](CONTRIBUTING.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Security model](docs/SECURITY.md)
 - [Architecture decisions](docs/decisions/)
@@ -229,8 +232,12 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 
 ## Development status
 
-The first capture/inbox vertical slice includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, an API-backed Inbox, client-side filtering over the 50 most recent records, a content-detail pane with source history, and explicit public webpage extraction using Trafilatura behind bounded SSRF-aware fetching. Users can attach bounded local files, preserve exact original bytes in a SHA-256 content-addressed store, download them as non-inline attachments, and explicitly verify checksums. Upload publication and metadata persistence are serialized by a per-object MariaDB lock, and the latest lifecycle test run passed 25 API/storage tests. Windows Docker Desktop upload persistence across API restart and container recreation was manually reported successful on 2026-11-30; host reboot/crash recovery, target NAS durability and restore drills remain open. Grace-period reference-aware orphan collection, malware scanning, authentication/authorization and safe remote exposure also remain open. Creator accounts, profile snapshots and evidence-backed content attribution are designed in [ADR 0012](docs/decisions/0012-creator-identity-intelligence.md). Local creator following and opt-in automatic content monitoring are planned in [ADR 0013](docs/decisions/0013-creator-following-and-monitoring.md); neither capability is implemented yet. External platform extraction, background processing, media understanding, full-library search, chat, agents and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; representative workload benchmarks remain outstanding.
+The first capture/inbox vertical slice includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, an API-backed Inbox, client-side filtering over the 50 most recent records, a content-detail pane with source history, and explicit public webpage extraction using Trafilatura behind bounded SSRF-aware fetching. Users can attach bounded local files, preserve exact original bytes in a SHA-256 content-addressed store, download them as non-inline attachments, and explicitly verify checksums. Upload publication and metadata persistence are serialized by a per-object MariaDB lock, and the latest lifecycle test run passed 25 API/storage tests. Windows Docker Desktop upload persistence across API restart and container recreation was manually reported successful on 2026-11-30; host reboot/crash recovery, target NAS durability and restore drills remain open. Grace-period reference-aware orphan collection, malware scanning, authentication/authorization and safe remote exposure also remain open. Creator accounts, profile snapshots and evidence-backed content attribution are designed in [ADR 0012](docs/decisions/0012-creator-identity-intelligence.md). Local creator following, pause/resume, watchlist views and creator labels are implemented. Automatic content monitoring remains deferred as documented in [ADR 0013](docs/decisions/0013-creator-following-and-monitoring.md). External platform extraction, background processing, media understanding, full-library search, chat, agents and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; representative workload benchmarks remain outstanding.
 
 ## Brand status
 
 The repository uses a neutral technical name until product naming and trademark/domain clearance are complete. Do not introduce a provisional brand into package names, database identifiers or stable APIs.
+
+## License
+
+Project code and documentation are licensed under the MIT License. See [LICENSE](LICENSE). Third-party dependencies, containers, model weights, datasets, media, external services and other separately supplied materials remain subject to their own licenses and terms; this repository license does not relicense them.
