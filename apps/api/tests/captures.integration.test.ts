@@ -230,7 +230,9 @@ describe("POST /api/inbox/:id/extract", () => {
   });
 
   it("rejects inconsistent derived fields from the processor", async () => {
-    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/inconsistent" });
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ url: "https://example.com/inconsistent" });
     expect(capture.status).toBe(201);
 
     const invalidExtractor = {
