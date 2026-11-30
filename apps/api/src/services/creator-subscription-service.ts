@@ -331,8 +331,11 @@ export async function getCreatorDetail(
     } satisfies ContentItemDto,
   }));
 
+  const creator = creatorItems[0];
+  if (!creator) return null;
+
   return {
-    creator: creatorItems[0]!,
+    creator,
     profileHistory: (profileRows as CreatorProfileRow[]).map(toCreatorProfileSnapshotDto),
     attributedContent,
   };
