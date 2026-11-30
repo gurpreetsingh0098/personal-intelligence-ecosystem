@@ -10,7 +10,8 @@
     "start": "node --env-file-if-exists=../../infra/.env dist/server.js",
     "migrate": "node --env-file-if-exists=../../infra/.env --import tsx src/db/migrate.ts",
     "test": "node --env-file-if-exists=../../infra/.env ../../node_modules/vitest/vitest.mjs --run",
-    "assets:reconcile": "node --env-file-if-exists=../../infra/.env --import tsx src/scripts/reconcile-assets.ts"
+    "assets:reconcile": "node --env-file-if-exists=../../infra/.env --import tsx src/scripts/reconcile-assets.ts",
+    "assets:gc": "node --env-file-if-exists=../../infra/.env --import tsx src/scripts/assets-gc.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

@@ -29,7 +29,8 @@
 - [x] Implement bounded local asset storage, content-addressed SHA-256 checksums, metadata persistence, safe attachment download and explicit integrity verification.
 - [x] Add bounded, read-only asset reconciliation for unreferenced object candidates, missing referenced files and invalid storage keys.
 - [x] Implement a cross-process per-object MariaDB lock and serialize upload publication with the metadata insert (ADR 0008).
-- [ ] Add a durable grace-period journal and opt-in reference-aware collector using the same lock; keep destructive actions disabled until race tests and target-volume validation pass.
+- [x] Add a durable MariaDB orphan-candidate journal and lock-coordinated, read-only grace-period preview; keep destructive actions disabled.
+- [ ] Implement the destructive reference-aware collector with an explicit opt-in, in-lock final reference check and bounded delete budget after race tests and target-volume validation.
 - [ ] Validate Windows/Docker host-volume durability before enabling destructive asset cleanup.
 - [ ] Integrate permitted web-page extraction behind an adapter.
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
