@@ -128,7 +128,7 @@ The default binding is loopback-only. To allow access from another device on a t
 
 Restrict the port with the host firewall and use a private LAN or VPN. **Do not expose this application directly to the public internet**: authentication, authorization, quotas and abuse controls are not implemented yet. For internet-facing access, first put it behind a properly configured authenticated reverse proxy/VPN and complete the application security work.
 
-Back up MariaDB and the asset volume together. A database backup without the corresponding asset files (or vice versa) is not a complete application backup. Automated backup/restore tooling and a restore drill remain future work.
+Back up MariaDB and the asset volume together. A database backup without the corresponding asset files (or vice versa) is not a complete application backup. Follow the [paired backup and restore procedure](docs/DEPLOYMENT_BACKUP_RESTORE.md); automated scheduling, encrypted retention and a manual target-machine restore drill remain future work.
 
 ### Host-native development
 
@@ -198,7 +198,7 @@ Both modes are bounded by `--limit`, `--max-seconds` and `--lock-timeout-seconds
 All processes sharing an asset root must use the same MariaDB server and database/schema as the authoritative `assets` reference set. A future collector must use the same per-object lock and re-query every reference immediately before unlinking. Windows NTFS and Docker Desktop bind-mount/named-volume durability, process-termination tests, and the destructive collector are still outstanding; automatic cleanup remains disabled.
 ## Quality checks
 
-The root workspace uses Biome 2.6.9 for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff 0.17.6. GitHub Actions runs these checks together with TypeScript API/web and shared-contract typechecks, production builds, Python health tests and Docker Compose image builds, startup health gates and HTTP smoke tests. The Docker-first stack and all four permanent CI jobs passed in [run 46349795420](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46349795420) on November 30, 2026; Docker Desktop/NAS durability and restore drills remain a separate manual acceptance step.
+The root workspace uses Biome 2.6.9 for TypeScript/JavaScript linting and formatting. The Python processor uses Ruff 0.17.6. GitHub Actions runs these checks together with TypeScript API/web and shared-contract typechecks, production builds, Python health tests and Docker Compose image builds, startup health gates and HTTP smoke tests. All four permanent CI jobs passed in [run 46358524267](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46358524267) on November 30, 2026. Its Compose job also completed the paired MariaDB/asset-volume backup and restore test, including metadata/checksum verification and a byte-for-byte file download. Manual target-machine restore and NAS validation remain separate acceptance steps.
 
 The asset-lock and non-destructive orphan-journal implementation passed [GitHub Actions run 46336473394](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46336473394) on commit `d2c46d2e86478eddccad70064bdd8c065b122ac3`: 19 MariaDB-backed integration tests, 11 asset-store unit tests and 5 CLI tests passed (35 total), along with Biome lint/format, TypeScript API/web/contracts typechecks and builds, Python Ruff/tests and Docker Compose validation. Destructive collection is not implemented.
 
@@ -218,6 +218,8 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 - [Security model](docs/SECURITY.md)
 - [Architecture decisions](docs/decisions/)
 - [Docker-first runtime decision](docs/decisions/0009-docker-first-runtime.md)
+- [Deployment backup and restore procedure](docs/DEPLOYMENT_BACKUP_RESTORE.md)
+- [Paired backup/restore decision](docs/decisions/0010-paired-backup-restore.md)
 - [Docker runtime implementation plan](docs/superpowers/plans/2026-11-30-docker-first-runtime.md)
 - [Development rules](AGENTS.md)
 - [Asset GC journal design](docs/superpowers/specs/2026-11-30-asset-gc-journal-design.md)
@@ -225,7 +227,7 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 
 ## Development status
 
-The first capture/inbox vertical slice includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, an API-backed Inbox, client-side filtering over the 50 most recent records, and a content-detail pane with source history. Users can attach bounded local files, preserve exact original bytes in a SHA-256 content-addressed store, download them as non-inline attachments, and explicitly verify checksums. Upload publication and metadata persistence are serialized by a per-object MariaDB lock, and the latest lifecycle test run passed 25 API/storage tests. Windows Docker Desktop/NAS asset-volume durability, grace-period reference-aware orphan collection, malware scanning, authentication/authorization and safe remote exposure remain open. External platform extraction, background processing, media understanding, full-library search, chat, agents and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; representative workload benchmarks remain outstanding.
+The first capture/inbox vertical slice includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, an API-backed Inbox, client-side filtering over the 50 most recent records, and a content-detail pane with source history. Users can attach bounded local files, preserve exact original bytes in a SHA-256 content-addressed store, download them as non-inline attachments, and explicitly verify checksums. Upload publication and metadata persistence are serialized by a per-object MariaDB lock, and the latest lifecycle test run passed 25 API/storage tests. Windows Docker Desktop upload persistence across API restart and container recreation was manually reported successful on 2026-11-30; host reboot/crash recovery, target NAS durability and restore drills remain open. Grace-period reference-aware orphan collection, malware scanning, authentication/authorization and safe remote exposure also remain open. External platform extraction, background processing, media understanding, full-library search, chat, agents and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; representative workload benchmarks remain outstanding.
 
 ## Brand status
 

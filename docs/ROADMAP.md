@@ -17,12 +17,13 @@
 - [ ] Benchmark faster-whisper, OCR and document extraction candidates on representative files and target GPU.
 - [ ] Validate screenshot-to-code output quality and isolated preview security.
 - [x] Add a portable Docker-first Compose deployment for the existing API, web app, processor and migration job; preserve durable named volumes and gate startup on health.
-- [ ] Validate Windows Docker Desktop and target NAS named-volume asset durability, upload/restart behavior and restore procedures.
+- [x] Verify Windows Docker Desktop TXT upload persistence across API-container restart and full container removal/recreation (manual user report, 2026-11-30).
+- [ ] Complete a manual paired database/asset restore drill on Windows Docker Desktop and validate named-volume durability and restore on the target NAS, including host-reboot/crash cases.
 - [ ] Add local secret/configuration validation and setup verification.
 
 
 
-**Docker-first runtime verification:** all four permanent CI jobs passed in [GitHub Actions run 46349795420](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46349795420) for commit `15cc244ff49b821b4ac2c0a271c8e2fc86c8f4be` on November 30, 2026. The Docker job built the API/web/processor images, started the full stack, completed the migration gate, waited for health checks and passed web/API HTTP smoke tests. TypeScript/API integration, Python and Windows NTFS asset-store jobs also passed. Docker Desktop/NAS named-volume durability and restore testing remain open.
+**Docker-first and paired backup/restore verification:** all four permanent CI jobs passed in [GitHub Actions run 46358524267](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46358524267) for commit `de11402e7dc1315dbfc635f5909665c32fca6911` on November 30, 2026. The Docker job built the API/web/processor images, started the full stack, passed migration/health/HTTP gates, and restored a disposable MariaDB + asset-volume backup. The test then verified metadata/checksum and compared the downloaded asset byte-for-byte. TypeScript/API integration, Python and Windows NTFS asset-store jobs also passed. Windows Docker Desktop TXT upload persistence across API restart and container recreation was manually reported successful on 2026-11-30. Manual Windows restore, target NAS and host-reboot/crash validation remain open.
 
 **Current CI baseline:** all three permanent jobs passed in [GitHub Actions run 46316735875](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46316735875) for commit `9e332ef5f821ef0c0bc6ed8180235688534044cf` on November 29, 2026. TypeScript passed npm ci, Biome lint/format, API/web and shared-contract typechecks, API/web production builds, 9 MariaDB-backed API integration tests and 4 local asset-store unit tests. Python passed Ruff lint/format, processor tests and module compilation. Docker Compose validation passed.
 
