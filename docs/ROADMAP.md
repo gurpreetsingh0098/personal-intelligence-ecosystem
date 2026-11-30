@@ -77,7 +77,7 @@
 - [ ] Add connector-declared creator-monitoring capabilities using authorized webhooks/push events, official incremental APIs, ActivityPub outboxes or RSS/Atom feeds where available; otherwise keep follow-only/manual refresh behavior.
 - [ ] Add opt-in automatic collection of new creator posts through the canonical capture pipeline, with idempotent platform-ID/URL deduplication and source/creator provenance.
 - [ ] Add creator sync checkpoints, rate-aware scheduling, bounded retries/backoff, last/next-check status, manual sync, content filters and explicit bounded historical backfill.
-- [ ] Add user-reviewed cross-platform creator identity linking and favorites/watchlists after attribution provenance and durable job processing are in place.
+- [ ] Add user-reviewed cross-platform creator identity linking after attribution provenance and durable job processing are in place.
 
 - [ ] Cross-content concept and project relationships.
 

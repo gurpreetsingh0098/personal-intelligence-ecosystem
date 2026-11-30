@@ -189,7 +189,7 @@ These are capabilities the model enables, not claims that automatic monitoring, 
 
 ### Slice D — Creator intelligence
 - Add versioned topic/interest extraction with evidence references and a review queue.
-- Add manual favorites/watchlists and user-controlled creator categories.
+- Add user-controlled creator categories; local following and monitored collection are specified separately in ADR 0013.
 - Add cross-platform identity links only with explicit user review or strong platform-supplied identity evidence.
 - Keep automatic monitoring as a separate, connector-capability-driven feature governed by [ADR 0013](0013-creator-following-and-monitoring.md).
 
