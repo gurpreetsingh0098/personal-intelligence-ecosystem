@@ -184,7 +184,8 @@ def _resolve_author_object(
 
 def _article_nodes(objects: list[dict[str, object]], page_url: str) -> list[dict[str, object]]:
     articles = [
-        item for item in objects
+        item
+        for item in objects
         if _type_names(item.get("@type")) & _ARTICLE_TYPES
         or any(name.endswith("article") for name in _type_names(item.get("@type")))
     ]

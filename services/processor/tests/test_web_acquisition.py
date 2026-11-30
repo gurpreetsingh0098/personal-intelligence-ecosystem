@@ -126,7 +126,6 @@ def test_extract_html_document_preserves_article_text_and_metadata() -> None:
     assert len(str(result["contentSha256"])) == 64
 
 
-
 def test_extract_article_author_profiles_from_schema_org_json_ld() -> None:
     html = """
     <!doctype html>
