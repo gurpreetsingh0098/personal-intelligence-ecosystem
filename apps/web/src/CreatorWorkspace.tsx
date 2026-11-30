@@ -589,8 +589,8 @@ export default function CreatorWorkspace() {
                           ) : null}
                         </span>
                         <span className="row-chevron" aria-hidden="true">
-                            ›
-                          </span>
+                          ›
+                        </span>
                       </button>
                       <div className="creator-card-actions">{renderActions(creator)}</div>
                     </article>
@@ -740,8 +740,8 @@ export default function CreatorWorkspace() {
                         <div>
                           <strong>{content.title}</strong>
                           <span>
-                              {attribution.role} · {formatObservedAt(attribution.observedAt)}
-                            </span>
+                            {attribution.role} · {formatObservedAt(attribution.observedAt)}
+                          </span>
                           {content.canonicalUrl ? (
                             <a href={content.canonicalUrl} target="_blank" rel="noreferrer noopener">
                               Open saved source ↗
