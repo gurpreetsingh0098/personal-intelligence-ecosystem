@@ -163,9 +163,7 @@ describe("POST /api/captures", () => {
 
 describe("POST /api/inbox/:id/extract", () => {
   it("extracts a saved webpage and preserves extraction provenance", async () => {
-    const capture = await request(app)
-      .post("/api/captures")
-      .send({ url: "https://example.com/article" });
+    const capture = await request(app).post("/api/captures").send({ url: "https://example.com/article" });
     expect(capture.status).toBe(201);
 
     const response = await request(app).post(`/api/inbox/${capture.body.item.id}/extract`);

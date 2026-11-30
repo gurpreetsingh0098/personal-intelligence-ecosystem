@@ -72,11 +72,9 @@ export function getContentDetail(id: string, signal?: AbortSignal): Promise<Cont
 export function extractWebPage(
   contentId: string,
 ): Promise<{ extraction: ContentDetailDto["extractions"][number] }> {
-  return request(
-    `/api/inbox/${encodeURIComponent(contentId)}/extract`,
-    webExtractionResponseSchema,
-    { method: "POST" },
-  );
+  return request(`/api/inbox/${encodeURIComponent(contentId)}/extract`, webExtractionResponseSchema, {
+    method: "POST",
+  });
 }
 
 export function createCapture(input: CreateCaptureInput, idempotencyKey: string): Promise<CaptureResultDto> {

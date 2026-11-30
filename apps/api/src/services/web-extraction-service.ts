@@ -111,4 +111,3 @@ export async function extractWebPageForContent(
   await db.insertInto("web_extractions").values(row).execute();
   return toDto(row);
 }
-

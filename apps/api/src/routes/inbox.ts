@@ -10,20 +10,14 @@ import {
   WebExtractionNotAvailableError,
   WebExtractionIntegrityError,
 } from "../services/web-extraction-service.js";
-import {
-  ProcessorExtractionError,
-  ProcessorUnavailableError,
-} from "../services/processor-client.js";
+import { ProcessorExtractionError, ProcessorUnavailableError } from "../services/processor-client.js";
 
 const inboxQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 const idSchema = z.uuid();
 
-export function createInboxRouter(
-  db: Kysely<DatabaseSchema>,
-  webExtractor?: WebPageExtractor,
-): Router {
+export function createInboxRouter(db: Kysely<DatabaseSchema>, webExtractor?: WebPageExtractor): Router {
   const router = Router();
 
   router.get("/", async (request, response) => {

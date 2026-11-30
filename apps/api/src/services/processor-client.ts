@@ -1,7 +1,4 @@
-import {
-  webExtractionPayloadSchema,
-  type WebExtractionPayloadDto,
-} from "@pie/contracts/content";
+import { webExtractionPayloadSchema, type WebExtractionPayloadDto } from "@pie/contracts/content";
 import type { WebPageExtractor } from "./web-extraction-service.js";
 
 export class ProcessorUnavailableError extends Error {
@@ -26,7 +23,10 @@ function processorErrorMessage(payload: unknown): string | undefined {
 export class ProcessorWebPageExtractor implements WebPageExtractor {
   private readonly endpoint: string;
 
-  constructor(baseUrl: string, private readonly timeoutMs = 20_000) {
+  constructor(
+    baseUrl: string,
+    private readonly timeoutMs = 20_000,
+  ) {
     this.endpoint = new URL("/extract/webpage", baseUrl).toString();
   }
 

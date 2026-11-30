@@ -596,9 +596,7 @@ function ContentDetail({
       await extractWebPage(item.id);
       onWebExtracted();
     } catch (error) {
-      setExtractionError(
-        error instanceof Error ? error.message : "The webpage could not be extracted.",
-      );
+      setExtractionError(error instanceof Error ? error.message : "The webpage could not be extracted.");
     } finally {
       setExtracting(false);
     }
