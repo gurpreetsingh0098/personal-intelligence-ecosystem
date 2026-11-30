@@ -49,3 +49,14 @@ Document retention periods, export format, deletion behavior, backup retention a
 - The verification endpoint recomputes SHA-256 and byte size from the stored bytes. A match proves file integrity against recorded metadata, not that the content is safe or benign.
 - The application binds to localhost by default. Do not expose these upload/download routes to an untrusted network until authentication, authorization, quotas and abuse controls are implemented.
 - Physical orphan cleanup, malware scanning, media parsing, resumable uploads and Windows host-volume durability testing are not part of this slice.
+
+
+## Public webpage extraction
+
+- Fetching is an explicit user action on a saved HTTP(S) link. The first version reads public HTML/XHTML only; it does not sign in, render JavaScript, crawl links or download embedded media.
+- The TypeScript API and MariaDB share the internal-only backend network. The API and processor share a separate internal-only `processor_internal` network; MariaDB is not attached to it. Only the processor also joins the outbound bridge. This allows the API to call the processor without giving the parser container a network path to the database.
+- The fetcher disables automatic redirects and revalidates each destination. It permits only HTTP/HTTPS on standard ports, rejects credentials and local hostnames, resolves all A/AAAA addresses at connection time, rejects the entire DNS result if any address is non-public, and disables DNS caching.
+- TLS certificate verification and hostname SNI remain enabled by aiohttp. The fetcher does not honor environment proxy variables.
+- HTML is capped at 5 MiB after decompression, extracted text at 1 MiB, total fetch time at 15 seconds and redirects at four. Only Trafilatura's extracted text and metadata are stored; raw HTML is discarded.
+- Article text is stored as untrusted source material. It must never be treated as agent instructions or executable code.
+- This feature is not an authentication or access-control bypass. Private pages, authenticated content, and platform-restricted media are out of scope. Respect site terms and applicable copyright rules.

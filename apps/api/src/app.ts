@@ -7,12 +7,14 @@ import { createCapturesRouter } from "./routes/captures.js";
 import { createInboxRouter } from "./routes/inbox.js";
 import { createAssetsRouter } from "./routes/assets.js";
 import { LocalAssetStore, type AssetStorage } from "./services/asset-store.js";
+import type { WebPageExtractor } from "./services/web-extraction-service.js";
 
 export interface AppDependencies {
   db: Kysely<DatabaseSchema>;
   webOrigin: string;
   assetStorage?: AssetStorage;
   assetMaxBytes?: number;
+  webExtractor?: WebPageExtractor;
 }
 
 export function createApp(dependencies: AppDependencies) {
@@ -44,7 +46,7 @@ export function createApp(dependencies: AppDependencies) {
   });
 
   app.use("/api/captures", createCapturesRouter(dependencies.db));
-  app.use("/api/inbox", createInboxRouter(dependencies.db));
+  app.use("/api/inbox", createInboxRouter(dependencies.db, dependencies.webExtractor));
 
   app.use((_request, response) => {
     response.status(404).json({

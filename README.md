@@ -73,7 +73,7 @@ From the repository root, build and start the application:
 
     docker compose --env-file infra/.env up -d --build --wait
 
-Open the app at **http://127.0.0.1:8080**. Compose starts MariaDB, applies pending migrations, waits for API readiness, and then starts the web entry point. The API, processor and database are not published as host ports.
+Open the app at **http://127.0.0.1:8080**. Compose starts MariaDB, applies pending migrations, waits for API readiness, and then starts the web entry point. The API, processor and database are not published as host ports. The API and MariaDB share the internal backend network; the API and processor use a separate internal-only network, and only the processor also joins the outbound bridge for user-requested public webpage extraction.
 
 Useful operations:
 
@@ -154,7 +154,7 @@ Open separate terminals for the web app and API:
 
 The Vite development server proxies `/api` and `/health` requests to `http://127.0.0.1:3001` by default. Set `API_PROXY_TARGET` in the web workspace environment when the local API runs elsewhere. For a deployment where the browser reaches a separately hosted API, set `VITE_API_BASE_URL` to that API's origin. The API's `WEB_ORIGIN` must allow the browser origin when a same-origin reverse proxy is not used.
 
-The API exposes `/health/live` and `/health/ready`; readiness checks the MariaDB connection. The Inbox uses `POST /api/captures`, `GET /api/inbox?limit=50`, and `GET /api/inbox/:id`. Asset uploads use `POST /api/inbox/:contentId/assets`; downloads and verification use `GET /api/assets/:assetId/download` and `POST /api/assets/:assetId/verify`.
+The API exposes `/health/live` and `/health/ready`; readiness checks the MariaDB connection. The Inbox uses `POST /api/captures`, `GET /api/inbox?limit=50`, and `GET /api/inbox/:id`. Saved HTTP(S) links can be explicitly extracted with `POST /api/inbox/:id/extract`; each extraction is stored with its requested/final URL, extractor version, timestamp and SHA-256 digest. Asset uploads use `POST /api/inbox/:contentId/assets`; downloads and verification use `GET /api/assets/:assetId/download` and `POST /api/assets/:assetId/verify`.
 
 Start the Python processing service:
 
@@ -227,7 +227,7 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 
 ## Development status
 
-The first capture/inbox vertical slice includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, an API-backed Inbox, client-side filtering over the 50 most recent records, and a content-detail pane with source history. Users can attach bounded local files, preserve exact original bytes in a SHA-256 content-addressed store, download them as non-inline attachments, and explicitly verify checksums. Upload publication and metadata persistence are serialized by a per-object MariaDB lock, and the latest lifecycle test run passed 25 API/storage tests. Windows Docker Desktop upload persistence across API restart and container recreation was manually reported successful on 2026-11-30; host reboot/crash recovery, target NAS durability and restore drills remain open. Grace-period reference-aware orphan collection, malware scanning, authentication/authorization and safe remote exposure also remain open. External platform extraction, background processing, media understanding, full-library search, chat, agents and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; representative workload benchmarks remain outstanding.
+The first capture/inbox vertical slice includes URL/text capture, canonical URL deduplication, idempotency keys, source provenance, an API-backed Inbox, client-side filtering over the 50 most recent records, a content-detail pane with source history, and explicit public webpage extraction using Trafilatura behind bounded SSRF-aware fetching. Users can attach bounded local files, preserve exact original bytes in a SHA-256 content-addressed store, download them as non-inline attachments, and explicitly verify checksums. Upload publication and metadata persistence are serialized by a per-object MariaDB lock, and the latest lifecycle test run passed 25 API/storage tests. Windows Docker Desktop upload persistence across API restart and container recreation was manually reported successful on 2026-11-30; host reboot/crash recovery, target NAS durability and restore drills remain open. Grace-period reference-aware orphan collection, malware scanning, authentication/authorization and safe remote exposure also remain open. External platform extraction, background processing, media understanding, full-library search, chat, agents and specialized workspaces remain future work. Infrastructure CI proofs have passed for MariaDB native vectors, Kysely/mysql2 migrations and BullMQ/Valkey AOF recovery; representative workload benchmarks remain outstanding.
 
 ## Brand status
 

@@ -58,11 +58,35 @@ export const contentAssetSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 
+export const webExtractionPayloadSchema = z.object({
+  sourceUrl: z.url().max(4096),
+  finalUrl: z.url().max(4096),
+  extractor: z.literal("trafilatura"),
+  extractorVersion: z.string().min(1).max(40),
+  title: z.string().min(1).max(512),
+  author: z.string().max(512).nullable(),
+  publishedDate: z.string().max(40).nullable(),
+  language: z.string().max(32).nullable(),
+  text: z.string().min(1).max(1_048_576),
+  wordCount: z.number().int().nonnegative(),
+  contentSha256: z.string().regex(/^[a-f0-9]{64}$/),
+});
+
+export const webExtractionSchema = webExtractionPayloadSchema.extend({
+  id: z.uuid(),
+  extractedAt: z.iso.datetime(),
+});
+
+export const webExtractionResponseSchema = z.object({
+  extraction: webExtractionSchema,
+});
+
 export const inboxResponseSchema = z.object({ items: z.array(contentItemSchema) });
 export const contentDetailResponseSchema = z.object({
   item: contentItemSchema,
   sources: z.array(contentSourceSchema),
   assets: z.array(contentAssetSchema),
+  extractions: z.array(webExtractionSchema),
 });
 
 export const assetUploadResponseSchema = z.object({
@@ -84,6 +108,8 @@ export type ContentItemDto = z.infer<typeof contentItemSchema>;
 export type ContentSourceDto = z.infer<typeof contentSourceSchema>;
 export type AssetRole = z.infer<typeof assetRoleSchema>;
 export type ContentAssetDto = z.infer<typeof contentAssetSchema>;
+export type WebExtractionPayloadDto = z.infer<typeof webExtractionPayloadSchema>;
+export type WebExtractionDto = z.infer<typeof webExtractionSchema>;
 export type InboxResponseDto = z.infer<typeof inboxResponseSchema>;
 export type ContentDetailDto = z.infer<typeof contentDetailResponseSchema>;
 export type AssetUploadResponseDto = z.infer<typeof assetUploadResponseSchema>;

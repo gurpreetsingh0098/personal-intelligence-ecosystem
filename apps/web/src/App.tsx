@@ -6,6 +6,7 @@ import {
   checkReadiness,
   contentAssetDownloadUrl,
   createCapture,
+  extractWebPage,
   getContentDetail,
   getInbox,
   uploadContentAsset,
@@ -207,6 +208,11 @@ export default function App() {
     },
     [loadDetail, selectedId],
   );
+
+  const handleWebExtraction = useCallback(() => {
+    if (selectedId) loadDetail(selectedId);
+    setNotice("Article text and extraction provenance were saved locally.");
+  }, [loadDetail, selectedId]);
 
   const handleCaptureCreated = useCallback((item: ContentItemDto, duplicate: boolean) => {
     setItems((current) => [item, ...current.filter((existing) => existing.id !== item.id)].slice(0, 50));
@@ -506,6 +512,7 @@ export default function App() {
                   detail={detail}
                   onBack={() => setSelectedId(null)}
                   onAssetUploaded={handleAssetUploaded}
+                  onWebExtracted={handleWebExtraction}
                 />
               ) : (
                 <div className="detail-empty">
@@ -521,7 +528,7 @@ export default function App() {
 
           <footer className="page-footer">
             <span>Sources stay attached to the content they introduced.</span>
-            <span>Capture and review are ready · extraction and asset storage are next.</span>
+            <span>Capture, local assets and webpage extraction are available.</span>
           </footer>
         </div>
       </section>
@@ -535,13 +542,17 @@ function ContentDetail({
   detail,
   onBack,
   onAssetUploaded,
+  onWebExtracted,
 }: {
   detail: ContentDetailDto;
   onBack: () => void;
   onAssetUploaded: (duplicate: boolean) => void;
+  onWebExtracted: () => void;
 }) {
   const item = detail.item;
   const [uploading, setUploading] = useState(false);
+  const [extracting, setExtracting] = useState(false);
+  const [extractionError, setExtractionError] = useState("");
   const [assetError, setAssetError] = useState("");
   const [verification, setVerification] = useState<
     Record<string, "checking" | "valid" | "invalid" | "error">
@@ -575,6 +586,21 @@ function ContentDetail({
       setVerification((current) => ({ ...current, [asset.id]: result.valid ? "valid" : "invalid" }));
     } catch {
       setVerification((current) => ({ ...current, [asset.id]: "error" }));
+    }
+  }
+
+  async function handleExtract() {
+    setExtracting(true);
+    setExtractionError("");
+    try {
+      await extractWebPage(item.id);
+      onWebExtracted();
+    } catch (error) {
+      setExtractionError(
+        error instanceof Error ? error.message : "The webpage could not be extracted.",
+      );
+    } finally {
+      setExtracting(false);
     }
   }
   return (
@@ -614,6 +640,61 @@ function ContentDetail({
             <span>{item.canonicalUrl}</span>
             <span aria-hidden="true">↗</span>
           </a>
+        </section>
+      ) : null}
+      {item.canonicalUrl ? (
+        <section className="detail-section webpage-extraction-section">
+          <div className="section-title-row">
+            <div>
+              <p className="panel-eyebrow">WEB ACQUISITION</p>
+              <h3>Article text</h3>
+            </div>
+            <span className="source-count">{detail.extractions.length}</span>
+          </div>
+          <div className="asset-upload-row">
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => void handleExtract()}
+              disabled={extracting}
+            >
+              {extracting
+                ? "Extracting article…"
+                : detail.extractions.length > 0
+                  ? "↻ Extract again"
+                  : "＋ Extract article text"}
+            </button>
+            <span>Public webpage · saved locally with provenance</span>
+          </div>
+          <p className="asset-help">
+            Fetches the public HTML page and extracts its main text. Pages requiring sign-in or browser-side JavaScript may not be readable.
+          </p>
+          {extractionError ? <p className="form-error" role="alert">{extractionError}</p> : null}
+          {detail.extractions.length > 0 ? (
+            <div className="web-extraction-list">
+              {detail.extractions.map((extraction) => (
+                <article className="web-extraction-record" key={extraction.id}>
+                  <h4>{extraction.title}</h4>
+                  <div className="web-extraction-meta">
+                    {extraction.author ? <span>By {extraction.author}</span> : null}
+                    {extraction.publishedDate ? <span>Published {extraction.publishedDate}</span> : null}
+                    <span>Fetched {formatDateTime(extraction.extractedAt)}</span>
+                    <span>{extraction.wordCount.toLocaleString()} words</span>
+                  </div>
+                  <a href={extraction.finalUrl} target="_blank" rel="noreferrer noopener">
+                    Open fetched page ↗
+                  </a>
+                  <pre className="extracted-text">{extraction.text}</pre>
+                  <div className="web-extraction-footer">
+                    <span>{extraction.extractor} {extraction.extractorVersion}</span>
+                    <code title={extraction.contentSha256}>SHA-256 {extraction.contentSha256.slice(0, 16)}…</code>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="muted-copy">No article text has been extracted for this link yet.</p>
+          )}
         </section>
       ) : null}
 

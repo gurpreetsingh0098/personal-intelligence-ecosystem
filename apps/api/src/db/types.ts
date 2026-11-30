@@ -49,9 +49,27 @@ export interface AssetGcCandidatesTable {
   byte_size: number;
 }
 
+export interface WebExtractionsTable {
+  id: string;
+  content_id: string;
+  source_url: string;
+  final_url: string;
+  extractor: string;
+  extractor_version: string;
+  title: string;
+  author: string | null;
+  published_date: string | null;
+  language: string | null;
+  extracted_text: string;
+  word_count: number;
+  content_sha256: string;
+  extracted_at: Generated<Date>;
+}
+
 export interface DatabaseSchema {
   content_items: ContentItemsTable;
   source_records: SourceRecordsTable;
   assets: AssetsTable;
   asset_gc_candidates: AssetGcCandidatesTable;
+  web_extractions: WebExtractionsTable;
 }

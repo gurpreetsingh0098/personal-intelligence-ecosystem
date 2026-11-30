@@ -291,6 +291,15 @@ export async function getContent(
     .orderBy("id", "asc")
     .execute();
 
+  const extractions = await db
+    .selectFrom("web_extractions")
+    .selectAll()
+    .where("content_id", "=", id)
+    .orderBy("extracted_at", "desc")
+    .orderBy("id", "desc")
+    .limit(10)
+    .execute();
+
   return {
     item: toDto(item),
     sources: sources.map((source) => ({
@@ -309,6 +318,21 @@ export async function getContent(
       byteSize: asset.byte_size,
       sha256: asset.sha256,
       createdAt: asset.created_at.toISOString(),
+    })),
+    extractions: extractions.map((extraction) => ({
+      id: extraction.id,
+      sourceUrl: extraction.source_url,
+      finalUrl: extraction.final_url,
+      extractor: extraction.extractor as "trafilatura",
+      extractorVersion: extraction.extractor_version,
+      title: extraction.title,
+      author: extraction.author,
+      publishedDate: extraction.published_date,
+      language: extraction.language,
+      text: extraction.extracted_text,
+      wordCount: extraction.word_count,
+      contentSha256: extraction.content_sha256,
+      extractedAt: extraction.extracted_at.toISOString(),
     })),
   };
 }

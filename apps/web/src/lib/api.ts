@@ -11,6 +11,7 @@ import {
   assetVerificationResponseSchema,
   contentDetailResponseSchema,
   inboxResponseSchema,
+  webExtractionResponseSchema,
 } from "@pie/contracts/content";
 
 type RuntimeSchema<T> = {
@@ -66,6 +67,16 @@ export function getInbox(signal?: AbortSignal): Promise<InboxResponseDto> {
 
 export function getContentDetail(id: string, signal?: AbortSignal): Promise<ContentDetailDto> {
   return request(`/api/inbox/${encodeURIComponent(id)}`, contentDetailResponseSchema, { signal });
+}
+
+export function extractWebPage(
+  contentId: string,
+): Promise<{ extraction: ContentDetailDto["extractions"][number] }> {
+  return request(
+    `/api/inbox/${encodeURIComponent(contentId)}/extract`,
+    webExtractionResponseSchema,
+    { method: "POST" },
+  );
 }
 
 export function createCapture(input: CreateCaptureInput, idempotencyKey: string): Promise<CaptureResultDto> {
