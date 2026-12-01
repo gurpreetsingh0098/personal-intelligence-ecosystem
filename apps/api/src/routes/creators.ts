@@ -3,6 +3,7 @@ import type { Kysely } from "kysely";
 import { z } from "zod";
 import type { DatabaseSchema } from "../db/types.js";
 import { CreatorAccountNotFoundError } from "../services/creator-service.js";
+import { listCreatorCollectionCreatorIds } from "../services/creator-collection-service.js";
 import {
   CreatorLabelNotFoundError,
   assignCreatorLabel,
@@ -23,6 +24,7 @@ const listQuerySchema = z.object({
   q: z.string().trim().max(100).default(""),
   status: z.enum(["all", "active", "paused", "unfollowed", "not_followed"]).default("all"),
   labelId: z.uuid().optional(),
+  collectionId: z.uuid().optional(),
 });
 const followStatusSchema = z.object({ status: z.enum(["active", "paused"]) });
 
@@ -37,12 +39,24 @@ export function createCreatorsRouter(db: Kysely<DatabaseSchema>): Router {
       });
       return;
     }
-    const { q, status, labelId } = parsed.data;
+    const { q, status, labelId, collectionId } = parsed.data;
+    const collectionCreatorIds = collectionId
+      ? await listCreatorCollectionCreatorIds(db, collectionId)
+      : undefined;
+    if (collectionId && collectionCreatorIds === null) {
+      response.status(404).json({
+        error: { code: "CREATOR_COLLECTION_NOT_FOUND", message: "The creator collection does not exist." },
+      });
+      return;
+    }
     const [creators, labels] = await Promise.all([
       listCreatorWorkspace(db, {
         status,
         query: q,
         ...(labelId ? { labelId } : {}),
+        ...(collectionCreatorIds !== undefined && collectionCreatorIds !== null
+          ? { creatorAccountIds: collectionCreatorIds }
+          : {}),
       }),
       listCreatorLabels(db),
     ]);

@@ -156,7 +156,24 @@ export interface CreatorLabelAssignmentsTable {
   assigned_at: DateTimeColumn;
 }
 
+export interface CreatorCollectionsTable {
+  id: string;
+  name: string;
+  description: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface CreatorCollectionMembersTable {
+  collection_id: string;
+  creator_account_id: string;
+  sort_order: number;
+  added_at: DateTimeColumn;
+}
+
 export interface DatabaseSchema {
+  creator_collections: CreatorCollectionsTable;
+  creator_collection_members: CreatorCollectionMembersTable;
   creator_labels: CreatorLabelsTable;
   creator_label_assignments: CreatorLabelAssignmentsTable;
   creator_subscriptions: CreatorSubscriptionsTable;

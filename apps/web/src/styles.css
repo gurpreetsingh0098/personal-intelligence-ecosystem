@@ -448,3 +448,41 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .creator-card-label[data-color="green"] { color: #47765d; background: #edf6f0; }
 .creator-card-label[data-color="amber"] { color: #8a672d; background: #faf3e5; }
 .creator-card-label[data-color="rose"] { color: #9a5967; background: #faeff2; }
+
+
+/* Saved creator collections */
+.creator-collection-manager { display: grid; gap: 13px; padding: 16px 18px; border: 1px solid #e5e8ed; border-radius: 12px; background: #fff; box-shadow: 0 5px 18px #24304706; }
+.creator-collection-manager-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.creator-collection-manager-heading h2 { margin: 5px 0 0; color: #45505d; font-size: 13px; font-weight: 680; }
+.creator-collection-manager-heading p:not(.panel-eyebrow) { max-width: 420px; margin: 6px 0 0; color: #87919d; font-size: 9px; line-height: 1.6; }
+.creator-collection-create-form, .creator-collection-edit-form, .creator-collection-assign-form { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.creator-collection-create-form input, .creator-collection-edit-form input, .creator-collection-assign-form select { min-width: 125px; height: 32px; padding: 0 9px; border: 1px solid #e5e8ed; border-radius: 7px; color: #596471; background: #fff; font-size: 9px; }
+.creator-collection-create-form input { width: 150px; }
+.creator-collection-create-form input:nth-of-type(2) { width: 190px; }
+.creator-collection-edit-form input { width: 140px; }
+.creator-collection-list { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.creator-collection-item { display: flex; align-items: center; gap: 5px; padding: 3px 5px; border: 1px solid #edf0f3; border-radius: 8px; background: #fcfcfd; }
+.creator-collection-chip { display: inline-flex; min-height: 28px; align-items: center; gap: 8px; padding: 0 9px; border: 1px solid transparent; border-radius: 7px; color: #586371; background: #f1f3f6; font-size: 9px; font-weight: 650; }
+.creator-collection-chip small { opacity: .7; font-size: 8px; font-variant-numeric: tabular-nums; }
+.creator-collection-chip.selected { border-color: #aaa6e8; color: #5c57a9; background: #f6f5ff; box-shadow: 0 0 0 2px #6b63d910; }
+.creator-collection-item .text-button { padding: 4px 5px; font-size: 8px; }
+.creator-collection-selection { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 11px; border: 1px solid #ececf6; border-radius: 8px; color: #7772a8; background: #fafaff; font-size: 9px; }
+.creator-collection-selection > div { display: grid; gap: 4px; min-width: 0; }
+.creator-collection-selection strong { color: #514d91; font-size: 10px; }
+.creator-collection-selection span { color: #8b87b3; font-size: 8px; }
+.creator-collection-selection > span { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.creator-collection-current-membership { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid #ececf6; border-radius: 8px; color: #76718f; background: #fafaff; font-size: 9px; }
+.creator-collection-current-membership strong { color: #554f9c; }
+.creator-collection-order-note { margin: 9px 0 0; color: #89939e; font-size: 8px; line-height: 1.6; }
+.creator-collection-order-button { display: inline-grid; width: 25px; height: 25px; place-items: center; border: 1px solid #e7e8ef; border-radius: 6px; color: #6e6aab; background: #fff; font-size: 12px; }
+.creator-collection-order-button:hover:not(:disabled) { border-color: #aaa6e8; background: #f8f7ff; }
+.creator-collection-order-button:disabled { opacity: .35; cursor: not-allowed; }
+@media (max-width: 850px) {
+  .creator-collection-manager-heading { flex-direction: column; }
+  .creator-collection-create-form { width: 100%; }
+}
+@media (max-width: 520px) {
+  .creator-collection-create-form input, .creator-collection-create-form input:nth-of-type(2) { width: 100%; flex: 1 1 100%; }
+  .creator-collection-selection, .creator-collection-current-membership { align-items: flex-start; flex-direction: column; }
+  .creator-collection-assign-form select { flex: 1 1 100%; }
+}
