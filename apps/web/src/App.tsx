@@ -442,7 +442,9 @@ export default function App() {
                           {label}
                         </button>
                       ))}
-                      <span className="filter-result-count">{items.length} of {totalItems}</span>
+                      <span className="filter-result-count">
+                        {items.length} of {totalItems}
+                      </span>
                     </fieldset>
                   </div>
 

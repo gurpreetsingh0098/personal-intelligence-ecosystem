@@ -1764,16 +1764,23 @@ describe("GET /api/inbox full-text search", () => {
     expect(extracted.body.total).toBe(1);
     expect(extracted.body.items[0].id).toBe(capture.body.item.id);
 
-    const filtered = await request(app)
-      .get("/api/inbox?q=provenance%20checksum&kind=text")
-      .expect(200);
+    const filtered = await request(app).get("/api/inbox?q=provenance%20checksum&kind=text").expect(200);
     expect(filtered.body).toMatchObject({ items: [], total: 0 });
   });
 
   it("paginates results, excludes deleted content and returns total counts", async () => {
-    const first = await request(app).post("/api/captures").send({ text: "Nebula orchid first note" }).expect(201);
-    const second = await request(app).post("/api/captures").send({ text: "Nebula orchid second note" }).expect(201);
-    const deleted = await request(app).post("/api/captures").send({ text: "Nebula orchid deleted note" }).expect(201);
+    const first = await request(app)
+      .post("/api/captures")
+      .send({ text: "Nebula orchid first note" })
+      .expect(201);
+    const second = await request(app)
+      .post("/api/captures")
+      .send({ text: "Nebula orchid second note" })
+      .expect(201);
+    const deleted = await request(app)
+      .post("/api/captures")
+      .send({ text: "Nebula orchid deleted note" })
+      .expect(201);
     await db
       .updateTable("content_items")
       .set({ deleted_at: new Date() })
@@ -1799,11 +1806,16 @@ describe("GET /api/inbox full-text search", () => {
   it("validates pagination and search bounds", async () => {
     await request(app).get("/api/inbox?limit=101").expect(400);
     await request(app).get("/api/inbox?offset=-1").expect(400);
-    await request(app).get(`/api/inbox?q=${"x".repeat(121)}`).expect(400);
+    await request(app)
+      .get(`/api/inbox?q=${"x".repeat(121)}`)
+      .expect(400);
   });
 
   it("returns no matches for punctuation-only or sub-token queries", async () => {
-    await request(app).post("/api/captures").send({ text: "A note about private knowledge graphs" }).expect(201);
+    await request(app)
+      .post("/api/captures")
+      .send({ text: "A note about private knowledge graphs" })
+      .expect(201);
     const punctuation = await request(app).get("/api/inbox?q=%2B%2A%28%29%22").expect(200);
     const shortToken = await request(app).get("/api/inbox?q=AI").expect(200);
     expect(punctuation.body).toMatchObject({ items: [], total: 0 });

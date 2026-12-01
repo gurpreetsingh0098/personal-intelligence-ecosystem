@@ -264,7 +264,11 @@ export interface InboxResult {
 }
 
 function buildFullTextExpression(query: string): string {
-  const tokens = query.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+  const tokens =
+    query
+      .normalize("NFKC")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]{3,}/gu) ?? [];
   return [...new Set(tokens)].map((token) => `+${token}*`).join(" ");
 }
 
@@ -337,10 +341,7 @@ export async function getInbox(
     .selectFrom("content_items")
     .select(({ fn }) => fn.countAll<number>().as("total"))
     .where("deleted_at", "is", null);
-  const itemQuery = db
-    .selectFrom("content_items")
-    .selectAll()
-    .where("deleted_at", "is", null);
+  const itemQuery = db.selectFrom("content_items").selectAll().where("deleted_at", "is", null);
   const countResult = options.kind
     ? await countQuery.where("kind", "=", options.kind).executeTakeFirstOrThrow()
     : await countQuery.executeTakeFirstOrThrow();
