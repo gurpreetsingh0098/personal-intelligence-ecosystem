@@ -290,6 +290,50 @@ export const creatorLabelActionResponseSchema = z.object({
   success: z.literal(true),
 });
 
+
+export const creatorCollectionInputSchema = z.object({
+  name: z.string().trim().min(1).max(64),
+  description: z.string().trim().max(280).nullable().optional(),
+});
+
+export const creatorCollectionUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(64).optional(),
+    description: z.string().trim().max(280).nullable().optional(),
+  })
+  .refine((value) => Object.keys(value).length > 0, "At least one collection field must be updated.");
+
+export const creatorCollectionSchema = z.object({
+  id: z.uuid(),
+  name: z.string().min(1).max(64),
+  description: z.string().nullable(),
+  creatorCount: z.number().int().nonnegative(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const creatorCollectionsResponseSchema = z.object({
+  collections: z.array(creatorCollectionSchema),
+});
+
+export const creatorCollectionResponseSchema = z.object({
+  collection: creatorCollectionSchema,
+});
+
+export const creatorCollectionOrderInputSchema = z
+  .object({
+    creatorIds: z.array(z.uuid()).max(250),
+  })
+  .superRefine((value, context) => {
+    if (new Set(value.creatorIds).size !== value.creatorIds.length) {
+      context.addIssue({
+        code: "custom",
+        message: "A creator may appear only once in a collection order.",
+        path: ["creatorIds"],
+      });
+    }
+  });
+
 export const creatorWorkspaceItemSchema = z.object({
   account: creatorAccountSchema,
   profile: creatorProfileSnapshotSchema.nullable(),
@@ -341,3 +385,8 @@ export type CreatorLabelUpdateInput = z.infer<typeof creatorLabelUpdateSchema>;
 export type CreatorLabelDto = z.infer<typeof creatorLabelSchema>;
 export type CreatorLabelSummaryDto = z.infer<typeof creatorLabelSummarySchema>;
 export type CreatorLabelsResponseDto = z.infer<typeof creatorLabelsResponseSchema>;
+
+export type CreatorCollectionInput = z.infer<typeof creatorCollectionInputSchema>;
+export type CreatorCollectionUpdateInput = z.infer<typeof creatorCollectionUpdateSchema>;
+export type CreatorCollectionDto = z.infer<typeof creatorCollectionSchema>;
+export type CreatorCollectionSummaryDto = z.infer<typeof creatorCollectionSchema>;

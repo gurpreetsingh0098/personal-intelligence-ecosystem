@@ -1,6 +1,10 @@
 import type { CaptureResultDto, CreateCaptureInput } from "@pie/contracts/capture";
 import { captureResultSchema } from "@pie/contracts/capture";
 import type {
+  CreatorCollectionDto,
+  CreatorCollectionInput,
+  CreatorCollectionUpdateInput,
+  CreatorCollectionsResponseDto,
   CreatorDetailDto,
   CreatorSubscriptionDto,
   CreatorSubscriptionStatus,
@@ -11,6 +15,8 @@ import type {
   CreatorLabelsResponseDto,
 } from "@pie/contracts/creator";
 import {
+  creatorCollectionResponseSchema,
+  creatorCollectionsResponseSchema,
   creatorDetailResponseSchema,
   creatorSubscriptionResponseSchema,
   creatorWorkspaceResponseSchema,
@@ -163,9 +169,11 @@ export function getCreators(
   query = "",
   signal?: AbortSignal,
   labelId?: string,
+  collectionId?: string,
 ): Promise<CreatorWorkspaceResponseDto> {
   const params = new URLSearchParams({ status, q: query });
   if (labelId) params.set("labelId", labelId);
+  if (collectionId) params.set("collectionId", collectionId);
   return request(`/api/creators?${params.toString()}`, creatorWorkspaceResponseSchema, { signal });
 }
 
@@ -235,5 +243,70 @@ export function removeCreatorLabel(creatorId: string, labelId: string): Promise<
     `/api/creators/${encodeURIComponent(creatorId)}/labels/${encodeURIComponent(labelId)}`,
     creatorLabelActionResponseSchema,
     { method: "DELETE" },
+  );
+}
+
+export function getCreatorCollections(signal?: AbortSignal): Promise<CreatorCollectionsResponseDto> {
+  return request("/api/creator-collections", creatorCollectionsResponseSchema, { signal });
+}
+
+export function createCreatorCollection(
+  input: CreatorCollectionInput,
+): Promise<{ collection: CreatorCollectionDto }> {
+  return request("/api/creator-collections", creatorCollectionResponseSchema, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateCreatorCollection(
+  id: string,
+  input: CreatorCollectionUpdateInput,
+): Promise<{ collection: CreatorCollectionDto }> {
+  return request(
+    `/api/creator-collections/${encodeURIComponent(id)}`,
+    creatorCollectionResponseSchema,
+    { method: "PATCH", body: JSON.stringify(input) },
+  );
+}
+
+export function deleteCreatorCollection(id: string): Promise<{ success: true }> {
+  return request(
+    `/api/creator-collections/${encodeURIComponent(id)}`,
+    creatorLabelActionResponseSchema,
+    { method: "DELETE" },
+  );
+}
+
+export function addCreatorToCollection(
+  collectionId: string,
+  creatorId: string,
+): Promise<{ success: true }> {
+  return request(
+    `/api/creator-collections/${encodeURIComponent(collectionId)}/creators/${encodeURIComponent(creatorId)}`,
+    creatorLabelActionResponseSchema,
+    { method: "PUT" },
+  );
+}
+
+export function removeCreatorFromCollection(
+  collectionId: string,
+  creatorId: string,
+): Promise<{ success: true }> {
+  return request(
+    `/api/creator-collections/${encodeURIComponent(collectionId)}/creators/${encodeURIComponent(creatorId)}`,
+    creatorLabelActionResponseSchema,
+    { method: "DELETE" },
+  );
+}
+
+export function reorderCreatorCollection(
+  collectionId: string,
+  creatorIds: string[],
+): Promise<{ success: true }> {
+  return request(
+    `/api/creator-collections/${encodeURIComponent(collectionId)}/order`,
+    creatorLabelActionResponseSchema,
+    { method: "PATCH", body: JSON.stringify({ creatorIds }) },
   );
 }

@@ -1,21 +1,29 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type {
+  CreatorCollectionDto,
   CreatorDetailDto,
   CreatorLabelColor,
   CreatorLabelSummaryDto,
   CreatorWorkspaceItemDto,
 } from "@pie/contracts/creator";
 import {
+  addCreatorToCollection,
   assignCreatorLabel,
+  createCreatorCollection,
   createCreatorLabel,
+  deleteCreatorCollection,
   deleteCreatorLabel,
   followCreator,
+  getCreatorCollections,
   getCreatorDetail,
   getCreators,
+  removeCreatorFromCollection,
   removeCreatorLabel,
+  reorderCreatorCollection,
   setCreatorFollowStatus,
   unfollowCreator,
+  updateCreatorCollection,
   updateCreatorLabel,
 } from "./lib/api";
 import type { CreatorWorkspaceFilter } from "./lib/api";
@@ -71,6 +79,15 @@ export default function CreatorWorkspace() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<CreatorWorkspaceFilter>("all");
   const [labels, setLabels] = useState<CreatorLabelSummaryDto[]>([]);
+  const [collections, setCollections] = useState<CreatorCollectionDto[]>([]);
+  const [selectedCollectionId, setSelectedCollectionId] = useState("");
+  const [newCollectionName, setNewCollectionName] = useState("");
+  const [newCollectionDescription, setNewCollectionDescription] = useState("");
+  const [editingCollectionId, setEditingCollectionId] = useState<string | null>(null);
+  const [editingCollectionName, setEditingCollectionName] = useState("");
+  const [editingCollectionDescription, setEditingCollectionDescription] = useState("");
+  const [collectionToAdd, setCollectionToAdd] = useState("");
+  const [collectionBusy, setCollectionBusy] = useState(false);
   const [selectedLabelId, setSelectedLabelId] = useState("");
   const [newLabelName, setNewLabelName] = useState("");
   const [newLabelColor, setNewLabelColor] = useState<CreatorLabelColor>("slate");
@@ -93,7 +110,13 @@ export default function CreatorWorkspace() {
     const controller = new AbortController();
     setLoadState("loading");
     setLoadError("");
-    void getCreators(filter, query, controller.signal, selectedLabelId || undefined)
+    void getCreators(
+      filter,
+      query,
+      controller.signal,
+      selectedLabelId || undefined,
+      selectedCollectionId || undefined,
+    )
       .then((result) => {
         setCreators(result.creators);
         setLabels(result.labels);
@@ -110,12 +133,29 @@ export default function CreatorWorkspace() {
         setLoadState("error");
       });
     return () => controller.abort();
-  }, [filter, query, reloadVersion, selectedLabelId]);
+  }, [filter, query, reloadVersion, selectedLabelId, selectedCollectionId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getCreatorCollections(controller.signal)
+      .then((result) => {
+        setCollections(result.collections);
+        setSelectedCollectionId((current) =>
+          current && result.collections.some((collection) => collection.id === current) ? current : "",
+        );
+      })
+      .catch((error: unknown) => {
+        if (isAbortError(error)) return;
+        setNotice(error instanceof Error ? error.message : "Creator collections could not be loaded.");
+      });
+    return () => controller.abort();
+  }, [reloadVersion]);
 
   useEffect(() => {
     // A selection change invalidates any unsubmitted label assignment.
     void selectedId;
     setLabelToAdd("");
+    setCollectionToAdd("");
   }, [selectedId]);
 
   useEffect(() => {
@@ -254,6 +294,131 @@ export default function CreatorWorkspace() {
     }
   }
 
+  async function handleCreateCollection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = newCollectionName.trim();
+    if (!name || collectionBusy) return;
+    setCollectionBusy(true);
+    try {
+      const result = await createCreatorCollection({
+        name,
+        description: newCollectionDescription.trim() || null,
+      });
+      setNewCollectionName("");
+      setNewCollectionDescription("");
+      setSelectedCollectionId(result.collection.id);
+      setFilter("all");
+      setSelectedLabelId("");
+      setQuery("");
+      setNotice(`Created collection “${result.collection.name}”.`);
+      setReloadVersion((current) => current + 1);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The collection could not be created.");
+    } finally {
+      setCollectionBusy(false);
+    }
+  }
+
+  function beginEditCollection(collection: CreatorCollectionDto) {
+    setEditingCollectionId(collection.id);
+    setEditingCollectionName(collection.name);
+    setEditingCollectionDescription(collection.description ?? "");
+  }
+
+  async function handleUpdateCollection(event: FormEvent<HTMLFormElement>, collectionId: string) {
+    event.preventDefault();
+    const name = editingCollectionName.trim();
+    if (!name || collectionBusy) return;
+    setCollectionBusy(true);
+    try {
+      await updateCreatorCollection(collectionId, {
+        name,
+        description: editingCollectionDescription.trim() || null,
+      });
+      setEditingCollectionId(null);
+      setNotice("Creator collection updated.");
+      setReloadVersion((current) => current + 1);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The collection could not be updated.");
+    } finally {
+      setCollectionBusy(false);
+    }
+  }
+
+  async function handleDeleteCollection(collection: CreatorCollectionDto) {
+    if (collectionBusy) return;
+    const confirmed = window.confirm(
+      `Delete “${collection.name}”? This removes only the collection and its memberships. Creator accounts and saved content stay in your library.`,
+    );
+    if (!confirmed) return;
+    setCollectionBusy(true);
+    try {
+      await deleteCreatorCollection(collection.id);
+      if (selectedCollectionId === collection.id) setSelectedCollectionId("");
+      if (editingCollectionId === collection.id) setEditingCollectionId(null);
+      setNotice(`Deleted collection “${collection.name}”. Creator accounts and saved content were kept.`);
+      setReloadVersion((current) => current + 1);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The collection could not be deleted.");
+    } finally {
+      setCollectionBusy(false);
+    }
+  }
+
+  async function handleAddCreatorToCollection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedId || !collectionToAdd || collectionBusy) return;
+    setCollectionBusy(true);
+    try {
+      await addCreatorToCollection(collectionToAdd, selectedId);
+      const collection = collections.find((item) => item.id === collectionToAdd);
+      setNotice(collection ? `Added creator to “${collection.name}”.` : "Creator added to collection.");
+      setCollectionToAdd("");
+      setReloadVersion((current) => current + 1);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The creator could not be added to the collection.");
+    } finally {
+      setCollectionBusy(false);
+    }
+  }
+
+  async function handleRemoveCreatorFromCollection() {
+    if (!selectedId || !selectedCollectionId || collectionBusy) return;
+    setCollectionBusy(true);
+    try {
+      await removeCreatorFromCollection(selectedCollectionId, selectedId);
+      setNotice("Creator removed from this collection. The creator and saved content remain in your library.");
+      setReloadVersion((current) => current + 1);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The creator could not be removed from the collection.");
+    } finally {
+      setCollectionBusy(false);
+    }
+  }
+
+  const canReorderCollection =
+    Boolean(selectedCollectionId) && filter === "all" && query.trim() === "" && !selectedLabelId;
+
+  async function moveCreatorInCollection(creatorId: string, direction: -1 | 1) {
+    if (!selectedCollectionId || !canReorderCollection || collectionBusy) return;
+    const ids = creators.map((creator) => creator.account.id);
+    const index = ids.indexOf(creatorId);
+    const targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= ids.length) return;
+    [ids[index], ids[targetIndex]] = [ids[targetIndex]!, ids[index]!];
+    setCollectionBusy(true);
+    try {
+      await reorderCreatorCollection(selectedCollectionId, ids);
+      setNotice("Collection order saved.");
+      setReloadVersion((current) => current + 1);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The collection order could not be saved. Reload and try again.");
+      setReloadVersion((current) => current + 1);
+    } finally {
+      setCollectionBusy(false);
+    }
+  }
+
   function renderActions(creator: CreatorWorkspaceItemDto) {
     const id = creator.account.id;
     const status = creator.subscription?.status ?? null;
@@ -318,6 +483,8 @@ export default function CreatorWorkspace() {
   const activeCount = creators.filter((creator) => creator.subscription?.status === "active").length;
   const assignedLabelIds = new Set(detail?.creator.labels.map((label) => label.id) ?? []);
   const availableLabels = labels.filter((label) => !assignedLabelIds.has(label.id));
+  const selectedCollection =
+    collections.find((collection) => collection.id === selectedCollectionId) ?? null;
 
   return (
     <section className="creator-workspace" aria-label="Creator library">
@@ -452,6 +619,107 @@ export default function CreatorWorkspace() {
           <p className="creator-label-empty">
             No labels yet. Create one to organize creators across your library.
           </p>
+        )}
+      </section>
+
+      <section className="creator-collection-manager" aria-label="Saved creator collections">
+        <div className="creator-collection-manager-heading">
+          <div>
+            <p className="panel-eyebrow">CURATED GROUPS</p>
+            <h2>Creator collections</h2>
+            <p>Group creators for a project or research thread. Collections never change source-platform follow state.</p>
+          </div>
+          <form className="creator-collection-create-form" onSubmit={handleCreateCollection}>
+            <label className="sr-only" htmlFor="new-creator-collection-name">Collection name</label>
+            <input
+              id="new-creator-collection-name"
+              value={newCollectionName}
+              onChange={(event) => setNewCollectionName(event.target.value)}
+              maxLength={64}
+              placeholder="Collection name"
+            />
+            <label className="sr-only" htmlFor="new-creator-collection-description">Collection description</label>
+            <input
+              id="new-creator-collection-description"
+              value={newCollectionDescription}
+              onChange={(event) => setNewCollectionDescription(event.target.value)}
+              maxLength={280}
+              placeholder="Description (optional)"
+            />
+            <button className="creator-action-button primary" type="submit" disabled={collectionBusy || !newCollectionName.trim()}>
+              {collectionBusy ? "Saving…" : "Create collection"}
+            </button>
+          </form>
+        </div>
+        <div className="creator-collection-list" aria-label="Available creator collections">
+          <button
+            className={`creator-collection-chip${!selectedCollectionId ? " selected" : ""}`}
+            type="button"
+            aria-pressed={!selectedCollectionId}
+            onClick={() => setSelectedCollectionId("")}
+          >
+            All creators <small>{creators.length}</small>
+          </button>
+          {collections.map((collection) => (
+            <div className="creator-collection-item" key={collection.id}>
+              {editingCollectionId === collection.id ? (
+                <form className="creator-collection-edit-form" onSubmit={(event) => void handleUpdateCollection(event, collection.id)}>
+                  <input
+                    aria-label="Collection name"
+                    value={editingCollectionName}
+                    onChange={(event) => setEditingCollectionName(event.target.value)}
+                    maxLength={64}
+                  />
+                  <input
+                    aria-label="Collection description"
+                    value={editingCollectionDescription}
+                    onChange={(event) => setEditingCollectionDescription(event.target.value)}
+                    maxLength={280}
+                    placeholder="Description"
+                  />
+                  <button className="text-button" type="submit" disabled={collectionBusy}>Save</button>
+                  <button className="text-button" type="button" onClick={() => setEditingCollectionId(null)}>Cancel</button>
+                </form>
+              ) : (
+                <>
+                  <button
+                    className={`creator-collection-chip${selectedCollectionId === collection.id ? " selected" : ""}`}
+                    type="button"
+                    aria-pressed={selectedCollectionId === collection.id}
+                    onClick={() => {
+                      setSelectedCollectionId((current) => current === collection.id ? "" : collection.id);
+                      setFilter("all");
+                      setSelectedLabelId("");
+                      setQuery("");
+                    }}
+                  >
+                    <span>{collection.name}</span>
+                    <small>{collection.creatorCount}</small>
+                  </button>
+                  <button className="text-button" type="button" onClick={() => beginEditCollection(collection)}>Edit</button>
+                  <button
+                    className="text-button creator-label-delete"
+                    type="button"
+                    disabled={collectionBusy}
+                    onClick={() => void handleDeleteCollection(collection)}
+                  >
+                    Delete
+                  </button>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+        {selectedCollection ? (
+          <div className="creator-collection-selection">
+            <div>
+              <strong>{selectedCollection.name}</strong>
+              {selectedCollection.description ? <span>{selectedCollection.description}</span> : null}
+            </div>
+            <span>{selectedCollection.creatorCount} creator{selectedCollection.creatorCount === 1 ? "" : "s"}</span>
+          </div>
+        ) : (
+          <p className="creator-label-empty">Create a collection, then add creators from their profile panel.</p>
         )}
       </section>
 
@@ -592,7 +860,29 @@ export default function CreatorWorkspace() {
                           ›
                         </span>
                       </button>
-                      <div className="creator-card-actions">{renderActions(creator)}</div>
+                      <div className="creator-card-actions">
+                        {canReorderCollection ? (
+                          <>
+                            <button
+                              className="creator-collection-order-button"
+                              type="button"
+                              aria-label={`Move ${name} earlier in collection`}
+                              title="Move earlier"
+                              disabled={collectionBusy || creators.findIndex((item) => item.account.id === id) === 0}
+                              onClick={() => void moveCreatorInCollection(id, -1)}
+                            >↑</button>
+                            <button
+                              className="creator-collection-order-button"
+                              type="button"
+                              aria-label={`Move ${name} later in collection`}
+                              title="Move later"
+                              disabled={collectionBusy || creators.findIndex((item) => item.account.id === id) === creators.length - 1}
+                              onClick={() => void moveCreatorInCollection(id, 1)}
+                            >↓</button>
+                          </>
+                        ) : null}
+                        {renderActions(creator)}
+                      </div>
                     </article>
                   );
                 })}
@@ -671,6 +961,55 @@ export default function CreatorWorkspace() {
                   <span>Profile snapshots</span>
                 </div>
               </div>
+              <section className="creator-detail-section">
+                <div className="section-title-row">
+                  <div>
+                    <p className="panel-eyebrow">CURATED GROUPS</p>
+                    <h3>Collection membership</h3>
+                  </div>
+                  <span className="source-count">{selectedCollection ? "1 selected" : "—"}</span>
+                </div>
+                {selectedCollection ? (
+                  <div className="creator-collection-current-membership">
+                    <span>Included in <strong>{selectedCollection.name}</strong></span>
+                    <button
+                      className="text-button creator-label-delete"
+                      type="button"
+                      disabled={collectionBusy}
+                      onClick={() => void handleRemoveCreatorFromCollection()}
+                    >
+                      Remove from collection
+                    </button>
+                  </div>
+                ) : (
+                  <p className="muted-copy">Select a collection above to inspect and arrange its members.</p>
+                )}
+                {collections.length > 0 ? (
+                  <form className="creator-collection-assign-form" onSubmit={handleAddCreatorToCollection}>
+                    <label className="sr-only" htmlFor="creator-collection-to-add">Add creator to collection</label>
+                    <select
+                      id="creator-collection-to-add"
+                      value={collectionToAdd}
+                      onChange={(event) => setCollectionToAdd(event.target.value)}
+                    >
+                      <option value="">Choose a collection</option>
+                      {collections.map((collection) => (
+                        <option value={collection.id} key={collection.id}>{collection.name}</option>
+                      ))}
+                    </select>
+                    <button className="creator-action-button" type="submit" disabled={collectionBusy || !collectionToAdd}>
+                      Add to collection
+                    </button>
+                  </form>
+                ) : (
+                  <p className="muted-copy">Create a collection above to group this creator.</p>
+                )}
+                {selectedCollection ? (
+                  <p className="creator-collection-order-note">
+                    Use the up/down controls in the directory to change this collection’s manual order. Reordering is enabled when the collection is the only active filter.
+                  </p>
+                ) : null}
+              </section>
               <section className="creator-detail-section">
                 <div className="section-title-row">
                   <div>

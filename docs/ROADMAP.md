@@ -6,7 +6,7 @@
 - [x] Document product principles, system boundaries and the reuse-first engineering policy.
 - [x] Complete the first open-source landscape audit and record adoption decisions.
 - [x] Select MariaDB 11.8.10 LTS for relational storage and initial native vector search; defer Qdrant pending representative benchmarks.
-- [x] Select Valkey 8.1.12 and BullMQ 6.7.10 + ioredis 6.1.0 for the prototype queue; verify retries, deduplication, concurrency, worker restart and AOF restart recovery in CI.
+- [x] Select Valkey 9.2.1 and BullMQ 6.7.10 + ioredis 6.1.0 for the prototype queue; verify AOF volume upgrade from 8.1.12, retries, deduplication, concurrency, worker restart and AOF recovery in CI.
 - [x] Validate MariaDB vector indexing and Kysely 0.29.9 + mysql2 3.24.6 migrations, typed queries and native vector SQL in CI.
 - [x] Add the main GitHub Actions workflow for Biome, TypeScript typechecks/builds, Ruff, Python tests and Compose validation.
 - [x] Establish the initial Biome/Ruff formatting and lint baseline.
@@ -44,7 +44,7 @@
 - [ ] Capture stable creator identity references and public profile observations from authorized platform APIs/exports.
 - [x] Add creator search/filter and a creator detail view with profile history and attributed content; use initials until safe local avatar caching is supported.
 - [x] Add user-defined creator labels with bounded colors, assign/remove controls and directory filtering.
-- [ ] Add saved creator collections/groupings with membership management and manual ordering.
+- [x] Add saved creator collections/groupings with membership management and manual ordering (ADR 0014).
 - [x] Add a local creator follow/watch list with active/paused/unfollowed states; retain creator identity and saved content on unfollow.
 
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.

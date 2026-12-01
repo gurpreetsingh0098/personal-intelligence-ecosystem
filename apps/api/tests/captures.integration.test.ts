@@ -101,6 +101,25 @@ async function createCreatorContentFixture() {
   return { contentId, sourceRecordId };
 }
 
+async function createCreatorAccountFixture() {
+  const id = randomUUID();
+  const now = new Date();
+  await db
+    .insertInto("creator_accounts")
+    .values({
+      id,
+      platform: "test",
+      platform_instance: "",
+      external_account_id: randomUUID(),
+      canonical_identity_url: null,
+      canonical_identity_url_hash: null,
+      first_observed_at: now,
+      last_observed_at: now,
+    })
+    .execute();
+  return id;
+}
+
 async function putAssetObject(storage: LocalAssetStore, bytes: Buffer) {
   const staged = await storage.stage(Readable.from([bytes]), 1024);
   try {
@@ -115,6 +134,8 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.deleteFrom("creator_collection_members").execute();
+  await db.deleteFrom("creator_collections").execute();
   await db.deleteFrom("content_creator_attributions").execute();
   await db.deleteFrom("creator_profile_snapshots").execute();
   await db.deleteFrom("creator_subscriptions").execute();
@@ -1703,5 +1724,90 @@ describe("creator follow API", () => {
     const missingLabel = await request(app).put(`/api/creators/${account.id}/labels/${randomUUID()}`);
     expect(missingLabel.status).toBe(404);
     expect(missingLabel.body.error.code).toBe("CREATOR_LABEL_NOT_FOUND");
+  });
+});
+
+
+describe("Creator collections API", () => {
+  it("creates collections, manages idempotent membership and preserves manual order", async () => {
+    const firstCreatorId = await createCreatorAccountFixture();
+    const secondCreatorId = await createCreatorAccountFixture();
+
+    const created = await request(app)
+      .post("/api/creator-collections")
+      .send({ name: "Research", description: "Sources to revisit" })
+      .expect(201);
+
+    const collectionId = created.body.collection.id as string;
+    expect(created.body.collection).toMatchObject({
+      name: "Research",
+      description: "Sources to revisit",
+      creatorCount: 0,
+    });
+
+    await request(app)
+      .post("/api/creator-collections")
+      .send({ name: "research" })
+      .expect(409);
+
+    await request(app)
+      .put(`/api/creator-collections/${collectionId}/creators/${firstCreatorId}`)
+      .expect(200);
+    await request(app)
+      .put(`/api/creator-collections/${collectionId}/creators/${firstCreatorId}`)
+      .expect(200);
+    await request(app)
+      .put(`/api/creator-collections/${collectionId}/creators/${secondCreatorId}`)
+      .expect(200);
+
+    const initialDirectory = await request(app)
+      .get(`/api/creators?collectionId=${collectionId}`)
+      .expect(200);
+    expect(initialDirectory.body.creators.map((creator: { account: { id: string } }) => creator.account.id))
+      .toEqual([firstCreatorId, secondCreatorId]);
+
+    await request(app)
+      .patch(`/api/creator-collections/${collectionId}/order`)
+      .send({ creatorIds: [secondCreatorId, firstCreatorId] })
+      .expect(200);
+
+    const reorderedDirectory = await request(app)
+      .get(`/api/creators?collectionId=${collectionId}`)
+      .expect(200);
+    expect(reorderedDirectory.body.creators.map((creator: { account: { id: string } }) => creator.account.id))
+      .toEqual([secondCreatorId, firstCreatorId]);
+
+    await request(app)
+      .patch(`/api/creator-collections/${collectionId}/order`)
+      .send({ creatorIds: [firstCreatorId] })
+      .expect(409);
+
+    const collections = await request(app).get("/api/creator-collections").expect(200);
+    expect(collections.body.collections).toMatchObject([
+      { id: collectionId, name: "Research", creatorCount: 2 },
+    ]);
+
+    await request(app)
+      .delete(`/api/creator-collections/${collectionId}/creators/${secondCreatorId}`)
+      .expect(200);
+    await request(app)
+      .delete(`/api/creator-collections/${collectionId}/creators/${secondCreatorId}`)
+      .expect(200);
+
+    await request(app).delete(`/api/creator-collections/${collectionId}`).expect(200);
+
+    const preservedCreators = await db
+      .selectFrom("creator_accounts")
+      .select("id")
+      .where("id", "in", [firstCreatorId, secondCreatorId])
+      .execute();
+    expect(preservedCreators).toHaveLength(2);
+    expect(
+      await db
+        .selectFrom("creator_collection_members")
+        .select("creator_account_id")
+        .where("collection_id", "=", collectionId)
+        .execute(),
+    ).toHaveLength(0);
   });
 });

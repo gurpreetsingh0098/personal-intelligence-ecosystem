@@ -214,7 +214,7 @@ The creator follow state is product-specific, and the existing Kysely/MariaDB ac
 
 **Decision: BUILD a small first-party creator-label domain slice and reuse the existing application stack.** The implementation uses case-insensitive unique label names, bounded color tokens, many-to-many creator assignments, idempotent assignment operations and label-filtered directory queries. Deleting a label removes its assignments through a foreign-key cascade; it does not delete creator accounts, attributions or saved content.
 
-Saved creator collections/groupings are not part of this slice. They may need membership ordering, descriptions and collection-specific views, so they remain a separate roadmap decision rather than being conflated with labels.
+Saved creator collections/groupings are implemented separately from labels and follow state in ADR 0014. Collections support descriptions, many-to-many membership and manual ordering without implying platform actions or automatic monitoring.
 
 Automatic monitoring remains deferred. Implementing it still requires a connector capability contract, authorized source selection, durable per-source checkpoints, idempotent queue handlers, bounded retry/rate-limit behavior and explicit user opt-in as set out above.
 

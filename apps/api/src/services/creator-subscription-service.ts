@@ -193,6 +193,7 @@ export async function listCreatorWorkspace(
     status: "all" | "active" | "paused" | "unfollowed" | "not_followed";
     query: string;
     labelId?: string | null;
+    creatorAccountIds?: string[];
   },
 ): Promise<CreatorWorkspaceItemDto[]> {
   let accountQuery = db.selectFrom("creator_accounts").selectAll();
@@ -224,12 +225,25 @@ export async function listCreatorWorkspace(
     );
   }
 
+  if (options.creatorAccountIds !== undefined) {
+    if (options.creatorAccountIds.length === 0) return [];
+    accountQuery = accountQuery.where("id", "in", options.creatorAccountIds);
+  }
+
   const accounts = (await accountQuery
     .orderBy("last_observed_at", "desc")
     .orderBy("id", "desc")
     .limit(250)
     .execute()) as CreatorAccountRow[];
   const items = await buildWorkspaceItems(db, accounts);
+  if (options.creatorAccountIds !== undefined) {
+    const positions = new Map(options.creatorAccountIds.map((id, index) => [id, index]));
+    items.sort(
+      (left, right) =>
+        (positions.get(left.account.id) ?? Number.MAX_SAFE_INTEGER) -
+        (positions.get(right.account.id) ?? Number.MAX_SAFE_INTEGER),
+    );
+  }
   const query = options.query.trim().toLocaleLowerCase();
   if (!query) return items;
   return items.filter((item) => {
