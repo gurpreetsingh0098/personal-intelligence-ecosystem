@@ -12,6 +12,9 @@ The default order of preference is:
 
 This applies to application features, media processing, AI inference, search, document handling, connectors, developer tooling and infrastructure.
 
+For coding-agent skills, specialist reviewers, visual-design workflows and developer tools, use the curated [Development Toolkit](DEVELOPMENT_TOOLKIT.md). It records task triggers, license notes, adoption status and project-specific caveats. The [Browser QA guide](BROWSER_QA.md) defines the local Playwright CLI setup, responsive inspection workflow and planned automated test integration. Listing a project means consider it for a relevant task; it does not approve automatic installation or execution.
+
+
 ## Project licensing
 
 The project-owned source code and documentation are released under the MIT License; see the repository [LICENSE](../LICENSE). This does not change the licenses or terms of third-party dependencies, containers, models/weights, datasets, media, codecs, websites or external services. Preserve upstream notices and verify redistribution rights for every separately supplied artifact.
