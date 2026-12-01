@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Media and AI processing service for the Personal Intelligence Ecosystem"
 requires-python = ">=3.11"
 dependencies = [
-  "aiohttp==3.14.3",
+  "aiohttp==3.14.5",
   "fastapi>=0.115,<1.0",
   "trafilatura==2.4.0",
   "uvicorn[standard]>=0.30,<1.0",
