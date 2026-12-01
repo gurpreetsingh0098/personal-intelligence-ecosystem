@@ -35,8 +35,8 @@ export function createInboxRouter(db: Kysely<DatabaseSchema>, webExtractor?: Web
     const result = await getInbox(db, {
       limit: parsed.data.limit,
       offset: parsed.data.offset,
-      query: parsed.data.q,
-      kind: parsed.data.kind,
+      ...(parsed.data.q ? { query: parsed.data.q } : {}),
+      ...(parsed.data.kind ? { kind: parsed.data.kind } : {}),
     });
     response.status(200).json(result);
   });
