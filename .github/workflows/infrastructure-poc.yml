@@ -113,13 +113,14 @@ jobs:
         run: npm test
 
   bullmq-valkey:
-    name: BullMQ 6.7.10 with Valkey 8.1.12 AOF recovery
+    name: BullMQ 6.7.10 with Valkey 9.2.1 AOF upgrade and recovery
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       VALKEY_HOST: 127.0.0.1
       VALKEY_PORT: 6379
       POC_VALKEY_CONTAINER_NAME: pie-infrastructure-poc-valkey
+      POC_VALKEY_VOLUME_NAME: pie-infrastructure-poc-valkey-data
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -130,33 +131,75 @@ jobs:
           node-version: "24"
           package-manager-cache: false
 
-      - name: Start Valkey with append-only persistence
+      - name: Validate infrastructure Compose configuration
+        run: |
+          cp infra/.env.example infra/.env
+          docker compose --env-file infra/.env -f infra/docker-compose.yml config --quiet
+
+      - name: Create disposable Valkey persistence volume
+        run: docker volume create "${POC_VALKEY_VOLUME_NAME}"
+
+      - name: Seed AOF volume with Valkey 8.1.12
         run: |
           docker run --detach \
             --name "${POC_VALKEY_CONTAINER_NAME}" \
+            --mount "type=volume,source=${POC_VALKEY_VOLUME_NAME},target=/data" \
             --publish 6379:6379 \
             valkey/valkey:8.1.12-alpine \
             valkey-server --appendonly yes
 
+          ready=false
           for attempt in $(seq 1 30); do
             if docker exec "${POC_VALKEY_CONTAINER_NAME}" valkey-cli ping 2>/dev/null | grep -qx PONG; then
-              echo "Valkey is ready."
-              exit 0
+              ready=true
+              break
             fi
             sleep 1
           done
+          if [ "$ready" != "true" ]; then
+            docker logs "${POC_VALKEY_CONTAINER_NAME}"
+            exit 1
+          fi
+          docker exec "${POC_VALKEY_CONTAINER_NAME}" valkey-cli SET pie-valkey-upgrade-marker created-on-8.1.12
+          sleep 2
+          docker stop "${POC_VALKEY_CONTAINER_NAME}"
+          docker rm "${POC_VALKEY_CONTAINER_NAME}"
 
-          docker logs "${POC_VALKEY_CONTAINER_NAME}"
-          exit 1
+      - name: Start Valkey 9.2.1 on the existing AOF volume
+        run: |
+          docker run --detach \
+            --name "${POC_VALKEY_CONTAINER_NAME}" \
+            --mount "type=volume,source=${POC_VALKEY_VOLUME_NAME},target=/data" \
+            --publish 6379:6379 \
+            valkey/valkey:9.2.1-alpine \
+            valkey-server --appendonly yes
+
+          ready=false
+          for attempt in $(seq 1 60); do
+            if docker exec "${POC_VALKEY_CONTAINER_NAME}" valkey-cli ping 2>/dev/null | grep -qx PONG; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "true" ]; then
+            docker logs "${POC_VALKEY_CONTAINER_NAME}"
+            exit 1
+          fi
+          marker="$(docker exec "${POC_VALKEY_CONTAINER_NAME}" valkey-cli GET pie-valkey-upgrade-marker)"
+          test "$marker" = "created-on-8.1.12"
+          echo "PASS: Valkey 9.2.1 loaded the AOF volume created by Valkey 8.1.12."
 
       - name: Install isolated POC dependencies
         working-directory: poc/infrastructure/queue
         run: npm install --ignore-scripts --no-audit --no-fund --no-package-lock
 
-      - name: Verify BullMQ, retries, concurrency and Valkey AOF recovery
+      - name: Verify BullMQ retries, concurrency, worker restart and Valkey 9.2.1 AOF recovery
         working-directory: poc/infrastructure/queue
         run: npm run test:local-aof
 
-      - name: Remove Valkey POC container
+      - name: Remove Valkey POC container and disposable volume
         if: always()
-        run: docker rm --force "${POC_VALKEY_CONTAINER_NAME}" >/dev/null 2>&1 || true
+        run: |
+          docker rm --force "${POC_VALKEY_CONTAINER_NAME}" >/dev/null 2>&1 || true
+          docker volume rm "${POC_VALKEY_VOLUME_NAME}" >/dev/null 2>&1 || true

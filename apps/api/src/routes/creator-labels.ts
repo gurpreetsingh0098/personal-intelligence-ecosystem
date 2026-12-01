@@ -10,10 +10,7 @@ import {
   listCreatorLabels,
   updateCreatorLabel,
 } from "../services/creator-label-service.js";
-import {
-  creatorLabelInputSchema,
-  creatorLabelUpdateSchema,
-} from "@pie/contracts/creator";
+import { creatorLabelInputSchema, creatorLabelUpdateSchema } from "@pie/contracts/creator";
 
 const idSchema = z.uuid();
 

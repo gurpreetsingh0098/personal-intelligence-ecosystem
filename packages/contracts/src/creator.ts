@@ -252,14 +252,7 @@ export const creatorSubscriptionSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 
-export const creatorLabelColorSchema = z.enum([
-  "slate",
-  "blue",
-  "violet",
-  "green",
-  "amber",
-  "rose",
-]);
+export const creatorLabelColorSchema = z.enum(["slate", "blue", "violet", "green", "amber", "rose"]);
 
 export const creatorLabelInputSchema = z.object({
   name: z.string().trim().min(1).max(48),
