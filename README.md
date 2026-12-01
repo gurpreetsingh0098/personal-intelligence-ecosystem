@@ -53,6 +53,8 @@ This is a **modular monolith with a separately deployable processing service**, 
       DATA_MODEL.md
       OPEN_SOURCE_ADOPTION.md
       OPEN_SOURCE_EVALUATION.md
+      DEVELOPMENT_TOOLKIT.md
+      BROWSER_QA.md
       PUBLIC_RELEASE_CHECKLIST.md
       ROADMAP.md
       SECURITY.md
@@ -215,6 +217,8 @@ See [Infrastructure POCs](poc/infrastructure/README.md) for reproducible MariaDB
 - [Data model](docs/DATA_MODEL.md)
 - [Open-source adoption policy](docs/OPEN_SOURCE_ADOPTION.md)
 - [Open-source landscape evaluation](docs/OPEN_SOURCE_EVALUATION.md)
+- [Curated AI development toolkit and skill routing](docs/DEVELOPMENT_TOOLKIT.md)
+- [Browser QA, responsive inspection and visual testing](docs/BROWSER_QA.md)
 - [Public-release checklist](docs/PUBLIC_RELEASE_CHECKLIST.md)
 - [Contributing](CONTRIBUTING.md)
 - [Roadmap](docs/ROADMAP.md)
