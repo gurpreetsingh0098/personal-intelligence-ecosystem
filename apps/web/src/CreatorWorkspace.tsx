@@ -1040,8 +1040,8 @@ export default function CreatorWorkspace() {
                 {collections.length > 0 ? (
                   <form className="creator-collection-assign-form" onSubmit={handleAddCreatorToCollection}>
                     <label className="sr-only" htmlFor="creator-collection-to-add">
-                        Add creator to collection
-                      </label>
+                      Add creator to collection
+                    </label>
                     <select
                       id="creator-collection-to-add"
                       value={collectionToAdd}
