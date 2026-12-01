@@ -45,6 +45,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Configure MariaDB full-text indexing
+        env:
+          MARIADB_ROOT_PASSWORD: ci-api-root-password
+        run: |
+          container_id="$(docker ps --filter "ancestor=mariadb:11.8.10" --format '{{.ID}}' | head -n 1)"
+          if [ -z "$container_id" ]; then
+            echo "::error::MariaDB service container was not found."
+            exit 1
+          fi
+          docker exec -e MYSQL_PWD="$MARIADB_ROOT_PASSWORD" "$container_id" mariadb --user=root --execute="SET GLOBAL innodb_ft_enable_stopword = OFF;"
+          actual="$(docker exec -e MYSQL_PWD="$MARIADB_ROOT_PASSWORD" "$container_id" mariadb --user=root --batch --skip-column-names --execute="SELECT @@GLOBAL.innodb_ft_enable_stopword;")"
+          if [ "$actual" != "0" ]; then
+            echo "::error::Expected innodb_ft_enable_stopword=OFF, got $actual."
+            exit 1
+          fi
+
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:

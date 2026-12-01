@@ -85,8 +85,21 @@ async function request<T>(path: string, schema: RuntimeSchema<T>, init: RequestI
   }
 }
 
-export function getInbox(signal?: AbortSignal): Promise<InboxResponseDto> {
-  return request("/api/inbox?limit=50", inboxResponseSchema, { signal });
+export interface InboxQuery {
+  query?: string;
+  kind?: "link" | "text";
+  limit?: number;
+  offset?: number;
+}
+
+export function getInbox(options: InboxQuery = {}, signal?: AbortSignal): Promise<InboxResponseDto> {
+  const params = new URLSearchParams({
+    limit: String(options.limit ?? 50),
+    offset: String(options.offset ?? 0),
+  });
+  if (options.query?.trim()) params.set("q", options.query.trim());
+  if (options.kind) params.set("kind", options.kind);
+  return request(`/api/inbox?${params.toString()}`, inboxResponseSchema, { signal });
 }
 
 export function getContentDetail(id: string, signal?: AbortSignal): Promise<ContentDetailDto> {

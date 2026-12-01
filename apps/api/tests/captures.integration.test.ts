@@ -1727,6 +1727,105 @@ describe("creator follow API", () => {
   });
 });
 
+describe("GET /api/inbox full-text search", () => {
+  it("searches saved note text with token-prefix matching and required terms", async () => {
+    const first = await request(app)
+      .post("/api/captures")
+      .send({ text: "Quantum orchid field notes\nThe long observation about florentine architecture." })
+      .expect(201);
+    const second = await request(app)
+      .post("/api/captures")
+      .send({ text: "Quantum orchid reading list\nThe second saved source." })
+      .expect(201);
+    await request(app).post("/api/captures").send({ text: "Quantum fern notes" }).expect(201);
+
+    const byPrefix = await request(app).get("/api/inbox?q=quantum%20orch").expect(200);
+    expect(byPrefix.body.total).toBe(2);
+    expect(byPrefix.body.items.map((item: { id: string }) => item.id)).toEqual(
+      expect.arrayContaining([first.body.item.id, second.body.item.id]),
+    );
+
+    const withDefaultStopword = await request(app).get("/api/inbox?q=quantum%20the%20orch").expect(200);
+    expect(withDefaultStopword.body.total).toBe(2);
+
+    const byBodyText = await request(app).get("/api/inbox?q=florentine%20architecture").expect(200);
+    expect(byBodyText.body.total).toBe(1);
+    expect(byBodyText.body.items[0].id).toBe(first.body.item.id);
+
+    const sanitized = await request(app).get("/api/inbox?q=quantum%20%2Borchid").expect(200);
+    expect(sanitized.body.total).toBe(2);
+  });
+
+  it("searches extracted webpage text and filters results by content kind", async () => {
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({ url: "https://example.com/full-text-search" })
+      .expect(201);
+    await request(app).post(`/api/inbox/${capture.body.item.id}/extract`).expect(201);
+
+    const extracted = await request(app).get("/api/inbox?q=provenance%20checksum").expect(200);
+    expect(extracted.body.total).toBe(1);
+    expect(extracted.body.items[0].id).toBe(capture.body.item.id);
+
+    const filtered = await request(app).get("/api/inbox?q=provenance%20checksum&kind=text").expect(200);
+    expect(filtered.body).toMatchObject({ items: [], total: 0 });
+  });
+
+  it("paginates results, excludes deleted content and returns total counts", async () => {
+    const first = await request(app)
+      .post("/api/captures")
+      .send({ text: "Nebula orchid first note" })
+      .expect(201);
+    const second = await request(app)
+      .post("/api/captures")
+      .send({ text: "Nebula orchid second note" })
+      .expect(201);
+    const deleted = await request(app)
+      .post("/api/captures")
+      .send({ text: "Nebula orchid deleted note" })
+      .expect(201);
+    await db
+      .updateTable("content_items")
+      .set({ deleted_at: new Date() })
+      .where("id", "=", deleted.body.item.id)
+      .execute();
+
+    const firstPage = await request(app).get("/api/inbox?q=nebula%20orchid&limit=1&offset=0").expect(200);
+    const secondPage = await request(app).get("/api/inbox?q=nebula%20orchid&limit=1&offset=1").expect(200);
+    expect(firstPage.body.total).toBe(2);
+    expect(secondPage.body.total).toBe(2);
+    expect(firstPage.body.items).toHaveLength(1);
+    expect(secondPage.body.items).toHaveLength(1);
+    expect(firstPage.body.items[0].id).not.toBe(secondPage.body.items[0].id);
+    expect([first.body.item.id, second.body.item.id]).toEqual(
+      expect.arrayContaining([firstPage.body.items[0].id, secondPage.body.items[0].id]),
+    );
+
+    const recent = await request(app).get("/api/inbox?limit=1").expect(200);
+    expect(recent.body.total).toBe(2);
+    expect(recent.body.items).toHaveLength(1);
+  });
+
+  it("validates pagination and search bounds", async () => {
+    await request(app).get("/api/inbox?limit=101").expect(400);
+    await request(app).get("/api/inbox?offset=-1").expect(400);
+    await request(app)
+      .get(`/api/inbox?q=${"x".repeat(121)}`)
+      .expect(400);
+  });
+
+  it("returns no matches for punctuation-only or sub-token queries", async () => {
+    await request(app)
+      .post("/api/captures")
+      .send({ text: "A note about private knowledge graphs" })
+      .expect(201);
+    const punctuation = await request(app).get("/api/inbox?q=%2B%2A%28%29%22").expect(200);
+    const shortToken = await request(app).get("/api/inbox?q=AI").expect(200);
+    expect(punctuation.body).toMatchObject({ items: [], total: 0 });
+    expect(shortToken.body).toMatchObject({ items: [], total: 0 });
+  });
+});
+
 describe("Creator collections API", () => {
   it("creates collections, manages idempotent membership and preserves manual order", async () => {
     const firstCreatorId = await createCreatorAccountFixture();

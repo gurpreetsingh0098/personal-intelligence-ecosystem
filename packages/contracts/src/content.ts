@@ -90,7 +90,10 @@ export const webExtractionResponseSchema = z.object({
   extraction: webExtractionSchema,
 });
 
-export const inboxResponseSchema = z.object({ items: z.array(contentItemSchema) });
+export const inboxResponseSchema = z.object({
+  items: z.array(contentItemSchema),
+  total: z.number().int().nonnegative(),
+});
 export const contentDetailResponseSchema = z.object({
   item: contentItemSchema,
   sources: z.array(contentSourceSchema),

@@ -14,6 +14,9 @@ import { ProcessorExtractionError, ProcessorUnavailableError } from "../services
 
 const inboxQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
+  offset: z.coerce.number().int().min(0).max(10_000).default(0),
+  q: z.string().trim().max(120).optional(),
+  kind: z.enum(["link", "text"]).optional(),
 });
 const idSchema = z.uuid();
 
@@ -29,8 +32,13 @@ export function createInboxRouter(db: Kysely<DatabaseSchema>, webExtractor?: Web
       return;
     }
 
-    const items = await getInbox(db, parsed.data.limit);
-    response.status(200).json({ items });
+    const result = await getInbox(db, {
+      limit: parsed.data.limit,
+      offset: parsed.data.offset,
+      ...(parsed.data.q ? { query: parsed.data.q } : {}),
+      ...(parsed.data.kind ? { kind: parsed.data.kind } : {}),
+    });
+    response.status(200).json(result);
   });
 
   router.post("/:id/extract", async (request, response) => {
