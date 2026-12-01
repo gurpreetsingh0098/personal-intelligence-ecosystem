@@ -54,7 +54,9 @@ export function createCreatorsRouter(db: Kysely<DatabaseSchema>): Router {
         status,
         query: q,
         ...(labelId ? { labelId } : {}),
-        ...(collectionCreatorIds !== undefined ? { creatorAccountIds: collectionCreatorIds } : {}),
+        ...(collectionCreatorIds !== undefined && collectionCreatorIds !== null
+          ? { creatorAccountIds: collectionCreatorIds }
+          : {}),
       }),
       listCreatorLabels(db),
     ]);

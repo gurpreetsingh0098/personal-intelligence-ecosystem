@@ -656,7 +656,7 @@ export default function CreatorWorkspace() {
             </button>
           </form>
         </div>
-        <div className="creator-collection-list" role="group" aria-label="Available creator collections">
+        <nav className="creator-collection-list" aria-label="Available creator collections">
           <button
             className={`creator-collection-chip${!selectedCollectionId ? " selected" : ""}`}
             type="button"
@@ -714,7 +714,7 @@ export default function CreatorWorkspace() {
               )}
             </div>
           ))}
-        </div>
+        </nav>
         {selectedCollection ? (
           <div className="creator-collection-selection">
             <div>
