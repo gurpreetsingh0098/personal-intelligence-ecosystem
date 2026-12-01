@@ -717,7 +717,7 @@ export default function CreatorWorkspace() {
                     type="button"
                     aria-pressed={selectedCollectionId === collection.id}
                     onClick={() => {
-                      setSelectedCollectionId((current) => current === collection.id ? "" : collection.id);
+                      setSelectedCollectionId((current) => (current === collection.id ? "" : collection.id));
                       setFilter("all");
                       setSelectedLabelId("");
                       setQuery("");
@@ -908,17 +908,28 @@ export default function CreatorWorkspace() {
                               type="button"
                               aria-label={`Move ${name} earlier in collection`}
                               title="Move earlier"
-                              disabled={collectionBusy || creators.findIndex((item) => item.account.id === creator.account.id) === 0}
+                              disabled={
+                                collectionBusy ||
+                                creators.findIndex((item) => item.account.id === creator.account.id) === 0
+                              }
                               onClick={() => void moveCreatorInCollection(creator.account.id, -1)}
-                            >↑</button>
+                            >
+                              ↑
+                            </button>
                             <button
                               className="creator-collection-order-button"
                               type="button"
                               aria-label={`Move ${name} later in collection`}
                               title="Move later"
-                              disabled={collectionBusy || creators.findIndex((item) => item.account.id === creator.account.id) === creators.length - 1}
+                              disabled={
+                                collectionBusy ||
+                                creators.findIndex((item) => item.account.id === creator.account.id) ===
+                                  creators.length - 1
+                              }
                               onClick={() => void moveCreatorInCollection(creator.account.id, 1)}
-                            >↓</button>
+                            >
+                              ↓
+                            </button>
                           </>
                         ) : null}
                         {renderActions(creator)}
@@ -1028,7 +1039,9 @@ export default function CreatorWorkspace() {
                 )}
                 {collections.length > 0 ? (
                   <form className="creator-collection-assign-form" onSubmit={handleAddCreatorToCollection}>
-                    <label className="sr-only" htmlFor="creator-collection-to-add">Add creator to collection</label>
+                    <label className="sr-only" htmlFor="creator-collection-to-add">
+                        Add creator to collection
+                      </label>
                     <select
                       id="creator-collection-to-add"
                       value={collectionToAdd}
@@ -1036,10 +1049,16 @@ export default function CreatorWorkspace() {
                     >
                       <option value="">Choose a collection</option>
                       {collections.map((collection) => (
-                        <option value={collection.id} key={collection.id}>{collection.name}</option>
+                        <option value={collection.id} key={collection.id}>
+                          {collection.name}
+                        </option>
                       ))}
                     </select>
-                    <button className="creator-action-button" type="submit" disabled={collectionBusy || !collectionToAdd}>
+                    <button
+                      className="creator-action-button"
+                      type="submit"
+                      disabled={collectionBusy || !collectionToAdd}
+                    >
                       Add to collection
                     </button>
                   </form>
@@ -1048,7 +1067,8 @@ export default function CreatorWorkspace() {
                 )}
                 {selectedCollection ? (
                   <p className="creator-collection-order-note">
-                    Use the up/down controls in the directory to change this collection’s manual order. Reordering is enabled when the collection is the only active filter.
+                    Use the up/down controls in the directory to change this collection’s manual order.
+                    Reordering is enabled when the collection is the only active filter.
                   </p>
                 ) : null}
               </section>
