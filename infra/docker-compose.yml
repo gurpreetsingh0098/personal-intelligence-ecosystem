@@ -22,7 +22,7 @@ services:
       start_period: 30s
 
   valkey:
-    image: ${VALKEY_IMAGE:-valkey/valkey:8.1.12-alpine}
+    image: ${VALKEY_IMAGE:-valkey/valkey:9.2.1-alpine}
     restart: unless-stopped
     command: ["valkey-server", "--appendonly", "yes"]
     ports:
