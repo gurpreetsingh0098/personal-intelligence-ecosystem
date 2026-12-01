@@ -1731,11 +1731,11 @@ describe("GET /api/inbox full-text search", () => {
   it("searches saved note text with token-prefix matching and required terms", async () => {
     const first = await request(app)
       .post("/api/captures")
-      .send({ text: "Quantum orchid field notes\nA long observation about florentine architecture." })
+      .send({ text: "Quantum orchid field notes\nThe long observation about florentine architecture." })
       .expect(201);
     const second = await request(app)
       .post("/api/captures")
-      .send({ text: "Quantum orchid reading list\nA second saved source." })
+      .send({ text: "Quantum orchid reading list\nThe second saved source." })
       .expect(201);
     await request(app).post("/api/captures").send({ text: "Quantum fern notes" }).expect(201);
 
@@ -1744,6 +1744,9 @@ describe("GET /api/inbox full-text search", () => {
     expect(byPrefix.body.items.map((item: { id: string }) => item.id)).toEqual(
       expect.arrayContaining([first.body.item.id, second.body.item.id]),
     );
+
+    const withDefaultStopword = await request(app).get("/api/inbox?q=quantum%20the%20orch").expect(200);
+    expect(withDefaultStopword.body.total).toBe(2);
 
     const byBodyText = await request(app).get("/api/inbox?q=florentine%20architecture").expect(200);
     expect(byBodyText.body.total).toBe(1);

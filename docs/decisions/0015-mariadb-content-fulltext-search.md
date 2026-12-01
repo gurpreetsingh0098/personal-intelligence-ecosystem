@@ -19,6 +19,8 @@ The application already uses MariaDB 11.8 LTS as its source of truth in a local-
 
 MariaDB documents InnoDB full-text indexes and Boolean-mode prefix matching. The default InnoDB minimum token size is three characters, so shorter terms are not indexed. The initial implementation explicitly treats words shorter than three characters as unsearchable rather than claiming fuzzy or arbitrary-substring matching.
 
+The default InnoDB stopword list also omits common terms such as "the" and "and". Because each searchable query token is emitted as a required Boolean-mode prefix term (`+token*`), leaving stopword filtering enabled can cause valid multiword searches to return no matches. The search indexes are therefore intentionally created with `innodb_ft_enable_stopword=OFF`. Both supported Compose configurations set this at MariaDB startup; CI applies and verifies it before migrations, and migration 009 fails fast if the setting is enabled. The three-character minimum remains in place. Indexes will include common words, trading some index size for predictable required-term matching.
+
 ## Decision
 
 1. Keep MariaDB/Kysely as the only search persistence boundary; do not add Meilisearch, Typesense, Elasticsearch/OpenSearch or a second index service in this milestone.
