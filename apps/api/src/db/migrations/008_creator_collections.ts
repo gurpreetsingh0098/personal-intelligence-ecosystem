@@ -2,7 +2,7 @@ import { sql, type Kysely } from "kysely";
 import type { DatabaseSchema } from "../types.js";
 
 export async function up(db: Kysely<DatabaseSchema>): Promise<void> {
-  await sql\`
+  await sql`
     CREATE TABLE creator_collections (
       id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
       name VARCHAR(64) NOT NULL,
@@ -14,9 +14,9 @@ export async function up(db: Kysely<DatabaseSchema>): Promise<void> {
       UNIQUE KEY uq_creator_collections_name (name),
       CONSTRAINT chk_creator_collections_name CHECK (CHAR_LENGTH(TRIM(name)) > 0)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  \`.execute(db);
+  `.execute(db);
 
-  await sql\`
+  await sql`
     CREATE TABLE creator_collection_members (
       collection_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
       creator_account_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -30,10 +30,10 @@ export async function up(db: Kysely<DatabaseSchema>): Promise<void> {
       CONSTRAINT fk_creator_collection_members_creator
         FOREIGN KEY (creator_account_id) REFERENCES creator_accounts(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-  \`.execute(db);
+  `.execute(db);
 }
 
 export async function down(db: Kysely<DatabaseSchema>): Promise<void> {
-  await sql\`DROP TABLE IF EXISTS creator_collection_members\`.execute(db);
-  await sql\`DROP TABLE IF EXISTS creator_collections\`.execute(db);
+  await sql`DROP TABLE IF EXISTS creator_collection_members`.execute(db);
+  await sql`DROP TABLE IF EXISTS creator_collections`.execute(db);
 }

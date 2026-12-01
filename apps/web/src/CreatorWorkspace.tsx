@@ -136,6 +136,7 @@ export default function CreatorWorkspace() {
   }, [filter, query, reloadVersion, selectedLabelId, selectedCollectionId]);
 
   useEffect(() => {
+    void reloadVersion;
     const controller = new AbortController();
     void getCreatorCollections(controller.signal)
       .then((result) => {
@@ -405,7 +406,11 @@ export default function CreatorWorkspace() {
     const index = ids.indexOf(creatorId);
     const targetIndex = index + direction;
     if (index < 0 || targetIndex < 0 || targetIndex >= ids.length) return;
-    [ids[index], ids[targetIndex]] = [ids[targetIndex]!, ids[index]!];
+    const currentId = ids[index];
+    const targetId = ids[targetIndex];
+    if (!currentId || !targetId) return;
+    ids[index] = targetId;
+    ids[targetIndex] = currentId;
     setCollectionBusy(true);
     try {
       await reorderCreatorCollection(selectedCollectionId, ids);
@@ -651,7 +656,7 @@ export default function CreatorWorkspace() {
             </button>
           </form>
         </div>
-        <div className="creator-collection-list" aria-label="Available creator collections">
+        <div className="creator-collection-list" role="group" aria-label="Available creator collections">
           <button
             className={`creator-collection-chip${!selectedCollectionId ? " selected" : ""}`}
             type="button"
@@ -868,16 +873,16 @@ export default function CreatorWorkspace() {
                               type="button"
                               aria-label={`Move ${name} earlier in collection`}
                               title="Move earlier"
-                              disabled={collectionBusy || creators.findIndex((item) => item.account.id === id) === 0}
-                              onClick={() => void moveCreatorInCollection(id, -1)}
+                              disabled={collectionBusy || creators.findIndex((item) => item.account.id === creator.account.id) === 0}
+                              onClick={() => void moveCreatorInCollection(creator.account.id, -1)}
                             >↑</button>
                             <button
                               className="creator-collection-order-button"
                               type="button"
                               aria-label={`Move ${name} later in collection`}
                               title="Move later"
-                              disabled={collectionBusy || creators.findIndex((item) => item.account.id === id) === creators.length - 1}
-                              onClick={() => void moveCreatorInCollection(id, 1)}
+                              disabled={collectionBusy || creators.findIndex((item) => item.account.id === creator.account.id) === creators.length - 1}
+                              onClick={() => void moveCreatorInCollection(creator.account.id, 1)}
                             >↓</button>
                           </>
                         ) : null}

@@ -390,3 +390,4 @@ export type CreatorCollectionInput = z.infer<typeof creatorCollectionInputSchema
 export type CreatorCollectionUpdateInput = z.infer<typeof creatorCollectionUpdateSchema>;
 export type CreatorCollectionDto = z.infer<typeof creatorCollectionSchema>;
 export type CreatorCollectionSummaryDto = z.infer<typeof creatorCollectionSchema>;
+export type CreatorCollectionsResponseDto = z.infer<typeof creatorCollectionsResponseSchema>;

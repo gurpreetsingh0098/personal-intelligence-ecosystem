@@ -236,7 +236,8 @@ export async function addCreatorToCollection(
     if (memberRows.length >= MAX_CREATOR_COLLECTION_MEMBERS) {
       throw new CreatorCollectionMemberLimitError();
     }
-    const nextPosition = memberRows.length === 0 ? 0 : memberRows[0]!.sort_order + 1;
+    const lastMember = memberRows[0];
+    const nextPosition = lastMember ? lastMember.sort_order + 1 : 0;
 
     await transaction
       .insertInto("creator_collection_members")
