@@ -388,10 +388,14 @@ export default function CreatorWorkspace() {
     setCollectionBusy(true);
     try {
       await removeCreatorFromCollection(selectedCollectionId, selectedId);
-      setNotice("Creator removed from this collection. The creator and saved content remain in your library.");
+      setNotice(
+        "Creator removed from this collection. The creator and saved content remain in your library.",
+      );
       setReloadVersion((current) => current + 1);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "The creator could not be removed from the collection.");
+      setNotice(
+        error instanceof Error ? error.message : "The creator could not be removed from the collection.",
+      );
     } finally {
       setCollectionBusy(false);
     }
@@ -417,7 +421,11 @@ export default function CreatorWorkspace() {
       setNotice("Collection order saved.");
       setReloadVersion((current) => current + 1);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "The collection order could not be saved. Reload and try again.");
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "The collection order could not be saved. Reload and try again.",
+      );
       setReloadVersion((current) => current + 1);
     } finally {
       setCollectionBusy(false);
@@ -488,8 +496,7 @@ export default function CreatorWorkspace() {
   const activeCount = creators.filter((creator) => creator.subscription?.status === "active").length;
   const assignedLabelIds = new Set(detail?.creator.labels.map((label) => label.id) ?? []);
   const availableLabels = labels.filter((label) => !assignedLabelIds.has(label.id));
-  const selectedCollection =
-    collections.find((collection) => collection.id === selectedCollectionId) ?? null;
+  const selectedCollection = collections.find((collection) => collection.id === selectedCollectionId) ?? null;
 
   return (
     <section className="creator-workspace" aria-label="Creator library">
@@ -632,10 +639,15 @@ export default function CreatorWorkspace() {
           <div>
             <p className="panel-eyebrow">CURATED GROUPS</p>
             <h2>Creator collections</h2>
-            <p>Group creators for a project or research thread. Collections never change source-platform follow state.</p>
+            <p>
+              Group creators for a project or research thread. Collections never change source-platform follow
+              state.
+            </p>
           </div>
           <form className="creator-collection-create-form" onSubmit={handleCreateCollection}>
-            <label className="sr-only" htmlFor="new-creator-collection-name">Collection name</label>
+            <label className="sr-only" htmlFor="new-creator-collection-name">
+              Collection name
+            </label>
             <input
               id="new-creator-collection-name"
               value={newCollectionName}
@@ -643,7 +655,9 @@ export default function CreatorWorkspace() {
               maxLength={64}
               placeholder="Collection name"
             />
-            <label className="sr-only" htmlFor="new-creator-collection-description">Collection description</label>
+            <label className="sr-only" htmlFor="new-creator-collection-description">
+              Collection description
+            </label>
             <input
               id="new-creator-collection-description"
               value={newCollectionDescription}
@@ -651,7 +665,11 @@ export default function CreatorWorkspace() {
               maxLength={280}
               placeholder="Description (optional)"
             />
-            <button className="creator-action-button primary" type="submit" disabled={collectionBusy || !newCollectionName.trim()}>
+            <button
+              className="creator-action-button primary"
+              type="submit"
+              disabled={collectionBusy || !newCollectionName.trim()}
+            >
               {collectionBusy ? "Saving…" : "Create collection"}
             </button>
           </form>
@@ -668,7 +686,10 @@ export default function CreatorWorkspace() {
           {collections.map((collection) => (
             <div className="creator-collection-item" key={collection.id}>
               {editingCollectionId === collection.id ? (
-                <form className="creator-collection-edit-form" onSubmit={(event) => void handleUpdateCollection(event, collection.id)}>
+                <form
+                  className="creator-collection-edit-form"
+                  onSubmit={(event) => void handleUpdateCollection(event, collection.id)}
+                >
                   <input
                     aria-label="Collection name"
                     value={editingCollectionName}
@@ -682,8 +703,12 @@ export default function CreatorWorkspace() {
                     maxLength={280}
                     placeholder="Description"
                   />
-                  <button className="text-button" type="submit" disabled={collectionBusy}>Save</button>
-                  <button className="text-button" type="button" onClick={() => setEditingCollectionId(null)}>Cancel</button>
+                  <button className="text-button" type="submit" disabled={collectionBusy}>
+                    Save
+                  </button>
+                  <button className="text-button" type="button" onClick={() => setEditingCollectionId(null)}>
+                    Cancel
+                  </button>
                 </form>
               ) : (
                 <>
@@ -701,7 +726,13 @@ export default function CreatorWorkspace() {
                     <span>{collection.name}</span>
                     <small>{collection.creatorCount}</small>
                   </button>
-                  <button className="text-button" type="button" onClick={() => beginEditCollection(collection)}>Edit</button>
+                  <button
+                    className="text-button"
+                    type="button"
+                    onClick={() => beginEditCollection(collection)}
+                  >
+                    Edit
+                  </button>
                   <button
                     className="text-button creator-label-delete"
                     type="button"
@@ -721,10 +752,14 @@ export default function CreatorWorkspace() {
               <strong>{selectedCollection.name}</strong>
               {selectedCollection.description ? <span>{selectedCollection.description}</span> : null}
             </div>
-            <span>{selectedCollection.creatorCount} creator{selectedCollection.creatorCount === 1 ? "" : "s"}</span>
+            <span>
+              {selectedCollection.creatorCount} creator{selectedCollection.creatorCount === 1 ? "" : "s"}
+            </span>
           </div>
         ) : (
-          <p className="creator-label-empty">Create a collection, then add creators from their profile panel.</p>
+          <p className="creator-label-empty">
+            Create a collection, then add creators from their profile panel.
+          </p>
         )}
       </section>
 
@@ -976,7 +1011,9 @@ export default function CreatorWorkspace() {
                 </div>
                 {selectedCollection ? (
                   <div className="creator-collection-current-membership">
-                    <span>Included in <strong>{selectedCollection.name}</strong></span>
+                    <span>
+                      Included in <strong>{selectedCollection.name}</strong>
+                    </span>
                     <button
                       className="text-button creator-label-delete"
                       type="button"

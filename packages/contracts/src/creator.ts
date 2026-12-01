@@ -290,7 +290,6 @@ export const creatorLabelActionResponseSchema = z.object({
   success: z.literal(true),
 });
 
-
 export const creatorCollectionInputSchema = z.object({
   name: z.string().trim().min(1).max(64),
   description: z.string().trim().max(280).nullable().optional(),

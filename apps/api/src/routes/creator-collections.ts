@@ -113,7 +113,10 @@ export function createCreatorCollectionsRouter(db: Kysely<DatabaseSchema>): Rout
     const parsedCreatorId = idSchema.safeParse(request.params.creatorId);
     if (!parsedCollectionId.success || !parsedCreatorId.success) {
       response.status(400).json({
-        error: { code: "INVALID_CREATOR_COLLECTION_MEMBER_ID", message: "Collection and creator IDs must be UUIDs." },
+        error: {
+          code: "INVALID_CREATOR_COLLECTION_MEMBER_ID",
+          message: "Collection and creator IDs must be UUIDs.",
+        },
       });
       return;
     }
@@ -149,7 +152,10 @@ export function createCreatorCollectionsRouter(db: Kysely<DatabaseSchema>): Rout
     const parsedCreatorId = idSchema.safeParse(request.params.creatorId);
     if (!parsedCollectionId.success || !parsedCreatorId.success) {
       response.status(400).json({
-        error: { code: "INVALID_CREATOR_COLLECTION_MEMBER_ID", message: "Collection and creator IDs must be UUIDs." },
+        error: {
+          code: "INVALID_CREATOR_COLLECTION_MEMBER_ID",
+          message: "Collection and creator IDs must be UUIDs.",
+        },
       });
       return;
     }

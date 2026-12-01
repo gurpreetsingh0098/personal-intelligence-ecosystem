@@ -263,25 +263,19 @@ export function updateCreatorCollection(
   id: string,
   input: CreatorCollectionUpdateInput,
 ): Promise<{ collection: CreatorCollectionDto }> {
-  return request(
-    `/api/creator-collections/${encodeURIComponent(id)}`,
-    creatorCollectionResponseSchema,
-    { method: "PATCH", body: JSON.stringify(input) },
-  );
+  return request(`/api/creator-collections/${encodeURIComponent(id)}`, creatorCollectionResponseSchema, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
 }
 
 export function deleteCreatorCollection(id: string): Promise<{ success: true }> {
-  return request(
-    `/api/creator-collections/${encodeURIComponent(id)}`,
-    creatorLabelActionResponseSchema,
-    { method: "DELETE" },
-  );
+  return request(`/api/creator-collections/${encodeURIComponent(id)}`, creatorLabelActionResponseSchema, {
+    method: "DELETE",
+  });
 }
 
-export function addCreatorToCollection(
-  collectionId: string,
-  creatorId: string,
-): Promise<{ success: true }> {
+export function addCreatorToCollection(collectionId: string, creatorId: string): Promise<{ success: true }> {
   return request(
     `/api/creator-collections/${encodeURIComponent(collectionId)}/creators/${encodeURIComponent(creatorId)}`,
     creatorLabelActionResponseSchema,

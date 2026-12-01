@@ -156,7 +156,6 @@ export interface CreatorLabelAssignmentsTable {
   assigned_at: DateTimeColumn;
 }
 
-
 export interface CreatorCollectionsTable {
   id: string;
   name: string;

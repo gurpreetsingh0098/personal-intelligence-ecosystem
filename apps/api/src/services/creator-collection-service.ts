@@ -6,10 +6,7 @@ import type {
   CreatorCollectionSummaryDto,
   CreatorCollectionUpdateInput,
 } from "@pie/contracts/creator";
-import {
-  creatorCollectionInputSchema,
-  creatorCollectionUpdateSchema,
-} from "@pie/contracts/creator";
+import { creatorCollectionInputSchema, creatorCollectionUpdateSchema } from "@pie/contracts/creator";
 import type { DatabaseSchema } from "../db/types.js";
 import { CreatorAccountNotFoundError } from "./creator-service.js";
 
@@ -33,10 +30,7 @@ function isDuplicateKeyError(error: unknown): boolean {
   return candidate.code === "ER_DUP_ENTRY" || candidate.errno === 1062;
 }
 
-function toCreatorCollectionDto(
-  row: CreatorCollectionRow,
-  creatorCount = 0,
-): CreatorCollectionDto {
+function toCreatorCollectionDto(row: CreatorCollectionRow, creatorCount = 0): CreatorCollectionDto {
   return {
     id: row.id,
     name: row.name,
@@ -173,11 +167,7 @@ export async function updateCreatorCollection(
   }
 
   const [updated, members] = await Promise.all([
-    db
-      .selectFrom("creator_collections")
-      .selectAll()
-      .where("id", "=", collectionId)
-      .executeTakeFirstOrThrow(),
+    db.selectFrom("creator_collections").selectAll().where("id", "=", collectionId).executeTakeFirstOrThrow(),
     db
       .selectFrom("creator_collection_members")
       .select("creator_account_id")
@@ -191,10 +181,7 @@ export async function deleteCreatorCollection(
   db: Kysely<DatabaseSchema>,
   collectionId: string,
 ): Promise<void> {
-  const result = await db
-    .deleteFrom("creator_collections")
-    .where("id", "=", collectionId)
-    .executeTakeFirst();
+  const result = await db.deleteFrom("creator_collections").where("id", "=", collectionId).executeTakeFirst();
   if (Number(result.numDeletedRows) === 0) throw new CreatorCollectionNotFoundError();
 }
 

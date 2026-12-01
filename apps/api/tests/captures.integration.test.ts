@@ -1727,7 +1727,6 @@ describe("creator follow API", () => {
   });
 });
 
-
 describe("Creator collections API", () => {
   it("creates collections, manages idempotent membership and preserves manual order", async () => {
     const firstCreatorId = await createCreatorAccountFixture();
@@ -1745,26 +1744,18 @@ describe("Creator collections API", () => {
       creatorCount: 0,
     });
 
-    await request(app)
-      .post("/api/creator-collections")
-      .send({ name: "research" })
-      .expect(409);
+    await request(app).post("/api/creator-collections").send({ name: "research" }).expect(409);
 
-    await request(app)
-      .put(`/api/creator-collections/${collectionId}/creators/${firstCreatorId}`)
-      .expect(200);
-    await request(app)
-      .put(`/api/creator-collections/${collectionId}/creators/${firstCreatorId}`)
-      .expect(200);
+    await request(app).put(`/api/creator-collections/${collectionId}/creators/${firstCreatorId}`).expect(200);
+    await request(app).put(`/api/creator-collections/${collectionId}/creators/${firstCreatorId}`).expect(200);
     await request(app)
       .put(`/api/creator-collections/${collectionId}/creators/${secondCreatorId}`)
       .expect(200);
 
-    const initialDirectory = await request(app)
-      .get(`/api/creators?collectionId=${collectionId}`)
-      .expect(200);
-    expect(initialDirectory.body.creators.map((creator: { account: { id: string } }) => creator.account.id))
-      .toEqual([firstCreatorId, secondCreatorId]);
+    const initialDirectory = await request(app).get(`/api/creators?collectionId=${collectionId}`).expect(200);
+    expect(
+      initialDirectory.body.creators.map((creator: { account: { id: string } }) => creator.account.id),
+    ).toEqual([firstCreatorId, secondCreatorId]);
 
     await request(app)
       .patch(`/api/creator-collections/${collectionId}/order`)
@@ -1774,8 +1765,9 @@ describe("Creator collections API", () => {
     const reorderedDirectory = await request(app)
       .get(`/api/creators?collectionId=${collectionId}`)
       .expect(200);
-    expect(reorderedDirectory.body.creators.map((creator: { account: { id: string } }) => creator.account.id))
-      .toEqual([secondCreatorId, firstCreatorId]);
+    expect(
+      reorderedDirectory.body.creators.map((creator: { account: { id: string } }) => creator.account.id),
+    ).toEqual([secondCreatorId, firstCreatorId]);
 
     await request(app)
       .patch(`/api/creator-collections/${collectionId}/order`)
