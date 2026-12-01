@@ -580,21 +580,17 @@ export default function CreatorWorkspace() {
                           {creator.labels.length > 0 ? (
                             <span className="creator-card-labels">
                               {creator.labels.slice(0, 2).map((label) => (
-                                <span
-                                  className="creator-card-label"
-                                  data-color={label.color}
-                                  key={label.id}
-                                >
+                                <span className="creator-card-label" data-color={label.color} key={label.id}>
                                   {label.name}
                                 </span>
                               ))}
-                              {creator.labels.length > 2 ? (
-                                <small>+{creator.labels.length - 2}</small>
-                              ) : null}
+                              {creator.labels.length > 2 ? <small>+{creator.labels.length - 2}</small> : null}
                             </span>
                           ) : null}
                         </span>
-                        <span className="row-chevron" aria-hidden="true">›</span>
+                        <span className="row-chevron" aria-hidden="true">
+                          ›
+                        </span>
                       </button>
                       <div className="creator-card-actions">{renderActions(creator)}</div>
                     </article>
@@ -610,7 +606,9 @@ export default function CreatorWorkspace() {
 
         <section className="creator-detail-panel" aria-label="Creator details">
           {detailState === "loading" ? (
-            <div className="creator-detail-empty" role="status">Loading creator profile…</div>
+            <div className="creator-detail-empty" role="status">
+              Loading creator profile…
+            </div>
           ) : detailState === "error" ? (
             <div className="creator-detail-empty error-state" role="alert">
               <h3>Unable to open this creator</h3>
@@ -654,11 +652,7 @@ export default function CreatorWorkspace() {
                   </a>
                 ) : null}
                 {detail.creator.profile?.websiteUrl ? (
-                  <a
-                    href={detail.creator.profile.websiteUrl}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
+                  <a href={detail.creator.profile.websiteUrl} target="_blank" rel="noreferrer noopener">
                     Website ↗
                   </a>
                 ) : null}
@@ -706,7 +700,9 @@ export default function CreatorWorkspace() {
                 )}
                 {availableLabels.length > 0 ? (
                   <form className="creator-label-assign-form" onSubmit={handleAssignLabel}>
-                    <label className="sr-only" htmlFor="creator-label-to-add">Add a label</label>
+                    <label className="sr-only" htmlFor="creator-label-to-add">
+                      Add a label
+                    </label>
                     <select
                       id="creator-label-to-add"
                       value={labelToAdd}
@@ -714,7 +710,9 @@ export default function CreatorWorkspace() {
                     >
                       <option value="">Choose a label</option>
                       {availableLabels.map((label) => (
-                        <option value={label.id} key={label.id}>{label.name}</option>
+                        <option value={label.id} key={label.id}>
+                          {label.name}
+                        </option>
                       ))}
                     </select>
                     <button
@@ -729,7 +727,10 @@ export default function CreatorWorkspace() {
               </section>
               <section className="creator-detail-section">
                 <div className="section-title-row">
-                  <div><p className="panel-eyebrow">LIBRARY ACTIVITY</p><h3>Attributed content</h3></div>
+                  <div>
+                    <p className="panel-eyebrow">LIBRARY ACTIVITY</p>
+                    <h3>Attributed content</h3>
+                  </div>
                   <span className="source-count">{detail.attributedContent.length}</span>
                 </div>
                 {detail.attributedContent.length > 0 ? (
@@ -738,13 +739,11 @@ export default function CreatorWorkspace() {
                       <article className="creator-attributed-record" key={attribution.id}>
                         <div>
                           <strong>{content.title}</strong>
-                          <span>{attribution.role} · {formatObservedAt(attribution.observedAt)}</span>
+                          <span>
+                            {attribution.role} · {formatObservedAt(attribution.observedAt)}
+                          </span>
                           {content.canonicalUrl ? (
-                            <a
-                              href={content.canonicalUrl}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                            >
+                            <a href={content.canonicalUrl} target="_blank" rel="noreferrer noopener">
                               Open saved source ↗
                             </a>
                           ) : null}
@@ -753,11 +752,16 @@ export default function CreatorWorkspace() {
                       </article>
                     ))}
                   </div>
-                ) : <p className="muted-copy">No content is attributed to this creator yet.</p>}
+                ) : (
+                  <p className="muted-copy">No content is attributed to this creator yet.</p>
+                )}
               </section>
               <section className="creator-detail-section">
                 <div className="section-title-row">
-                  <div><p className="panel-eyebrow">OBSERVED HISTORY</p><h3>Profile snapshots</h3></div>
+                  <div>
+                    <p className="panel-eyebrow">OBSERVED HISTORY</p>
+                    <h3>Profile snapshots</h3>
+                  </div>
                   <span className="source-count">{detail.profileHistory.length}</span>
                 </div>
                 {detail.profileHistory.length > 0 ? (
@@ -772,7 +776,9 @@ export default function CreatorWorkspace() {
                       </article>
                     ))}
                   </div>
-                ) : <p className="muted-copy">No profile snapshots have been recorded.</p>}
+                ) : (
+                  <p className="muted-copy">No profile snapshots have been recorded.</p>
+                )}
               </section>
               <p className="creator-local-follow-note">
                 Local following only. Automatic collection and platform polling are not enabled in this
@@ -781,7 +787,9 @@ export default function CreatorWorkspace() {
             </div>
           ) : (
             <div className="creator-detail-empty">
-              <div className="detail-empty-mark" aria-hidden="true">◎</div>
+              <div className="detail-empty-mark" aria-hidden="true">
+                ◎
+              </div>
               <p className="panel-eyebrow">CREATOR DETAIL</p>
               <h2>Select a creator</h2>
               <p>Choose a creator to inspect source-declared profile details and related library content.</p>
