@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { Kysely, Selectable } from "kysely";
+import { sql, type Kysely, type Selectable } from "kysely";
 import type { CreateCaptureInput } from "@pie/contracts/capture";
 import type { ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
 import type { ContentItemsTable, DatabaseSchema } from "../db/types.js";
@@ -251,17 +251,107 @@ export async function createCapture(
   return { item: toDto(created), duplicate: false };
 }
 
-export async function getInbox(db: Kysely<DatabaseSchema>, limit = 50): Promise<ContentItemDto[]> {
-  const rows = await db
+export interface InboxQueryOptions {
+  limit?: number;
+  offset?: number;
+  query?: string;
+  kind?: "link" | "text";
+}
+
+export interface InboxResult {
+  items: ContentItemDto[];
+  total: number;
+}
+
+function buildFullTextExpression(query: string): string {
+  const tokens = query.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+  return [...new Set(tokens)].map((token) => `+${token}*`).join(" ");
+}
+
+async function searchInbox(
+  db: Kysely<DatabaseSchema>,
+  query: string,
+  options: InboxQueryOptions,
+): Promise<InboxResult> {
+  const expression = buildFullTextExpression(query);
+  if (!expression) return { items: [], total: 0 };
+
+  const contentMatch = sql<number>`MATCH(content_items.title, content_items.summary, content_items.raw_text, content_items.canonical_url) AGAINST (${expression} IN BOOLEAN MODE)`;
+  const extractionMatch = sql<number>`MATCH(web_extractions.title, web_extractions.extracted_text) AGAINST (${expression} IN BOOLEAN MODE)`;
+  const searchHits = sql<{ id: string; relevance: number }>`
+    SELECT content_matches.id, MAX(content_matches.relevance) AS relevance
+    FROM (
+      SELECT content_items.id AS id, ${contentMatch} AS relevance
+      FROM content_items
+      WHERE content_items.deleted_at IS NULL
+        AND ${contentMatch} > 0
+      UNION ALL
+      SELECT content_items.id AS id, ${extractionMatch} AS relevance
+      FROM web_extractions
+      INNER JOIN content_items ON content_items.id = web_extractions.content_id
+      WHERE content_items.deleted_at IS NULL
+        AND ${extractionMatch} > 0
+    ) AS content_matches
+    GROUP BY content_matches.id
+  `;
+  const kindFilter = options.kind ? sql`AND content_items.kind = ${options.kind}` : sql``;
+
+  const countResult = await sql<{ total: number | string }>`
+    SELECT COUNT(*) AS total
+    FROM (${searchHits}) AS search_hits
+    INNER JOIN content_items ON content_items.id = search_hits.id
+    WHERE content_items.deleted_at IS NULL
+      ${kindFilter}
+  `.execute(db);
+
+  const rows = await sql<ContentRow>`
+    SELECT content_items.*
+    FROM (${searchHits}) AS search_hits
+    INNER JOIN content_items ON content_items.id = search_hits.id
+    WHERE content_items.deleted_at IS NULL
+      ${kindFilter}
+    ORDER BY search_hits.relevance DESC, content_items.created_at DESC, content_items.id DESC
+    LIMIT ${options.limit ?? 50}
+    OFFSET ${options.offset ?? 0}
+  `.execute(db);
+
+  return {
+    items: rows.rows.map(toDto),
+    total: Number(countResult.rows[0]?.total ?? 0),
+  };
+}
+
+export async function getInbox(
+  db: Kysely<DatabaseSchema>,
+  options: InboxQueryOptions = {},
+): Promise<InboxResult> {
+  const limit = options.limit ?? 50;
+  const offset = options.offset ?? 0;
+  const query = options.query?.trim();
+
+  if (query) {
+    return searchInbox(db, query, { ...options, limit, offset });
+  }
+
+  const countQuery = db
+    .selectFrom("content_items")
+    .select(({ fn }) => fn.countAll<number>().as("total"))
+    .where("deleted_at", "is", null);
+  const itemQuery = db
     .selectFrom("content_items")
     .selectAll()
-    .where("deleted_at", "is", null)
+    .where("deleted_at", "is", null);
+  const countResult = options.kind
+    ? await countQuery.where("kind", "=", options.kind).executeTakeFirstOrThrow()
+    : await countQuery.executeTakeFirstOrThrow();
+  const rows = await (options.kind ? itemQuery.where("kind", "=", options.kind) : itemQuery)
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .limit(limit)
+    .offset(offset)
     .execute();
 
-  return rows.map(toDto);
+  return { items: rows.map(toDto), total: Number(countResult.total) };
 }
 
 export async function getContent(

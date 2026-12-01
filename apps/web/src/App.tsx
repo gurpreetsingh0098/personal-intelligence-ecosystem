@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { CreateCaptureInput } from "@pie/contracts/capture";
 import CreatorWorkspace from "./CreatorWorkspace";
@@ -92,9 +92,13 @@ function platformLabel(platform: string): string {
 export default function App() {
   const [activeWorkspace, setActiveWorkspace] = useState<"inbox" | "creators">("inbox");
   const [items, setItems] = useState<ContentItemDto[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
   const [inboxState, setInboxState] = useState<InboxState>("loading");
   const [inboxError, setInboxError] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState("");
   const inboxRequestRef = useRef<AbortController | null>(null);
+  const moreRequestRef = useRef<AbortController | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ContentDetailDto | null>(null);
@@ -112,14 +116,26 @@ export default function App() {
 
   const refreshInbox = useCallback(() => {
     inboxRequestRef.current?.abort();
+    moreRequestRef.current?.abort();
+    setLoadingMore(false);
+    setLoadMoreError("");
     const controller = new AbortController();
     inboxRequestRef.current = controller;
     setInboxState("loading");
     setInboxError("");
 
-    void getInbox(controller.signal)
+    void getInbox(
+      {
+        query: search,
+        kind: filter === "all" ? undefined : filter,
+        limit: 50,
+        offset: 0,
+      },
+      controller.signal,
+    )
       .then((result) => {
         setItems(result.items);
+        setTotalItems(result.total);
         setInboxState("ready");
       })
       .catch((error: unknown) => {
@@ -127,13 +143,55 @@ export default function App() {
         setInboxError(error instanceof Error ? error.message : "The inbox could not be loaded.");
         setInboxState("error");
       });
-  }, []);
+  }, [filter, search]);
+
+  const loadMore = useCallback(() => {
+    if (loadingMore || items.length >= totalItems) return;
+    const controller = new AbortController();
+    moreRequestRef.current?.abort();
+    moreRequestRef.current = controller;
+    setLoadingMore(true);
+    setLoadMoreError("");
+
+    void getInbox(
+      {
+        query: search,
+        kind: filter === "all" ? undefined : filter,
+        limit: 50,
+        offset: items.length,
+      },
+      controller.signal,
+    )
+      .then((result) => {
+        setItems((current) => {
+          const existingIds = new Set(current.map((item) => item.id));
+          return [...current, ...result.items.filter((item) => !existingIds.has(item.id))];
+        });
+        setTotalItems(result.total);
+      })
+      .catch((error: unknown) => {
+        if (!isAbortError(error)) {
+          setLoadMoreError(error instanceof Error ? error.message : "More captures could not be loaded.");
+        }
+      })
+      .finally(() => {
+        if (moreRequestRef.current === controller) {
+          moreRequestRef.current = null;
+          setLoadingMore(false);
+        }
+      });
+  }, [filter, items.length, loadingMore, search, totalItems]);
+
   const closeCapture = useCallback(() => setCaptureOpen(false), []);
 
   useEffect(() => {
-    refreshInbox();
-    return () => inboxRequestRef.current?.abort();
-  }, [refreshInbox]);
+    const timeout = window.setTimeout(refreshInbox, search.trim() ? 250 : 0);
+    return () => {
+      window.clearTimeout(timeout);
+      inboxRequestRef.current?.abort();
+      moreRequestRef.current?.abort();
+    };
+  }, [refreshInbox, search]);
 
   const loadDetail = useCallback((id: string) => {
     detailRequestRef.current?.abort();
@@ -183,18 +241,6 @@ export default function App() {
     wasCaptureOpenRef.current = captureOpen;
   }, [captureOpen]);
 
-  const visibleItems = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase();
-    return items.filter((item) => {
-      if (filter !== "all" && item.kind !== filter) return false;
-      if (!normalizedSearch) return true;
-      const searchable = [item.title, item.summary ?? "", item.rawText ?? "", item.canonicalUrl ?? ""]
-        .join(" ")
-        .toLocaleLowerCase();
-      return searchable.includes(normalizedSearch);
-    });
-  }, [filter, items, search]);
-
   const retryDetail = useCallback(() => {
     if (selectedId) loadDetail(selectedId);
   }, [loadDetail, selectedId]);
@@ -217,7 +263,10 @@ export default function App() {
   }, [loadDetail, selectedId]);
 
   const handleCaptureCreated = useCallback((item: ContentItemDto, duplicate: boolean) => {
+    setSearch("");
+    setFilter("all");
     setItems((current) => [item, ...current.filter((existing) => existing.id !== item.id)].slice(0, 50));
+    setTotalItems((current) => (duplicate ? current : current + 1));
     setSelectedId(item.id);
     setNotice(
       duplicate ? "This item was already saved. Its existing entry is open." : "Added to your inbox.",
@@ -342,7 +391,7 @@ export default function App() {
                   <header className="list-panel-header">
                     <div>
                       <p className="panel-eyebrow">YOUR COLLECTION</p>
-                      <h2>Recent captures</h2>
+                      <h2>{search.trim() ? "Search results" : "Recent captures"}</h2>
                     </div>
                     <div className="list-header-actions">
                       <span className="item-count">{items.length}</span>
@@ -365,7 +414,7 @@ export default function App() {
                         type="search"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
-                        placeholder="Search recent captures"
+                        placeholder="Search all saved content"
                         aria-label="Search recent captures"
                       />
                       {search ? (
@@ -393,7 +442,7 @@ export default function App() {
                           {label}
                         </button>
                       ))}
-                      <span className="filter-result-count">{visibleItems.length} shown</span>
+                      <span className="filter-result-count">{items.length} of {totalItems}</span>
                     </fieldset>
                   </div>
 
@@ -422,7 +471,7 @@ export default function App() {
                           Try again
                         </button>
                       </div>
-                    ) : items.length === 0 ? (
+                    ) : items.length === 0 && !search.trim() && filter === "all" ? (
                       <div className="state-card empty-state">
                         <div className="state-symbol" aria-hidden="true">
                           ＋
@@ -437,7 +486,7 @@ export default function App() {
                           Create your first capture
                         </button>
                       </div>
-                    ) : visibleItems.length === 0 ? (
+                    ) : items.length === 0 ? (
                       <div className="state-card empty-state">
                         <div className="state-symbol" aria-hidden="true">
                           ⌕
@@ -457,7 +506,7 @@ export default function App() {
                       </div>
                     ) : (
                       <div className="capture-list">
-                        {visibleItems.map((item) => (
+                        {items.map((item) => (
                           <button
                             className={`capture-row${selectedId === item.id ? " active" : ""}`}
                             type="button"
@@ -489,9 +538,17 @@ export default function App() {
                   </div>
 
                   <footer className="list-footer">
-                    {inboxState === "ready"
-                      ? `Showing the ${Math.min(items.length, 50)} most recent saved item${items.length === 1 ? "" : "s"}`
-                      : "Your saved items will appear here"}
+                    <span>
+                      {inboxState === "ready"
+                        ? `Showing ${items.length} of ${totalItems} ${search.trim() || filter !== "all" ? "matching " : ""}saved item${totalItems === 1 ? "" : "s"}`
+                        : "Your saved items will appear here"}
+                    </span>
+                    {loadMoreError ? <span role="alert">{loadMoreError}</span> : null}
+                    {items.length < totalItems ? (
+                      <button className="text-button" type="button" onClick={loadMore} disabled={loadingMore}>
+                        {loadingMore ? "Loading…" : "Load more"}
+                      </button>
+                    ) : null}
                   </footer>
                 </section>
 

@@ -50,7 +50,8 @@
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
 - [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
 - [ ] Implement a durable job lifecycle and processing progress UI.
-- [ ] Implement full-text search and tags/collections.
+- [x] Implement full-text search over saved titles, summaries, note text, canonical URLs and extracted webpage text.
+- [ ] Add content-level tags and collections.
 - [ ] Add a grounded chat flow over one content item.
 - [ ] Add native MariaDB vector search after its POC; do not add Qdrant unless the benchmark requires it.
 
