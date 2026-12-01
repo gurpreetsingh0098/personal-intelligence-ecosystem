@@ -195,14 +195,11 @@ export function unfollowCreator(id: string): Promise<{ subscription: CreatorSubs
   });
 }
 
-
 export function getCreatorLabels(): Promise<CreatorLabelsResponseDto> {
   return request("/api/creator-labels", creatorLabelsResponseSchema);
 }
 
-export function createCreatorLabel(
-  input: CreatorLabelInput,
-): Promise<{ label: CreatorLabelDto }> {
+export function createCreatorLabel(input: CreatorLabelInput): Promise<{ label: CreatorLabelDto }> {
   return request("/api/creator-labels", creatorLabelResponseSchema, {
     method: "POST",
     body: JSON.stringify(input),
@@ -220,11 +217,9 @@ export function updateCreatorLabel(
 }
 
 export function deleteCreatorLabel(id: string): Promise<{ success: true }> {
-  return request(
-    `/api/creator-labels/${encodeURIComponent(id)}`,
-    creatorLabelActionResponseSchema,
-    { method: "DELETE" },
-  );
+  return request(`/api/creator-labels/${encodeURIComponent(id)}`, creatorLabelActionResponseSchema, {
+    method: "DELETE",
+  });
 }
 
 export function assignCreatorLabel(creatorId: string, labelId: string): Promise<{ success: true }> {

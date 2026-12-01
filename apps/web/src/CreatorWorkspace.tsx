@@ -46,7 +46,12 @@ function creatorName(creator: CreatorWorkspaceItemDto): string {
 
 function initials(value: string): string {
   const parts = value.trim().split(/\s+/).filter(Boolean);
-  return parts.slice(0, 2).map((part) => part[0]?.toLocaleUpperCase() ?? "").join("") || "?";
+  return (
+    parts
+      .slice(0, 2)
+      .map((part) => part[0]?.toLocaleUpperCase() ?? "")
+      .join("") || "?"
+  );
 }
 
 function statusLabel(creator: CreatorWorkspaceItemDto): string {
@@ -83,6 +88,8 @@ export default function CreatorWorkspace() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    // Read the refresh token so retry actions re-run this query.
+    void reloadVersion;
     const controller = new AbortController();
     setLoadState("loading");
     setLoadError("");
@@ -106,10 +113,14 @@ export default function CreatorWorkspace() {
   }, [filter, query, reloadVersion, selectedLabelId]);
 
   useEffect(() => {
+    // A selection change invalidates any unsubmitted label assignment.
+    void selectedId;
     setLabelToAdd("");
   }, [selectedId]);
 
   useEffect(() => {
+    // Refresh the selected detail after mutations and explicit retries.
+    void reloadVersion;
     if (!selectedId) {
       setDetail(null);
       setDetailState("ready");
@@ -315,8 +326,8 @@ export default function CreatorWorkspace() {
           <p className="eyebrow">IDENTITY · ATTRIBUTION</p>
           <h1>Creators</h1>
           <p className="page-description">
-            Keep track of the people and publications behind the content in your library.
-            Following is a local bookmark; it does not change anything on the source platform.
+            Keep track of the people and publications behind the content in your library. Following is a local
+            bookmark; it does not change anything on the source platform.
           </p>
         </div>
         <div className="creator-overview">
@@ -328,7 +339,9 @@ export default function CreatorWorkspace() {
       {notice ? (
         <div className="notice creator-notice" role="status">
           <span>{notice}</span>
-          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>×</button>
+          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>
+            ×
+          </button>
         </div>
       ) : null}
 
@@ -339,7 +352,9 @@ export default function CreatorWorkspace() {
             <h2>Creator labels</h2>
           </div>
           <form className="creator-label-create-form" onSubmit={handleCreateLabel}>
-            <label className="sr-only" htmlFor="new-creator-label">New label name</label>
+            <label className="sr-only" htmlFor="new-creator-label">
+              New label name
+            </label>
             <input
               id="new-creator-label"
               value={newLabelName}
@@ -347,7 +362,9 @@ export default function CreatorWorkspace() {
               placeholder="Create a label"
               maxLength={48}
             />
-            <label className="sr-only" htmlFor="new-creator-label-color">New label color</label>
+            <label className="sr-only" htmlFor="new-creator-label-color">
+              New label color
+            </label>
             <select
               id="new-creator-label-color"
               value={newLabelColor}
@@ -396,34 +413,26 @@ export default function CreatorWorkspace() {
                       <option value="amber">Amber</option>
                       <option value="rose">Rose</option>
                     </select>
-                    <button className="text-button" type="submit" disabled={labelBusy}>Save</button>
-                    <button
-                      className="text-button"
-                      type="button"
-                      onClick={() => setEditingLabelId(null)}
-                    >
+                    <button className="text-button" type="submit" disabled={labelBusy}>
+                      Save
+                    </button>
+                    <button className="text-button" type="button" onClick={() => setEditingLabelId(null)}>
                       Cancel
                     </button>
                   </form>
                 ) : (
                   <>
                     <button
-                      className={
-                        `creator-label-filter-chip${selectedLabelId === label.id ? " selected" : ""}`
-                      }
+                      className={`creator-label-filter-chip${selectedLabelId === label.id ? " selected" : ""}`}
                       type="button"
                       data-color={label.color}
                       aria-pressed={selectedLabelId === label.id}
-                      onClick={() => setSelectedLabelId((current) => current === label.id ? "" : label.id)}
+                      onClick={() => setSelectedLabelId((current) => (current === label.id ? "" : label.id))}
                     >
                       <span>{label.name}</span>
                       <small>{label.creatorCount}</small>
                     </button>
-                    <button
-                      className="text-button"
-                      type="button"
-                      onClick={() => beginEditLabel(label)}
-                    >
+                    <button className="text-button" type="button" onClick={() => beginEditLabel(label)}>
                       Edit
                     </button>
                     <button
@@ -466,16 +475,14 @@ export default function CreatorWorkspace() {
                 aria-label="Search creators"
               />
               {query ? (
-                <button
-                  type="button"
-                  aria-label="Clear creator search"
-                  onClick={() => setQuery("")}
-                >
+                <button type="button" aria-label="Clear creator search" onClick={() => setQuery("")}>
                   ×
                 </button>
               ) : null}
             </label>
-            <label className="sr-only" htmlFor="creator-filter">Filter creators</label>
+            <label className="sr-only" htmlFor="creator-filter">
+              Filter creators
+            </label>
             <select
               id="creator-filter"
               value={filter}
@@ -487,20 +494,28 @@ export default function CreatorWorkspace() {
               <option value="unfollowed">Unfollowed</option>
               <option value="not_followed">Not followed</option>
             </select>
-            <label className="sr-only" htmlFor="creator-label-filter">Filter by label</label>
+            <label className="sr-only" htmlFor="creator-label-filter">
+              Filter by label
+            </label>
             <select
               id="creator-label-filter"
               value={selectedLabelId}
               onChange={(event) => setSelectedLabelId(event.target.value)}
             >
               <option value="">All labels</option>
-              {labels.map((label) => <option value={label.id} key={label.id}>{label.name}</option>)}
+              {labels.map((label) => (
+                <option value={label.id} key={label.id}>
+                  {label.name}
+                </option>
+              ))}
             </select>
           </div>
 
           <div className="creator-list-scroll" aria-live="polite">
             {loadState === "loading" ? (
-              <div className="creator-empty-state" role="status">Loading creators…</div>
+              <div className="creator-empty-state" role="status">
+                Loading creators…
+              </div>
             ) : loadState === "error" ? (
               <div className="creator-empty-state error-state" role="alert">
                 <h3>Creators could not be loaded</h3>
@@ -515,11 +530,13 @@ export default function CreatorWorkspace() {
               </div>
             ) : creators.length === 0 ? (
               <div className="creator-empty-state">
-                <div className="state-symbol" aria-hidden="true">◎</div>
+                <div className="state-symbol" aria-hidden="true">
+                  ◎
+                </div>
                 <h3>No matching creators</h3>
                 <p>
-                  Creators appear here when captured content includes a stable profile identity.
-                  Names without a profile URL remain unresolved source claims.
+                  Creators appear here when captured content includes a stable profile identity. Names without
+                  a profile URL remain unresolved source claims.
                 </p>
                 {filter !== "all" || query || selectedLabelId ? (
                   <button
@@ -550,7 +567,9 @@ export default function CreatorWorkspace() {
                         aria-pressed={selectedId === creator.account.id}
                         onClick={() => setSelectedId(creator.account.id)}
                       >
-                        <span className="creator-avatar" aria-hidden="true">{initials(name)}</span>
+                        <span className="creator-avatar" aria-hidden="true">
+                          {initials(name)}
+                        </span>
                         <span className="creator-card-copy">
                           <strong>{name}</strong>
                           <span>
@@ -561,21 +580,17 @@ export default function CreatorWorkspace() {
                           {creator.labels.length > 0 ? (
                             <span className="creator-card-labels">
                               {creator.labels.slice(0, 2).map((label) => (
-                                <span
-                                  className="creator-card-label"
-                                  data-color={label.color}
-                                  key={label.id}
-                                >
+                                <span className="creator-card-label" data-color={label.color} key={label.id}>
                                   {label.name}
                                 </span>
                               ))}
-                              {creator.labels.length > 2 ? (
-                                <small>+{creator.labels.length - 2}</small>
-                              ) : null}
+                              {creator.labels.length > 2 ? <small>+{creator.labels.length - 2}</small> : null}
                             </span>
                           ) : null}
                         </span>
-                        <span className="row-chevron" aria-hidden="true">›</span>
+                        <span className="row-chevron" aria-hidden="true">
+                          ›
+                        </span>
                       </button>
                       <div className="creator-card-actions">{renderActions(creator)}</div>
                     </article>
@@ -591,7 +606,9 @@ export default function CreatorWorkspace() {
 
         <section className="creator-detail-panel" aria-label="Creator details">
           {detailState === "loading" ? (
-            <div className="creator-detail-empty" role="status">Loading creator profile…</div>
+            <div className="creator-detail-empty" role="status">
+              Loading creator profile…
+            </div>
           ) : detailState === "error" ? (
             <div className="creator-detail-empty error-state" role="alert">
               <h3>Unable to open this creator</h3>
@@ -635,11 +652,7 @@ export default function CreatorWorkspace() {
                   </a>
                 ) : null}
                 {detail.creator.profile?.websiteUrl ? (
-                  <a
-                    href={detail.creator.profile.websiteUrl}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
+                  <a href={detail.creator.profile.websiteUrl} target="_blank" rel="noreferrer noopener">
                     Website ↗
                   </a>
                 ) : null}
@@ -654,7 +667,7 @@ export default function CreatorWorkspace() {
                   <span>Last attribution</span>
                 </div>
                 <div>
-                  <strong>{detail.creator.profileHistory.length}</strong>
+                  <strong>{detail.profileHistory.length}</strong>
                   <span>Profile snapshots</span>
                 </div>
               </div>
@@ -687,7 +700,9 @@ export default function CreatorWorkspace() {
                 )}
                 {availableLabels.length > 0 ? (
                   <form className="creator-label-assign-form" onSubmit={handleAssignLabel}>
-                    <label className="sr-only" htmlFor="creator-label-to-add">Add a label</label>
+                    <label className="sr-only" htmlFor="creator-label-to-add">
+                      Add a label
+                    </label>
                     <select
                       id="creator-label-to-add"
                       value={labelToAdd}
@@ -695,7 +710,9 @@ export default function CreatorWorkspace() {
                     >
                       <option value="">Choose a label</option>
                       {availableLabels.map((label) => (
-                        <option value={label.id} key={label.id}>{label.name}</option>
+                        <option value={label.id} key={label.id}>
+                          {label.name}
+                        </option>
                       ))}
                     </select>
                     <button
@@ -710,7 +727,10 @@ export default function CreatorWorkspace() {
               </section>
               <section className="creator-detail-section">
                 <div className="section-title-row">
-                  <div><p className="panel-eyebrow">LIBRARY ACTIVITY</p><h3>Attributed content</h3></div>
+                  <div>
+                    <p className="panel-eyebrow">LIBRARY ACTIVITY</p>
+                    <h3>Attributed content</h3>
+                  </div>
                   <span className="source-count">{detail.attributedContent.length}</span>
                 </div>
                 {detail.attributedContent.length > 0 ? (
@@ -719,13 +739,11 @@ export default function CreatorWorkspace() {
                       <article className="creator-attributed-record" key={attribution.id}>
                         <div>
                           <strong>{content.title}</strong>
-                          <span>{attribution.role} · {formatObservedAt(attribution.observedAt)}</span>
+                          <span>
+                            {attribution.role} · {formatObservedAt(attribution.observedAt)}
+                          </span>
                           {content.canonicalUrl ? (
-                            <a
-                              href={content.canonicalUrl}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                            >
+                            <a href={content.canonicalUrl} target="_blank" rel="noreferrer noopener">
                               Open saved source ↗
                             </a>
                           ) : null}
@@ -734,11 +752,16 @@ export default function CreatorWorkspace() {
                       </article>
                     ))}
                   </div>
-                ) : <p className="muted-copy">No content is attributed to this creator yet.</p>}
+                ) : (
+                  <p className="muted-copy">No content is attributed to this creator yet.</p>
+                )}
               </section>
               <section className="creator-detail-section">
                 <div className="section-title-row">
-                  <div><p className="panel-eyebrow">OBSERVED HISTORY</p><h3>Profile snapshots</h3></div>
+                  <div>
+                    <p className="panel-eyebrow">OBSERVED HISTORY</p>
+                    <h3>Profile snapshots</h3>
+                  </div>
                   <span className="source-count">{detail.profileHistory.length}</span>
                 </div>
                 {detail.profileHistory.length > 0 ? (
@@ -753,7 +776,9 @@ export default function CreatorWorkspace() {
                       </article>
                     ))}
                   </div>
-                ) : <p className="muted-copy">No profile snapshots have been recorded.</p>}
+                ) : (
+                  <p className="muted-copy">No profile snapshots have been recorded.</p>
+                )}
               </section>
               <p className="creator-local-follow-note">
                 Local following only. Automatic collection and platform polling are not enabled in this
@@ -762,7 +787,9 @@ export default function CreatorWorkspace() {
             </div>
           ) : (
             <div className="creator-detail-empty">
-              <div className="detail-empty-mark" aria-hidden="true">◎</div>
+              <div className="detail-empty-mark" aria-hidden="true">
+                ◎
+              </div>
               <p className="panel-eyebrow">CREATOR DETAIL</p>
               <h2>Select a creator</h2>
               <p>Choose a creator to inspect source-declared profile details and related library content.</p>

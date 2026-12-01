@@ -80,7 +80,7 @@ function toCreatorAccountDto(row: CreatorAccountRow): CreatorAccountDto {
 
 function toCreatorProfileSnapshotDto(row: CreatorProfileRow): CreatorProfileSnapshotDto {
   const rawMetadata: unknown =
-    typeof row.public_metadata === "string" ? JSON.parse(row.public_metadata) : row.public_metadata ?? {};
+    typeof row.public_metadata === "string" ? JSON.parse(row.public_metadata) : (row.public_metadata ?? {});
   return {
     id: row.id,
     creatorAccountId: row.creator_account_id,
@@ -331,8 +331,11 @@ export async function getCreatorDetail(
     } satisfies ContentItemDto,
   }));
 
+  const creator = creatorItems[0];
+  if (!creator) return null;
+
   return {
-    creator: creatorItems[0]!,
+    creator,
     profileHistory: (profileRows as CreatorProfileRow[]).map(toCreatorProfileSnapshotDto),
     attributedContent,
   };

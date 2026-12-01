@@ -52,9 +52,7 @@ export class CreatorLabelConflictError extends Error {
   }
 }
 
-export async function listCreatorLabels(
-  db: Kysely<DatabaseSchema>,
-): Promise<CreatorLabelSummaryDto[]> {
+export async function listCreatorLabels(db: Kysely<DatabaseSchema>): Promise<CreatorLabelSummaryDto[]> {
   const rows = await db
     .selectFrom("creator_labels as label")
     .leftJoin("creator_label_assignments as assignment", "assignment.label_id", "label.id")
@@ -66,13 +64,7 @@ export async function listCreatorLabels(
       "label.updated_at",
       sql<number>`COUNT(DISTINCT ${sql.ref("assignment.creator_account_id")})`.as("creator_count"),
     ])
-    .groupBy([
-      "label.id",
-      "label.name",
-      "label.color",
-      "label.created_at",
-      "label.updated_at",
-    ])
+    .groupBy(["label.id", "label.name", "label.color", "label.created_at", "label.updated_at"])
     .orderBy("label.name", "asc")
     .execute();
 
@@ -187,11 +179,7 @@ export async function assignCreatorLabel(
   labelId: string,
 ): Promise<void> {
   const [account, label, assignment] = await Promise.all([
-    db
-      .selectFrom("creator_accounts")
-      .select("id")
-      .where("id", "=", creatorAccountId)
-      .executeTakeFirst(),
+    db.selectFrom("creator_accounts").select("id").where("id", "=", creatorAccountId).executeTakeFirst(),
     db.selectFrom("creator_labels").select("id").where("id", "=", labelId).executeTakeFirst(),
     db
       .selectFrom("creator_label_assignments")
@@ -226,11 +214,7 @@ export async function removeCreatorLabelAssignment(
   labelId: string,
 ): Promise<void> {
   const [account, label] = await Promise.all([
-    db
-      .selectFrom("creator_accounts")
-      .select("id")
-      .where("id", "=", creatorAccountId)
-      .executeTakeFirst(),
+    db.selectFrom("creator_accounts").select("id").where("id", "=", creatorAccountId).executeTakeFirst(),
     db.selectFrom("creator_labels").select("id").where("id", "=", labelId).executeTakeFirst(),
   ]);
   if (!account) throw new CreatorAccountNotFoundError();
