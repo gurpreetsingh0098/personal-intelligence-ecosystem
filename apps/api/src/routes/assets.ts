@@ -152,9 +152,10 @@ export function createAssetsRouter(
           };
 
           try {
+            const originalRecord = await getAssetRecord(db, result.asset.id);
             const processed = await mediaProcessor.process(
-              result.asset.storageKey,
-              result.asset.byteSize,
+              originalRecord.storage_key,
+              originalRecord.byte_size,
             );
             if (processed) {
               const derivative = await uploadContentAsset(db, storage, {

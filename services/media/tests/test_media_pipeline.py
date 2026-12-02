@@ -1,7 +1,6 @@
 import base64
 import hashlib
 import io
-import os
 from pathlib import Path
 
 import pytest
@@ -61,7 +60,9 @@ def test_webp_and_jpeg_are_recognized_from_their_file_signatures(
     for image_format, expected_mime in [("WEBP", "image/webp"), ("JPEG", "image/jpeg")]:
         original = image_bytes(image_format=image_format)
         storage_key, _ = write_asset(tmp_path, original)
-        response = client.post("/media/process", json={"storageKey": storage_key, "byteSize": len(original)})
+        response = client.post(
+            "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+        )
         assert response.status_code == 200
         assert response.json()["detectedMediaType"] == expected_mime
 
@@ -72,7 +73,9 @@ def test_rejects_corrupt_image_even_when_its_signature_looks_valid(
     monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
     original = b"\x89PNG\r\n\x1a\n" + b"not a png"
     storage_key, _ = write_asset(tmp_path, original)
-    response = client.post("/media/process", json={"storageKey": storage_key, "byteSize": len(original)})
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
     assert response.status_code == 422
 
 
