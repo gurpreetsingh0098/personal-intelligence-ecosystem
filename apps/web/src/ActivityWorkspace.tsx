@@ -70,6 +70,7 @@ export default function ActivityWorkspace() {
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const [summary, setSummary] = useState<ProcessingJobSummaryDto | null>(null);
   const [jobs, setJobs] = useState<ProcessingJobDetailDto["job"][]>([]);
+  const [jobTotal, setJobTotal] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ProcessingJobDetailDto | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -78,9 +79,10 @@ export default function ActivityWorkspace() {
   const [notice, setNotice] = useState("");
   const [pendingAction, setPendingAction] = useState<"retry" | "cancel" | null>(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [rangeEpoch, setRangeEpoch] = useState(0);
   const [search, setSearch] = useState("");
 
-  const bounds = useMemo(() => rangeBounds(range), [range]);
+  const bounds = useMemo(() => rangeBounds(range), [range, rangeEpoch]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,6 +101,7 @@ export default function ActivityWorkspace() {
       .then(([nextSummary, result]) => {
         setSummary(nextSummary);
         setJobs(result.jobs);
+        setJobTotal(result.total);
         setSelectedId((current) => (
           current && result.jobs.some((job) => job.id === current)
             ? current
@@ -140,7 +143,10 @@ export default function ActivityWorkspace() {
       job.contentId.toLowerCase().includes(query) || job.jobType.toLowerCase().includes(query);
   });
 
-  const refresh = useCallback(() => setRefreshVersion((value) => value + 1), []);
+  const refresh = useCallback(() => {
+    setRangeEpoch((value) => value + 1);
+    setRefreshVersion((value) => value + 1);
+  }, []);
 
   async function runAction(action: "retry" | "cancel") {
     if (!selectedId) return;
@@ -314,7 +320,7 @@ export default function ActivityWorkspace() {
             ))}
           </div>
           <footer className="activity-list-footer">
-            Showing {visibleJobs.length} of {summary?.total ?? 0} jobs in this period
+            Showing {visibleJobs.length} of {jobTotal} jobs in this filter
           </footer>
         </section>
 
