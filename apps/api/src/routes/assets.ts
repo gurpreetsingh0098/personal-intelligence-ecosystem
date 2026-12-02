@@ -1,7 +1,15 @@
+import { Readable } from "node:stream";
 import { Router } from "express";
 import type { Response } from "express";
 import type { Kysely } from "kysely";
 import { z } from "zod";
+import type { MediaAssetProcessor } from "../services/media-processor-client.js";
+import {
+  createAssetMediaRecord,
+  getAssetMediaForOriginal,
+  getInlinePreviewRecord,
+  getPlayableVideoRecord,
+} from "../services/asset-media-service.js";
 import type { DatabaseSchema } from "../db/types.js";
 import {
   AssetNotFoundError,
@@ -71,6 +79,7 @@ export function createAssetsRouter(
   db: Kysely<DatabaseSchema>,
   storage: AssetStorage,
   maxBytes: number,
+  mediaProcessor?: MediaAssetProcessor,
 ): Router {
   const router = Router();
 
@@ -126,6 +135,58 @@ export function createAssetsRouter(
         stream: request,
         maxBytes,
       });
+      if (role.data === "original" && mediaProcessor) {
+        const existingMedia = await getAssetMediaForOriginal(db, result.asset.id);
+        if (!existingMedia) {
+          let record = {
+            contentId: contentId.data,
+            originalAssetId: result.asset.id,
+            previewAssetId: null as string | null,
+            mediaKind: "unsupported" as "image" | "video" | "unsupported",
+            processingStatus: "failed" as "ready" | "unsupported" | "failed",
+            detectedMediaType: null as string | null,
+            width: null as number | null,
+            height: null as number | null,
+            durationMs: null as number | null,
+            codec: null as string | null,
+          };
+
+          try {
+            const processed = await mediaProcessor.process(
+              result.asset.storageKey,
+              result.asset.byteSize,
+            );
+            if (processed) {
+              const derivative = await uploadContentAsset(db, storage, {
+                contentId: contentId.data,
+                filename: `${result.asset.filename}.preview.jpg`,
+                mediaType: processed.derivativeMediaType,
+                role: processed.derivativeRole,
+                stream: Readable.from(processed.derivativeBytes),
+                maxBytes: 768 * 1024,
+              });
+              record = {
+                ...record,
+                previewAssetId: derivative.asset.id,
+                mediaKind: processed.mediaKind,
+                processingStatus: "ready",
+                detectedMediaType: processed.detectedMediaType,
+                width: processed.width,
+                height: processed.height,
+                durationMs: processed.durationMs,
+                codec: processed.codec,
+              };
+            } else {
+              record = { ...record, processingStatus: "unsupported" };
+            }
+          } catch {
+            // The original asset has already been stored successfully. Preview
+            // failure must not roll back or make the original unavailable.
+          }
+
+          await createAssetMediaRecord(db, record);
+        }
+      }
       response.status(result.duplicate ? 200 : 201).json(result);
     } catch (error) {
       if (error instanceof ContentNotFoundError) {
@@ -138,6 +199,142 @@ export function createAssetsRouter(
         return;
       }
       throw error;
+    }
+  });
+
+  router.get("/assets/:assetId/inline", async (request, response, next) => {
+    const assetId = idSchema.safeParse(request.params.assetId);
+    if (!assetId.success) {
+      sendError(response, 400, "INVALID_ASSET_ID", "Asset ID must be a UUID.");
+      return;
+    }
+
+    try {
+      const access = await getInlinePreviewRecord(db, assetId.data);
+      if (!access) {
+        sendError(response, 404, "PREVIEW_NOT_FOUND", "A validated local preview was not found.");
+        return;
+      }
+      const asset = await getAssetRecord(db, assetId.data);
+      if (
+        asset.content_id !== access.contentId ||
+        asset.role !== access.role ||
+        asset.media_type !== "image/jpeg" ||
+        asset.byte_size > 768 * 1024
+      ) {
+        sendError(response, 404, "PREVIEW_NOT_FOUND", "A validated local preview was not found.");
+        return;
+      }
+
+      const stream = await storage.openReadStream(asset.storage_key);
+      response.status(200);
+      response.setHeader("Content-Type", "image/jpeg");
+      response.setHeader("Content-Length", String(asset.byte_size));
+      response.setHeader("Content-Disposition", "inline");
+      response.setHeader("X-Content-Type-Options", "nosniff");
+      response.setHeader("Cache-Control", "private, no-store");
+      stream.once("error", (error) => {
+        if (response.headersSent) response.destroy(error);
+        else next(error);
+      });
+      stream.pipe(response);
+    } catch (error) {
+      if (error instanceof AssetNotFoundError || error instanceof AssetObjectNotFoundError) {
+        sendError(response, 404, "PREVIEW_NOT_FOUND", "A validated local preview was not found.");
+        return;
+      }
+      next(error);
+    }
+  });
+
+  router.get("/assets/:assetId/stream", async (request, response, next) => {
+    const assetId = idSchema.safeParse(request.params.assetId);
+    if (!assetId.success) {
+      sendError(response, 400, "INVALID_ASSET_ID", "Asset ID must be a UUID.");
+      return;
+    }
+
+    try {
+      const playable = await getPlayableVideoRecord(db, assetId.data);
+      if (!playable) {
+        sendError(response, 404, "VIDEO_NOT_FOUND", "A validated local video was not found.");
+        return;
+      }
+      const asset = await getAssetRecord(db, assetId.data);
+      if (
+        asset.media_type !== "video/mp4" &&
+        asset.media_type !== "video/webm"
+      ) {
+        sendError(response, 404, "VIDEO_NOT_FOUND", "A validated local video was not found.");
+        return;
+      }
+      const range = request.header("Range");
+      const rangeMatch = range?.match(/^bytes=(\d*)-(\d*)$/);
+      const unsatisfied = () => {
+        response.setHeader("Content-Range", `bytes */${asset.byte_size}`);
+        response.setHeader("Accept-Ranges", "bytes");
+        sendError(response, 416, "RANGE_NOT_SATISFIABLE", "Request one valid video byte range.");
+      };
+      if (!rangeMatch || asset.byte_size < 1) {
+        unsatisfied();
+        return;
+      }
+
+      const startText = rangeMatch[1] ?? "";
+      const endText = rangeMatch[2] ?? "";
+      let start: number;
+      let end: number;
+      if (startText === "" && endText !== "") {
+        const suffix = Number(endText);
+        if (!Number.isSafeInteger(suffix) || suffix < 1) {
+          unsatisfied();
+          return;
+        }
+        start = Math.max(0, asset.byte_size - suffix);
+        end = asset.byte_size - 1;
+      } else {
+        start = Number(startText);
+        end = endText === "" ? asset.byte_size - 1 : Number(endText);
+      }
+      if (
+        !Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) ||
+        start < 0 ||
+        end < start ||
+        start >= asset.byte_size
+      ) {
+        unsatisfied();
+        return;
+      }
+      const boundedEnd = Math.min(
+        end,
+        asset.byte_size - 1,
+        start + 8 * 1024 * 1024 - 1,
+      );
+      const length = boundedEnd - start + 1;
+      const stream = await storage.openReadStream(asset.storage_key, { start, end: boundedEnd });
+      response.status(206);
+      response.setHeader("Content-Type", asset.media_type);
+      response.setHeader("Content-Length", String(length));
+      response.setHeader("Content-Range", `bytes ${start}-${boundedEnd}/${asset.byte_size}`);
+      response.setHeader("Accept-Ranges", "bytes");
+      response.setHeader("X-Content-Type-Options", "nosniff");
+      response.setHeader("Cache-Control", "private, no-store");
+      stream.once("error", (error) => {
+        if (response.headersSent) response.destroy(error);
+        else next(error);
+      });
+      stream.pipe(response);
+    } catch (error) {
+      if (error instanceof AssetNotFoundError || error instanceof AssetObjectNotFoundError) {
+        sendError(response, 404, "VIDEO_NOT_FOUND", "A validated local video was not found.");
+        return;
+      }
+      if (error instanceof AssetIntegrityError) {
+        sendError(response, 409, "ASSET_INTEGRITY_ERROR", "The stored video could not be safely opened.");
+        return;
+      }
+      next(error);
     }
   });
 
