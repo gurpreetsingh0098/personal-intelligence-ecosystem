@@ -350,7 +350,13 @@ export default function App() {
         <header className="topbar">
           <div className="breadcrumbs">
             Workspace <span aria-hidden="true">/</span>{" "}
-            <strong>{activeWorkspace === "inbox" ? "Inbox" : activeWorkspace === "creators" ? "Creators" : "Activity"}</strong>
+            <strong>
+              {activeWorkspace === "inbox"
+                ? "Inbox"
+                : activeWorkspace === "creators"
+                  ? "Creators"
+                  : "Activity"}
+            </strong>
           </div>
           <div className="topbar-right">
             <span className="local-pill">
