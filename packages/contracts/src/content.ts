@@ -94,10 +94,26 @@ export const inboxResponseSchema = z.object({
   items: z.array(contentItemSchema),
   total: z.number().int().nonnegative(),
 });
+export const contentMediaAssetSchema = z.object({
+  id: z.uuid(),
+  originalAssetId: z.uuid(),
+  previewAssetId: z.uuid().nullable(),
+  mediaKind: z.enum(["image", "video", "unsupported"]),
+  processingStatus: z.enum(["ready", "unsupported", "failed"]),
+  detectedMediaType: z.string().max(255).nullable(),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  durationMs: z.number().int().positive().nullable(),
+  codec: z.string().max(32).nullable(),
+  sortOrder: z.number().int().nonnegative(),
+  createdAt: z.iso.datetime(),
+});
+
 export const contentDetailResponseSchema = z.object({
   item: contentItemSchema,
   sources: z.array(contentSourceSchema),
   assets: z.array(contentAssetSchema),
+  mediaAssets: z.array(contentMediaAssetSchema),
   extractions: z.array(webExtractionSchema),
   creatorAttributions: z.array(creatorAttributionSchema),
 });
@@ -121,6 +137,7 @@ export type ContentItemDto = z.infer<typeof contentItemSchema>;
 export type ContentSourceDto = z.infer<typeof contentSourceSchema>;
 export type AssetRole = z.infer<typeof assetRoleSchema>;
 export type ContentAssetDto = z.infer<typeof contentAssetSchema>;
+export type ContentMediaAssetDto = z.infer<typeof contentMediaAssetSchema>;
 export type ArticleAuthorProfileDto = z.infer<typeof articleAuthorProfileSchema>;
 export type WebExtractionPayloadDto = z.infer<typeof webExtractionPayloadSchema>;
 export type WebExtractionDto = z.infer<typeof webExtractionSchema>;
