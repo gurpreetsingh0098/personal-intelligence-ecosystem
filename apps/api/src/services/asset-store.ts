@@ -43,10 +43,7 @@ export interface AssetStorage {
     expectedByteSize: number,
     maxBytes: number,
   ): Promise<AssetIntegrityResult>;
-  openReadStream(
-    storageKey: string,
-    range?: { start: number; end: number },
-  ): Promise<ReadStream>;
+  openReadStream(storageKey: string, range?: { start: number; end: number }): Promise<ReadStream>;
   listObjects(limit: number, maxEntries: number): Promise<AssetObjectListing>;
   getObjectInfo(storageKey: string): Promise<{ byteSize: number } | null>;
 }
@@ -206,10 +203,7 @@ export class LocalAssetStore implements AssetStorage {
     };
   }
 
-  async openReadStream(
-    storageKey: string,
-    range?: { start: number; end: number },
-  ): Promise<ReadStream> {
+  async openReadStream(storageKey: string, range?: { start: number; end: number }): Promise<ReadStream> {
     const objectPath = this.pathForStorageKey(storageKey);
     const file = await this.statObject(objectPath);
     if (!file.isFile() || file.isSymbolicLink()) throw new AssetIntegrityError();

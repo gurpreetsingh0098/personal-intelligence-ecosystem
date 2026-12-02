@@ -1011,8 +1011,8 @@ describe("creator identity and attribution persistence", () => {
 
 describe("local media preview and streaming API", () => {
   const imageBytes = Buffer.from([
-    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46,
-    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09,
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06,
+    0x07, 0x08, 0x09,
   ]);
   const videoBytes = Buffer.from("validated test mp4 bytes");
   const fakeProcessor = {
@@ -1118,9 +1118,7 @@ describe("local media preview and streaming API", () => {
       },
     ]);
     expect(detail.body.assets).toHaveLength(1);
-    const download = await request(mediaApp)
-      .get(`/api/assets/${upload.body.asset.id}/download`)
-      .expect(200);
+    const download = await request(mediaApp).get(`/api/assets/${upload.body.asset.id}/download`).expect(200);
     expect(download.body).toEqual(original);
   });
 
@@ -1152,10 +1150,7 @@ describe("local media preview and streaming API", () => {
     expect(range.headers["accept-ranges"]).toBe("bytes");
     expect(range.body).toEqual(videoBytes.subarray(2, 8));
 
-    await request(mediaApp)
-      .get(`/api/assets/${originalId}/stream`)
-      .set("Range", "bytes=0-1,4-5")
-      .expect(416);
+    await request(mediaApp).get(`/api/assets/${originalId}/stream`).set("Range", "bytes=0-1,4-5").expect(416);
     await request(mediaApp)
       .get(`/api/assets/${originalId}/stream`)
       .set("Range", `bytes=${videoBytes.length}-`)

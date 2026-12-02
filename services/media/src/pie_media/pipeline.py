@@ -297,8 +297,10 @@ def process_media(storage_key: str, byte_size: int) -> dict[str, Any]:
     descriptor = _open_asset(storage_key, byte_size)
     try:
         header = os.pread(descriptor, 16, 0)
-        if header.startswith(b"\xff\xd8\xff") or header.startswith(b"\x89PNG\r\n\x1a\n") or (
-            len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP"
+        if (
+            header.startswith(b"\xff\xd8\xff")
+            or header.startswith(b"\x89PNG\r\n\x1a\n")
+            or (len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP")
         ):
             if byte_size > MAX_IMAGE_BYTES:
                 raise MediaLimitError("The image exceeds the supported byte limit.")

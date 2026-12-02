@@ -415,14 +415,14 @@ export async function getContent(
     assets: assets
       .filter((asset) => asset.role === "original" || asset.role === "transcript")
       .map((asset) => ({
-      id: asset.id,
-      role: asset.role,
-      filename: asset.original_filename,
-      mediaType: asset.media_type,
-      byteSize: asset.byte_size,
-      sha256: asset.sha256,
-      createdAt: asset.created_at.toISOString(),
-    })),
+        id: asset.id,
+        role: asset.role,
+        filename: asset.original_filename,
+        mediaType: asset.media_type,
+        byteSize: asset.byte_size,
+        sha256: asset.sha256,
+        createdAt: asset.created_at.toISOString(),
+      })),
     mediaAssets: mediaAssets.map((asset) => ({
       id: asset.id,
       originalAssetId: asset.original_asset_id,

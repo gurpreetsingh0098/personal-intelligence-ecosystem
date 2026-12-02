@@ -27,9 +27,7 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
       assetById.has(media.originalAssetId),
   );
   const unavailable = mediaAssets.filter(
-    (media) =>
-      media.processingStatus !== "ready" ||
-      (media.mediaKind !== "unsupported" && !media.previewAssetId),
+    (media) => media.processingStatus !== "ready" || (media.mediaKind !== "unsupported" && !media.previewAssetId),
   );
   const currentImage = images[imageIndex];
 
@@ -139,7 +137,9 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
           <span aria-hidden="true">ⓘ</span>
           <div>
             <strong>{unavailable.length} file preview(s) unavailable</strong>
-            <p>The original file remains preserved in the local files list below and can still be downloaded.</p>
+            <p>
+              The original file remains preserved in the local files list below and can still be downloaded.
+            </p>
           </div>
         </div>
       ) : null}

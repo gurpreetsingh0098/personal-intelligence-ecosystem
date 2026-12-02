@@ -262,10 +262,7 @@ export function createAssetsRouter(
         return;
       }
       const asset = await getAssetRecord(db, assetId.data);
-      if (
-        asset.media_type !== "video/mp4" &&
-        asset.media_type !== "video/webm"
-      ) {
+      if (asset.media_type !== "video/mp4" && asset.media_type !== "video/webm") {
         sendError(response, 404, "VIDEO_NOT_FOUND", "A validated local video was not found.");
         return;
       }
@@ -311,11 +308,7 @@ export function createAssetsRouter(
         unsatisfied();
         return;
       }
-      const boundedEnd = Math.min(
-        end,
-        asset.byte_size - 1,
-        start + 8 * 1024 * 1024 - 1,
-      );
+      const boundedEnd = Math.min(end, asset.byte_size - 1, start + 8 * 1024 * 1024 - 1);
       const length = boundedEnd - start + 1;
       const stream = await storage.openReadStream(asset.storage_key, { start, end: boundedEnd });
       response.status(206);
