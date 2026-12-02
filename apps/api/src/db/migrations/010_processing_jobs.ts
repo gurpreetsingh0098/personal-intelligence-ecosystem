@@ -40,7 +40,7 @@ export async function up(db: Kysely<DatabaseSchema>): Promise<void> {
     CREATE TABLE processing_job_events (
       id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
       job_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-      event_sequence SMALLINT UNSIGNED NOT NULL,
+      event_sequence INT UNSIGNED NOT NULL,
       event_type VARCHAR(32) NOT NULL,
       from_status VARCHAR(24) NULL,
       to_status VARCHAR(24) NULL,
