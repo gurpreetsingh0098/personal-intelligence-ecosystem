@@ -1,12 +1,6 @@
 import { z } from "zod";
 
-export const processingJobStatusSchema = z.enum([
-  "queued",
-  "running",
-  "succeeded",
-  "failed",
-  "cancelled",
-]);
+export const processingJobStatusSchema = z.enum(["queued", "running", "succeeded", "failed", "cancelled"]);
 
 export const processingJobTypeSchema = z.enum(["web_extraction"]);
 
