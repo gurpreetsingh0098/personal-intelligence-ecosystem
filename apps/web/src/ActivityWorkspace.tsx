@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import type { ProcessingJobDetailDto, ProcessingJobStatus, ProcessingJobSummaryDto } from "@pie/contracts/jobs";
 import {
   cancelProcessingJob,
@@ -70,6 +70,7 @@ export default function ActivityWorkspace() {
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const [summary, setSummary] = useState<ProcessingJobSummaryDto | null>(null);
   const [jobs, setJobs] = useState<ProcessingJobDetailDto["job"][]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [jobTotal, setJobTotal] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ProcessingJobDetailDto | null>(null);
@@ -81,6 +82,7 @@ export default function ActivityWorkspace() {
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [rangeEpoch, setRangeEpoch] = useState(0);
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
 
   const bounds = useMemo(() => rangeBounds(range), [range, rangeEpoch]);
 
@@ -92,6 +94,7 @@ export default function ActivityWorkspace() {
       getProcessingJobSummary(bounds.from, bounds.to, controller.signal),
       getProcessingJobs({
         ...(filter === "all" ? {} : { status: filter }),
+        query: deferredSearch,
         from: bounds.from,
         to: bounds.to,
         limit: 100,
@@ -115,7 +118,7 @@ export default function ActivityWorkspace() {
         setLoadState("error");
       });
     return () => controller.abort();
-  }, [bounds.from, bounds.to, filter, refreshVersion]);
+  }, [bounds.from, bounds.to, deferredSearch, filter, refreshVersion]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -136,12 +139,6 @@ export default function ActivityWorkspace() {
       });
     return () => controller.abort();
   }, [selectedId, refreshVersion]);
-
-  const visibleJobs = jobs.filter((job) => {
-    const query = search.trim().toLowerCase();
-    return !query || job.id.toLowerCase().includes(query) ||
-      job.contentId.toLowerCase().includes(query) || job.jobType.toLowerCase().includes(query);
-  });
 
   const refresh = useCallback(() => {
     setRangeEpoch((value) => value + 1);
@@ -166,6 +163,31 @@ export default function ActivityWorkspace() {
       setError(reason instanceof Error ? reason.message : "The action could not be completed.");
     } finally {
       setPendingAction(null);
+    }
+  }
+
+  async function loadMore() {
+    if (loadingMore || jobs.length >= jobTotal) return;
+    setLoadingMore(true);
+    setError("");
+    try {
+      const result = await getProcessingJobs({
+        ...(filter === "all" ? {} : { status: filter }),
+        query: deferredSearch,
+        from: bounds.from,
+        to: bounds.to,
+        limit: 100,
+        offset: jobs.length,
+      });
+      setJobs((current) => {
+        const known = new Set(current.map((job) => job.id));
+        return [...current, ...result.jobs.filter((job) => !known.has(job.id))];
+      });
+      setJobTotal(result.total);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "More jobs could not be loaded.");
+    } finally {
+      setLoadingMore(false);
     }
   }
 
@@ -265,7 +287,7 @@ export default function ActivityWorkspace() {
               <p className="panel-eyebrow">JOB LEDGER</p>
               <h2>Recent activity</h2>
             </div>
-            <span className="item-count">{visibleJobs.length}</span>
+            <span className="item-count">{jobs.length}</span>
           </header>
           <div className="activity-list-controls">
             <label className="search-field">
@@ -291,7 +313,7 @@ export default function ActivityWorkspace() {
               <div className="activity-state" role="status">Loading activity…</div>
             ) : loadState === "error" ? (
               <div className="activity-state" role="alert">Activity is unavailable.</div>
-            ) : visibleJobs.length === 0 ? (
+            ) : jobs.length === 0 ? (
               <div className="activity-state">
                 <strong>No processing jobs in this period</strong>
                 <span>Webpage extraction runs will appear here when you process saved links.</span>
@@ -320,7 +342,12 @@ export default function ActivityWorkspace() {
             ))}
           </div>
           <footer className="activity-list-footer">
-            Showing {visibleJobs.length} of {jobTotal} jobs in this filter
+            <span>Showing {jobs.length} of {jobTotal} matching jobs</span>
+            {jobs.length < jobTotal ? (
+              <button className="text-button" type="button" onClick={() => void loadMore()} disabled={loadingMore}>
+                {loadingMore ? "Loading…" : "Load more"}
+              </button>
+            ) : null}
           </footer>
         </section>
 
