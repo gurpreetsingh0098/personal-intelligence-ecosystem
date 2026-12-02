@@ -53,7 +53,7 @@ export function createApp(dependencies: AppDependencies) {
   app.use("/api/creator-labels", createCreatorLabelsRouter(dependencies.db));
   app.use("/api/creator-collections", createCreatorCollectionsRouter(dependencies.db));
   app.use("/api/captures", createCapturesRouter(dependencies.db));
-  app.use("/api/jobs", createJobsRouter(dependencies.db));
+  app.use("/api/jobs", createJobsRouter(dependencies.db, dependencies.webExtractor));
   app.use("/api/inbox", createInboxRouter(dependencies.db, dependencies.webExtractor));
 
   app.use((_request, response) => {
