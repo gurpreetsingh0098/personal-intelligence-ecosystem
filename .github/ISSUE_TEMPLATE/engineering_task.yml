@@ -1,0 +1,70 @@
+name: Engineering task
+description: Track a bounded technical, quality, infrastructure or documentation task.
+title: "[Task]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for accepted engineering work that is not primarily a bug report or product feature. Exploratory work should produce a decision or evidence, not silently authorize implementation.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal and reason
+      description: What outcome is needed, and why now?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and non-goals
+      description: Describe what is in scope and what must remain untouched.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Completion criteria
+      description: Observable results and evidence needed to call this complete.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and blocking decisions
+      description: Link prerequisites and identify decisions or approvals still needed.
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Suggested priority
+      options:
+        - P0 — Critical
+        - P1 — High
+        - P2 — Normal
+        - P3 — Low
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Known risk
+      options:
+        - R0 — Documentation
+        - R1 — Routine code
+        - R2 — Sensitive engineering
+        - R3 — Consequential operation
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Expected verification
+      description: Relevant commands, tests, CI jobs, browser checks, proof-of-concept or manual validation.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Submission checks
+      options:
+        - label: I have not included credentials, secrets or private user data.
+          required: true
