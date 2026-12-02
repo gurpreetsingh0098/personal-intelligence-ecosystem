@@ -798,7 +798,8 @@ describe("durable processing job state transitions", () => {
       jobType: "web_extraction",
       idempotencyKey: randomUUID(),
     });
-    await cancelProcessingJob(db, created.job.id);
+    const cancelled = await request(app).post(`/api/jobs/${created.job.id}/cancel`);
+    expect(cancelled.status).toBe(200);
 
     const from = new Date(Date.now() - 60_000).toISOString();
     const to = new Date(Date.now() + 60_000).toISOString();
