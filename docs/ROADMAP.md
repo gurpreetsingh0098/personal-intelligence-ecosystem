@@ -117,6 +117,14 @@ No extracted strategy may be represented as validated or enabled for live tradin
 
 ## Phase 6 — Agents and controlled automation
 
+- [ ] **Phase 6A — Autonomous development lifecycle:** establish the development-time `PLAN → TEST → IMPLEMENT → REVIEW → VERIFY → REMEMBER → IMPROVE` loop, with bounded autonomy, independent review, evidence-backed verification and explicit approval gates. See [design specification](superpowers/specs/2026-12-02-autonomous-development-loop-design.md) and [implementation plan](superpowers/plans/2026-12-02-autonomous-development-loop.md).
+- [ ] **Phase 6B — Durable workflow state and audit:** implement resumable lifecycle state, idempotent stage transitions, run evidence, retry/cancellation controls and replay tests only after the Phase 6A workflow proves the need.
+- [ ] **Phase 6C — Scoped agent registry and memory:** versioned skills/evaluation fixtures, tool permissions, source-linked project memory and staleness review.
+- [ ] **Phase 6D — Review and approval policy:** independent review queue, risk classification, approval policy and protected integration gates.
+- [ ] **Phase 6E — Continuous improvement and controlled operation:** retrospectives, deterministic prevention checks, backlog reprioritization, observe-only pilot and gradual autonomy expansion.
+- [ ] Reassess a dedicated orchestration platform only after a documented proof-of-concept demonstrates a gap that GitHub, CI and the existing skills cannot solve. Do not add it to production runtime by default.
+
+
 - [ ] Versioned skills and evaluation fixtures.
 - [ ] Agent registry, tool permissions and scoped memory.
 - [ ] Workflow orchestration and scheduled triggers.
