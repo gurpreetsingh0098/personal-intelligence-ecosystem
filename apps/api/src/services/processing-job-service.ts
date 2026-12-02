@@ -6,11 +6,7 @@ import type {
   ProcessingJobStatus,
   ProcessingJobType,
 } from "@pie/contracts/jobs";
-import type {
-  DatabaseSchema,
-  ProcessingJobEventsTable,
-  ProcessingJobsTable,
-} from "../db/types.js";
+import type { DatabaseSchema, ProcessingJobEventsTable, ProcessingJobsTable } from "../db/types.js";
 
 type ProcessingJobRow = Selectable<ProcessingJobsTable>;
 type ProcessingJobEventRow = Selectable<ProcessingJobEventsTable>;
@@ -82,7 +78,8 @@ function hashIdempotencyKey(value: string): string {
 }
 
 async function nextEventSequence(db: DbExecutor, jobId: string): Promise<number> {
-  const latest = await db.selectFrom("processing_job_events")
+  const latest = await db
+    .selectFrom("processing_job_events")
     .select((eb) => eb.fn.max<number>("event_sequence").as("latest"))
     .where("job_id", "=", jobId)
     .executeTakeFirst();
@@ -100,23 +97,27 @@ async function appendEvent(
     message: string;
   },
 ): Promise<void> {
-  await db.insertInto("processing_job_events").values({
-    id: randomUUID(),
-    job_id: input.jobId,
-    event_sequence: await nextEventSequence(db, input.jobId),
-    event_type: input.eventType,
-    from_status: input.fromStatus,
-    to_status: input.toStatus,
-    progress_percent: input.progressPercent ?? null,
-    message: input.message.slice(0, 512),
-  }).execute();
+  await db
+    .insertInto("processing_job_events")
+    .values({
+      id: randomUUID(),
+      job_id: input.jobId,
+      event_sequence: await nextEventSequence(db, input.jobId),
+      event_type: input.eventType,
+      from_status: input.fromStatus,
+      to_status: input.toStatus,
+      progress_percent: input.progressPercent ?? null,
+      message: input.message.slice(0, 512),
+    })
+    .execute();
 }
 
 async function findJobByIdempotencyKey(
   db: Kysely<DatabaseSchema>,
   idempotencyHash: string,
 ): Promise<ProcessingJobRow | undefined> {
-  return db.selectFrom("processing_jobs")
+  return db
+    .selectFrom("processing_jobs")
     .selectAll()
     .where("idempotency_key", "=", idempotencyHash)
     .executeTakeFirst();
@@ -153,7 +154,9 @@ export async function createProcessingJob(
     return { job: toJobDto(existing), duplicate: true };
   }
 
-  const content = await db.selectFrom("content_items")
+  const content = await db
+
+    .selectFrom("content_items")
     .select("id")
     .where("id", "=", input.contentId)
     .where("deleted_at", "is", null)
@@ -203,7 +206,9 @@ export async function createProcessingJob(
     return { job: toJobDto(concurrent), duplicate: true };
   }
 
-  const created = await db.selectFrom("processing_jobs")
+  const created = await db
+
+    .selectFrom("processing_jobs")
     .selectAll()
     .where("id", "=", id)
     .executeTakeFirstOrThrow();
@@ -215,7 +220,8 @@ export async function startProcessingJob(
   jobId: string,
 ): Promise<ProcessingJobDto> {
   await db.transaction().execute(async (trx) => {
-    const current = await trx.selectFrom("processing_jobs")
+    const current = await trx
+      .selectFrom("processing_jobs")
       .selectAll()
       .where("id", "=", jobId)
       .forUpdate()
@@ -226,7 +232,8 @@ export async function startProcessingJob(
     }
 
     const now = new Date();
-    await trx.updateTable("processing_jobs")
+    await trx
+      .updateTable("processing_jobs")
       .set({
         status: "running",
         attempt_count: Number(current.attempt_count) + 1,
@@ -262,15 +269,19 @@ export async function updateProcessingJobProgress(
     throw new RangeError("Processing progress must be an integer between 0 and 99.");
   }
   await db.transaction().execute(async (trx) => {
-    const current = await trx.selectFrom("processing_jobs")
+    const current = await trx
+      .selectFrom("processing_jobs")
       .selectAll()
       .where("id", "=", jobId)
       .forUpdate()
       .executeTakeFirst();
     if (!current) throw new ProcessingJobNotFoundError();
-    if (current.status !== "running") throw new ProcessingJobStateError("Only a running job can report progress.");
+    if (current.status !== "running")
+      throw new ProcessingJobStateError("Only a running job can report progress.");
 
-    await trx.updateTable("processing_jobs")
+    await trx
+
+      .updateTable("processing_jobs")
       .set({
         progress_percent: percent,
         progress_message: message.slice(0, 512),
@@ -298,7 +309,8 @@ export async function completeProcessingJob(
   resultRef: string,
 ): Promise<ProcessingJobDto> {
   await db.transaction().execute(async (trx) => {
-    const current = await trx.selectFrom("processing_jobs")
+    const current = await trx
+      .selectFrom("processing_jobs")
       .selectAll()
       .where("id", "=", jobId)
       .forUpdate()
@@ -306,7 +318,9 @@ export async function completeProcessingJob(
     if (!current) throw new ProcessingJobNotFoundError();
     if (current.status !== "running") throw new ProcessingJobStateError("Only a running job can complete.");
 
-    await trx.updateTable("processing_jobs")
+    await trx
+
+      .updateTable("processing_jobs")
       .set({
         status: "succeeded",
         progress_percent: 100,
@@ -340,7 +354,8 @@ export async function failProcessingJob(
   errorMessage: string,
 ): Promise<ProcessingJobDto> {
   await db.transaction().execute(async (trx) => {
-    const current = await trx.selectFrom("processing_jobs")
+    const current = await trx
+      .selectFrom("processing_jobs")
       .selectAll()
       .where("id", "=", jobId)
       .forUpdate()
@@ -348,7 +363,9 @@ export async function failProcessingJob(
     if (!current) throw new ProcessingJobNotFoundError();
     if (current.status !== "running") throw new ProcessingJobStateError("Only a running job can fail.");
 
-    await trx.updateTable("processing_jobs")
+    await trx
+
+      .updateTable("processing_jobs")
       .set({
         status: "failed",
         error_code: errorCode.slice(0, 80),
@@ -378,7 +395,8 @@ export async function retryProcessingJob(
   jobId: string,
 ): Promise<ProcessingJobDto> {
   await db.transaction().execute(async (trx) => {
-    const current = await trx.selectFrom("processing_jobs")
+    const current = await trx
+      .selectFrom("processing_jobs")
       .selectAll()
       .where("id", "=", jobId)
       .forUpdate()
@@ -388,7 +406,9 @@ export async function retryProcessingJob(
       throw new ProcessingJobStateError("Only a failed job with remaining attempts can be retried.");
     }
 
-    await trx.updateTable("processing_jobs")
+    await trx
+
+      .updateTable("processing_jobs")
       .set({
         status: "queued",
         progress_percent: null,
@@ -421,7 +441,8 @@ export async function cancelProcessingJob(
   jobId: string,
 ): Promise<ProcessingJobDto> {
   await db.transaction().execute(async (trx) => {
-    const current = await trx.selectFrom("processing_jobs")
+    const current = await trx
+      .selectFrom("processing_jobs")
       .selectAll()
       .where("id", "=", jobId)
       .forUpdate()
@@ -431,7 +452,9 @@ export async function cancelProcessingJob(
       throw new ProcessingJobStateError("Only a queued job can be cancelled before it starts.");
     }
 
-    await trx.updateTable("processing_jobs")
+    await trx
+
+      .updateTable("processing_jobs")
       .set({
         status: "cancelled",
         progress_message: "Cancelled",
@@ -457,7 +480,8 @@ export async function getProcessingJob(
   db: Kysely<DatabaseSchema>,
   jobId: string,
 ): Promise<ProcessingJobDto> {
-  const row = await db.selectFrom("processing_jobs")
+  const row = await db
+    .selectFrom("processing_jobs")
     .selectAll()
     .where("id", "=", jobId)
     .executeTakeFirst();
@@ -470,7 +494,8 @@ export async function getProcessingJobDetail(
   jobId: string,
 ): Promise<{ job: ProcessingJobDto; events: ProcessingJobEventDto[] }> {
   const job = await getProcessingJob(db, jobId);
-  const events = await db.selectFrom("processing_job_events")
+  const events = await db
+    .selectFrom("processing_job_events")
     .selectAll()
     .where("job_id", "=", jobId)
     .orderBy("event_sequence", "asc")
@@ -545,7 +570,8 @@ export async function getProcessingJobSummary(
   failed: number;
   cancelled: number;
 }> {
-  const rows = await db.selectFrom("processing_jobs")
+  const rows = await db
+    .selectFrom("processing_jobs")
     .select("status")
     .select((eb) => eb.fn.countAll<number>().as("count"))
     .where("created_at", ">=", from)
