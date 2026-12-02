@@ -27,7 +27,8 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
       assetById.has(media.originalAssetId),
   );
   const unavailable = mediaAssets.filter(
-    (media) => media.processingStatus !== "ready" || (media.mediaKind !== "unsupported" && !media.previewAssetId),
+    (media) =>
+      media.processingStatus !== "ready" || (media.mediaKind !== "unsupported" && !media.previewAssetId),
   );
   const currentImage = images[imageIndex];
 
