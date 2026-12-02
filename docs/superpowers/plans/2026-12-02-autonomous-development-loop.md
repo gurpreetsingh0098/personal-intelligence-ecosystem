@@ -94,13 +94,13 @@
 - Modify: `.github/workflows/ci.yml` only for deterministic, missing checks
 - Use: PR templates, review guidance and GitHub branch protection
 
-- [ ] Define the independent review input packet: base/head SHA, linked spec, acceptance criteria, test evidence and security context.
-- [ ] Define severity levels and required remediation for Critical, Important and Minor findings.
-- [ ] Require a fresh diff review after material remediation.
-- [ ] Define the verification matrix by change type: TypeScript/API, Python, database migration, Docker, security, UI/browser and documentation.
-- [ ] Require complete output, exit status and GitHub Actions job-log inspection for failures.
-- [ ] Verify acceptance criteria individually and preserve evidence in the PR.
-- [ ] Align automation with repository branch protection; auto-merge only when all existing requirements are satisfied.
+- [x] Define the independent review input packet: base/head SHA, linked spec, acceptance criteria, test evidence and security context in the PR template.
+- [x] Define severity levels and required remediation for Critical, Important and Minor findings in the workflow runbook.
+- [x] Require a fresh diff review against the updated head SHA after material remediation.
+- [x] Define the verification matrix by change type: TypeScript/API, Python, database migration, Docker, security, UI/browser and documentation.
+- [x] Require complete output, exit status and GitHub Actions job-log inspection for failures.
+- [x] Require acceptance criteria to be checked individually and preserve evidence in the PR template.
+- [x] Align the runbook with repository branch protections and auto-merge policy; actual independent-approval enforcement remains blocked by issue #36.
 
 **Exit gate:** No PR is considered ready from a green summary alone; spec review, independent review and fresh verification evidence are recorded.
 
@@ -114,13 +114,13 @@
 - Create: numbered ADRs for settled architecture decisions
 - Use: feature specs, plans, tests, issues and PRs as primary records
 
-- [ ] Define memory categories and their canonical storage locations.
-- [ ] Define a promotion checklist: source, date/version, scope, confidence/status, owner and staleness trigger.
-- [ ] Store decisions in ADRs, behavior in tests, workflow steps in plans and durable lessons in concise instructions.
-- [ ] Prohibit secrets, personal data, raw private conversation logs, hidden reasoning and unverified claims.
-- [ ] Add a review process for stale, contradicted, duplicated or superseded memories.
-- [ ] Test memory retrieval using a new-session handoff: can an agent resume a task using only repository records?
-- [ ] Prefer links to authoritative records rather than copying the same facts into multiple documents.
+- [x] Define memory categories and their canonical storage locations in the workflow runbook.
+- [x] Define a promotion checklist: source, date/version, scope, confidence/status, owner and staleness trigger.
+- [x] Map decisions to ADRs, behavior to tests, workflow steps to plans and durable lessons to concise instructions.
+- [x] Prohibit secrets, personal data, private conversation dumps, hidden reasoning and unverified claims.
+- [x] Add a review process for stale, contradicted, duplicated or superseded memories.
+- [ ] Test memory retrieval in a genuinely fresh session; not claimed complete in this GitHub-connected session.
+- [x] Prefer links to authoritative records rather than copying the same facts into multiple documents.
 
 **Exit gate:** A fresh session can reconstruct task intent, decisions, constraints and next steps from versioned records, with provenance and no private reasoning transcript.
 
@@ -132,13 +132,13 @@
 - Modify: `AGENTS.md`, relevant docs, test fixtures or CI only when supported by evidence
 - Create: concise retrospective notes for material milestones when needed
 
-- [ ] Run a short retrospective after each coherent milestone and any failed/expensive run.
-- [ ] Classify causes: requirements, decomposition, implementation, test coverage, review, verification, environment, permissions or memory.
+- [x] Run a short retrospective after this coherent milestone and record it in `docs/superpowers/reviews/2026-12-02-autonomous-development-retro.md`.
+- [x] Classify observed causes and friction in the milestone retrospective.
 - [ ] Convert reproducible failures into regression tests or deterministic CI checks.
-- [ ] Convert judgment lessons into concise standards and skill-selection guidance.
+- [x] Convert validated judgment lessons into the workflow runbook and retain the existing specialist-skill selection policy.
 - [ ] Remove obsolete or duplicate instructions/checks when evidence shows they no longer serve a purpose.
 - [ ] Track whether each improvement reduces repeat incidents without lowering quality.
-- [ ] Feed updated lessons and backlog priorities into the next planning cycle.
+- [x] Feed the independent-review enforcement gap into GitHub issue #36 and retain other open gaps in the plan.
 
 **Exit gate:** Each recurring failure class has an owner and a prevention mechanism; the process itself is periodically reviewed.
 
