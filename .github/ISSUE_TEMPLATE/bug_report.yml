@@ -1,0 +1,71 @@
+name: Bug report
+description: Report a reproducible defect in PIE.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report observable behavior. Do not paste credentials, tokens, private user data, or unredacted sensitive logs.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What is broken?
+      description: State the user-visible problem and its impact.
+      placeholder: A concise description of the defect.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Give the smallest sequence that reliably reproduces the issue.
+      placeholder: |
+        1. Start the app with ...
+        2. Open ...
+        3. Perform ...
+        4. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime
+      options:
+        - Docker Compose on Windows Docker Desktop
+        - Docker Compose on Linux
+        - GitHub Actions / CI
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version or commit SHA
+      description: Include a release, commit SHA, or branch when known.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or screenshots
+      description: Redact secrets, tokens, private URLs and personal data before attaching.
+      render: text
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Submission checks
+      options:
+        - label: I have removed secrets and sensitive personal data from this report.
+          required: true
+        - label: I have included enough detail to reproduce or investigate the problem.
+          required: true
