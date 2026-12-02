@@ -23,7 +23,6 @@ import {
 import { createDatabase } from "../src/db/database.js";
 import { migrateDatabase } from "../src/db/migrate.js";
 import {
-  cancelProcessingJob,
   completeProcessingJob,
   createProcessingJob,
   failProcessingJob,
@@ -737,6 +736,58 @@ describe("durable processing job state transitions", () => {
     ]);
   });
 
+  it("retries a failed extraction through the durable job API", async () => {
+    const capture = await request(app).post("/api/captures").send({
+      url: "https://example.com/retry-extraction",
+    });
+    expect(capture.status).toBe(201);
+
+    const invalidExtractor = {
+      async extract(url: string) {
+        return {
+          sourceUrl: url,
+          finalUrl: url,
+          extractor: "trafilatura" as const,
+          extractorVersion: "2.4.0",
+          title: "Invalid article checksum",
+          author: null,
+          authorProfiles: [],
+          publishedDate: null,
+          language: "en",
+          text: articleText,
+          wordCount: articleText.trim().split(/\\s+/).length,
+          contentSha256: "0".repeat(64),
+        };
+      },
+    };
+    const isolatedApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 64,
+      webExtractor: invalidExtractor,
+    });
+    const failed = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
+    expect(failed.status).toBe(502);
+    expect(failed.body.job.status).toBe("failed");
+
+    const retried = await request(app).post(`/api/jobs/${failed.body.job.id}/retry`);
+    expect(retried.status).toBe(200);
+    expect(retried.body.job.status).toBe("succeeded");
+    expect(retried.body.job.attemptCount).toBe(2);
+    expect(retried.body.extraction.title).toBe("Example article");
+
+    const detail = await request(app).get(`/api/jobs/${failed.body.job.id}`);
+    expect(detail.body.events.map((event: { eventType: string }) => event.eventType)).toEqual([
+      "created",
+      "started",
+      "failed",
+      "retry_scheduled",
+      "started",
+      "succeeded",
+    ]);
+  });
+
   it("cancels a queued job without claiming an attempt", async () => {
     const capture = await request(app).post("/api/captures").send({
       url: "https://example.com/cancel-queued-job",
@@ -748,9 +799,10 @@ describe("durable processing job state transitions", () => {
       idempotencyKey: randomUUID(),
     });
 
-    const cancelled = await cancelProcessingJob(db, created.job.id);
-    expect(cancelled.status).toBe("cancelled");
-    expect(cancelled.attemptCount).toBe(0);
+    const response = await request(app).post(`/api/jobs/${created.job.id}/cancel`);
+    expect(response.status).toBe(200);
+    expect(response.body.job.status).toBe("cancelled");
+    expect(response.body.job.attemptCount).toBe(0);
     const detail = await request(app).get(`/api/jobs/${created.job.id}`);
     expect(detail.body.events.map((event: { eventType: string }) => event.eventType)).toEqual([
       "created",
