@@ -76,12 +76,12 @@
 - Modify: relevant package test scripts and CI only when a demonstrated gap exists
 - Create: focused test fixtures/evaluation cases for workflow behavior
 
-- [ ] Inventory existing unit, API integration, Python, Compose and browser-test coverage; map untested critical user journeys.
-- [ ] Define the red/green evidence record for behavior changes: exact test, expected failure reason, implementation result and final pass.
-- [ ] Require isolation by task branch/worktree and prevent concurrent tasks from editing the same files without coordination.
+- [x] Inventory existing unit, API integration, Python, Compose and browser-test coverage; record gaps in `docs/superpowers/reviews/2026-12-02-test-harness-baseline.md`.
+- [x] Define the red/green evidence record for behavior changes: exact test, expected failure reason, implementation result and final pass in the workflow runbook.
+- [x] Require task-scoped branch/worktree isolation and one active writer per worktree; document conflict, resume and cancellation rules.
 - [ ] Add only the missing deterministic tests for workflow gates, idempotency, cancellation, retries and resume behavior.
-- [ ] Establish a bounded retry policy: retry transient infrastructure failures only; do not repeat deterministic test failures without a new diagnosis or change.
-- [ ] Ensure logs redact secrets and external content is treated as untrusted input.
+- [x] Establish a bounded retry policy: retry transient infrastructure failures only; do not repeat deterministic test failures without a new diagnosis or change.
+- [x] Require secrets/private data to be redacted from logs and artifacts; treat external content and model output as untrusted.
 - [ ] Add browser QA coverage for user-visible changes when the maintained Playwright setup is ready.
 
 **Exit gate:** A representative change can be implemented from a failing test in an isolated branch, with reproducible checks and no reliance on agent self-report.
