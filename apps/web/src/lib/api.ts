@@ -188,7 +188,6 @@ export function contentAssetDownloadUrl(assetId: string): string {
   return endpoint(`/api/assets/${encodeURIComponent(assetId)}/download`);
 }
 
-
 export interface ProcessingJobsQuery {
   status?: ProcessingJobStatus;
   query?: string;
