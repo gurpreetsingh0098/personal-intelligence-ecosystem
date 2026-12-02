@@ -40,15 +40,15 @@
 - Modify: `AGENTS.md` only where a small, proven gap is identified
 - Reference: `docs/DEVELOPMENT_TOOLKIT.md`, `docs/OPEN_SOURCE_ADOPTION.md`, `docs/ARCHITECTURE.md`
 
-- [ ] Inventory existing issue templates, PR templates, branch protection, required checks, CI workflows, nested agent instructions and plan/spec conventions.
-- [ ] Map each lifecycle stage to an existing source of truth; identify duplicate or contradictory instructions.
-- [ ] Define the task eligibility rubric: priority, dependency readiness, risk, scope clarity, testability and required human decisions.
-- [ ] Define risk tiers and approval requirements, including explicit stop conditions.
-- [ ] Record baseline metrics: PR lead time, CI reruns, review findings, escaped regressions and tasks blocked on missing context.
-- [ ] Run a tabletop scenario for one small bug, one UI feature and one security-sensitive change.
-- [ ] Review the workflow for minimal duplication before proposing new scripts or dependencies.
+- [x] Inventory existing issue templates, PR templates, branch protection, required checks, CI workflows, nested agent instructions and plan/spec conventions.
+- [x] Map each lifecycle stage to an existing source of truth; identify duplicate or contradictory instructions.
+- [x] Define the task eligibility rubric: priority, dependency, risk, scope clarity, testability and required human decisions.
+- [x] Define risk tiers and approval requirements, including explicit stop conditions.
+- [ ] Record baseline metrics: PR lead time, CI reruns, review findings, escaped regressions and tasks blocked on missing context. Historical metrics are not available from the current repository/API snapshot; collect these during the controlled pilot rather than fabricate a baseline.
+- [x] Run a tabletop scenario for one small bug, one UI feature and one security-sensitive change; document required gates in the workflow runbook.
+- [x] Review the workflow for minimal duplication before proposing new scripts or dependencies.
 
-**Exit gate:** A developer/agent can identify the next eligible task, required skill/workflow, expected evidence and approval boundary without relying on undocumented conversation history.
+**Exit gate:** A developer/agent can identify the next eligible task, required skill/workflow, expected evidence and approval boundary without relying on undocumented conversation history. **Status: operational foundation added; baseline metrics remain open until pilot telemetry exists.**
 
 ## Phase 1 — Planning and task decomposition
 
