@@ -65,6 +65,15 @@ export const processingJobDetailResponseSchema = z.object({
 });
 
 
+export const processingJobActionResponseSchema = z.object({
+  job: processingJobSchema,
+});
+
+export const processingJobRetryResponseSchema = z.object({
+  job: processingJobSchema,
+  extraction: z.unknown(),
+});
+
 export const processingJobSummarySchema = z.object({
   from: z.iso.datetime(),
   to: z.iso.datetime(),
