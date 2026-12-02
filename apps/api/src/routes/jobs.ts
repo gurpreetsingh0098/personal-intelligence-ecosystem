@@ -6,7 +6,6 @@ import {
   cancelProcessingJob,
   completeProcessingJob,
   failProcessingJob,
-  getProcessingJob,
   getProcessingJobDetail,
   getProcessingJobSummary,
   listProcessingJobs,
