@@ -214,3 +214,12 @@ A stage cannot be skipped by changing a status field. Transitions require attach
 - Memory is source-linked, concise, safe and retrievable in a fresh session.
 - Retrospectives create measurable prevention improvements.
 - The workflow remains independent of any one agent vendor or model provider.
+
+## Current execution checkpoint — 2026-12-02
+
+- [x] Re-inspect PR #35 head and associated latest workflow run; run #237 completed with all four required CI jobs successful.
+- [x] Confirm PR #35 review submissions, inline review threads and conversation comments; none were present at the checkpoint.
+- [x] Update the autonomous workflow runbook and milestone retrospective with the latest verified result and explicit session limitations.
+- [ ] Obtain a genuine independent review of the exact PR head; this connector session has no independent reviewer subagent.
+- [ ] Resolve issue #36's independent-review enforcement decision with owner authorization; no branch protection change is authorized by this plan.
+- [ ] Keep PR #35 draft and do not enable auto-merge until independent review and issue #36 governance requirements are resolved.
