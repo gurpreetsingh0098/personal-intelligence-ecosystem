@@ -596,3 +596,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .activity-outcome-segment,
   .activity-job-row { transition: none; }
 }
+
+.activity-range-control { min-width: 0; margin: 0; }
