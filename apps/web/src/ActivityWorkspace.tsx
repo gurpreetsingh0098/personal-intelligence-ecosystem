@@ -363,39 +363,39 @@ export default function ActivityWorkspace() {
             ) : (
               jobs.map((job) => (
                 <button
-                className={`activity-job-row${selectedId === job.id ? " active" : ""}`}
-                type="button"
-                key={job.id}
-                aria-pressed={selectedId === job.id}
-                onClick={() => setSelectedId(job.id)}
-              >
-                <span className={`activity-job-icon status-${job.status}`} aria-hidden="true">
-                  {job.status === "succeeded"
-                    ? "✓"
-                    : job.status === "failed"
-                      ? "!"
-                      : job.status === "running"
-                        ? "◌"
-                        : job.status === "cancelled"
-                          ? "×"
-                          : "·"}
-                </span>
-                <span className="activity-job-copy">
-                  <strong>{job.jobType.replaceAll("_", " ")}</strong>
-                  <small>
-                    Content {shortId(job.contentId)} · Job {shortId(job.id)}
-                  </small>
-                  <small>{formatDate(job.createdAt)}</small>
-                </span>
-                <span className="activity-job-meta">
-                  <span className={`status-label status-${job.status}`}>
-                    {statusLabel(job.status)}
+                  className={`activity-job-row${selectedId === job.id ? " active" : ""}`}
+                  type="button"
+                  key={job.id}
+                  aria-pressed={selectedId === job.id}
+                  onClick={() => setSelectedId(job.id)}
+                >
+                  <span className={`activity-job-icon status-${job.status}`} aria-hidden="true">
+                    {job.status === "succeeded"
+                      ? "✓"
+                      : job.status === "failed"
+                        ? "!"
+                        : job.status === "running"
+                          ? "◌"
+                          : job.status === "cancelled"
+                            ? "×"
+                            : "·"}
                   </span>
-                  <small>
-                    {job.attemptCount}/{job.maxAttempts} attempts
-                  </small>
-                </span>
-              </button>
+                  <span className="activity-job-copy">
+                    <strong>{job.jobType.replaceAll("_", " ")}</strong>
+                    <small>
+                      Content {shortId(job.contentId)} · Job {shortId(job.id)}
+                    </small>
+                    <small>{formatDate(job.createdAt)}</small>
+                  </span>
+                  <span className="activity-job-meta">
+                    <span className={`status-label status-${job.status}`}>
+                      {statusLabel(job.status)}
+                    </span>
+                    <small>
+                      {job.attemptCount}/{job.maxAttempts} attempts
+                    </small>
+                  </span>
+                </button>
               ))
             )}
           </div>
@@ -428,15 +428,37 @@ export default function ActivityWorkspace() {
                   <p className="panel-eyebrow">EXECUTION DETAILS</p>
                   <h2>{detail.job.jobType.replaceAll("_", " ")}</h2>
                 </div>
-                <span className={`status-label status-${detail.job.status}`}>{statusLabel(detail.job.status)}</span>
+                <span className={`status-label status-${detail.job.status}`}>
+                  {statusLabel(detail.job.status)}
+                </span>
               </header>
               <dl className="activity-detail-facts">
-                <div><dt>Job ID</dt><dd title={detail.job.id}>{shortId(detail.job.id)}</dd></div>
-                <div><dt>Content ID</dt><dd title={detail.job.contentId}>{shortId(detail.job.contentId)}</dd></div>
-                <div><dt>Attempts</dt><dd>{detail.job.attemptCount} / {detail.job.maxAttempts}</dd></div>
-                <div><dt>Duration</dt><dd>{formatElapsed(detail.job.startedAt, detail.job.finishedAt)}</dd></div>
-                <div><dt>Created</dt><dd>{formatDate(detail.job.createdAt)}</dd></div>
-                <div><dt>Finished</dt><dd>{detail.job.finishedAt ? formatDate(detail.job.finishedAt) : "Not finished"}</dd></div>
+                <div>
+                  <dt>Job ID</dt>
+                  <dd title={detail.job.id}>{shortId(detail.job.id)}</dd>
+                </div>
+                <div>
+                  <dt>Content ID</dt>
+                  <dd title={detail.job.contentId}>{shortId(detail.job.contentId)}</dd>
+                </div>
+                <div>
+                  <dt>Attempts</dt>
+                  <dd>
+                    {detail.job.attemptCount} / {detail.job.maxAttempts}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Duration</dt>
+                  <dd>{formatElapsed(detail.job.startedAt, detail.job.finishedAt)}</dd>
+                </div>
+                <div>
+                  <dt>Created</dt>
+                  <dd>{formatDate(detail.job.createdAt)}</dd>
+                </div>
+                <div>
+                  <dt>Finished</dt>
+                  <dd>{detail.job.finishedAt ? formatDate(detail.job.finishedAt) : "Not finished"}</dd>
+                </div>
               </dl>
               {detail.job.errorMessage ? (
                 <div className="activity-job-error">
@@ -446,12 +468,22 @@ export default function ActivityWorkspace() {
               ) : null}
               <div className="activity-detail-actions">
                 {detail.job.status === "failed" ? (
-                  <button className="primary-button" type="button" onClick={() => void runAction("retry")} disabled={pendingAction !== null}>
+                  <button
+                    className="primary-button"
+                    type="button"
+                    onClick={() => void runAction("retry")}
+                    disabled={pendingAction !== null}
+                  >
                     {pendingAction === "retry" ? "Retrying…" : "Retry job"}
                   </button>
                 ) : null}
                 {detail.job.status === "queued" ? (
-                  <button className="secondary-button" type="button" onClick={() => void runAction("cancel")} disabled={pendingAction !== null}>
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={() => void runAction("cancel")}
+                    disabled={pendingAction !== null}
+                  >
                     {pendingAction === "cancel" ? "Cancelling…" : "Cancel queued job"}
                   </button>
                 ) : null}
@@ -484,7 +516,10 @@ export default function ActivityWorkspace() {
           )}
         </aside>
       </section>
-      <p className="activity-footnote">Activity is sourced from durable MariaDB job history. Queue-backed background processing is not enabled yet.</p>
+      <p className="activity-footnote">
+        Activity is sourced from durable MariaDB job history. Queue-backed background processing is not
+        enabled yet.
+      </p>
     </section>
   );
 }
