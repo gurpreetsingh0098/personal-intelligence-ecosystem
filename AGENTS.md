@@ -15,6 +15,7 @@ These instructions apply to the entire repository unless a nested `AGENTS.md` ov
 9. Never claim a test, build, lint, migration or workflow passed unless it was actually executed and its result inspected.
 10. Report blockers and unverified assumptions explicitly.
 11. Before material planning, implementation, review, security or UI work, consult [the curated development toolkit](docs/DEVELOPMENT_TOOLKIT.md) and select only the relevant specialist guidance.
+12. Follow [the autonomous development workflow](docs/AUTONOMOUS_DEVELOPMENT_WORKFLOW.md) for lifecycle stages, readiness, risk tiers, review and verification evidence; this runbook maps existing rules and does not override this file or ADRs.
 
 ## Pull request and merge policy
 
