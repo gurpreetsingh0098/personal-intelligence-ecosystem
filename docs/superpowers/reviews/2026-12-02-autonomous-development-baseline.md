@@ -62,6 +62,16 @@ The branch-protection-specific API endpoint returned 403 to this integration, bu
 
 **Result:** root security rules already define important controls. The runbook formalizes risk escalation and approval. No destructive or production action is authorized by this workflow.
 
+### Existing roadmap task scenarios
+
+These are workflow readiness simulations only; they do not authorize implementation.
+
+| Existing roadmap item | Proposed classification | Required planning and verification before implementation | Readiness result |
+|---|---|---|---|
+| Add content-level tags and collections (Phase 1) | P2 / R1 initially; raise if data-model changes or destructive migration is required. | Define expected tagging, collection membership, duplicate handling and deletion semantics; inspect the current content model/API/UI; evaluate reuse; test create/read/update/remove and authorization/data isolation. | Plan-ready only after exact user-visible behavior and migration compatibility are specified. |
+| UI/UX design analysis and token extraction (Phase 4) | P2 / R1 for read-only analysis; raise to R2 if screenshots or private project assets are sent to external services. | Define accepted inputs/outputs, provenance and evidence; choose Impeccable as the existing-app critique skill; assess any parser/model tool, licence and data egress; inspect desktop/tablet/mobile and accessibility behavior. | Block any external processing until data egress and provider approval are explicit. |
+| Destructive reference-aware asset collector (Phase 1) | P1 / R3 because it deletes user-owned assets. | Require race tests, in-lock final reference check, bounded deletion budget, explicit opt-in, target-volume crash/durability validation, backup/restore proof and recovery plan. | Blocked until all storage safety evidence exists and the owner explicitly authorizes enabling destructive collection. |
+
 ## Implemented baseline artifacts
 
 - `docs/AUTONOMOUS_DEVELOPMENT_WORKFLOW.md` — lifecycle runbook.
