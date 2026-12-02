@@ -480,6 +480,8 @@ export async function getProcessingJobDetail(
 
 export interface ListProcessingJobsOptions {
   status?: ProcessingJobStatus;
+  from?: Date;
+  to?: Date;
   limit: number;
   offset: number;
 }
@@ -493,6 +495,14 @@ export async function listProcessingJobs(
   if (options.status) {
     rowsQuery = rowsQuery.where("status", "=", options.status);
     countQuery = countQuery.where("status", "=", options.status);
+  }
+  if (options.from) {
+    rowsQuery = rowsQuery.where("created_at", ">=", options.from);
+    countQuery = countQuery.where("created_at", ">=", options.from);
+  }
+  if (options.to) {
+    rowsQuery = rowsQuery.where("created_at", "<=", options.to);
+    countQuery = countQuery.where("created_at", "<=", options.to);
   }
   const [rows, count] = await Promise.all([
     rowsQuery.orderBy("created_at", "desc").orderBy("id", "desc")
