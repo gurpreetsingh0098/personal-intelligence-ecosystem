@@ -26,6 +26,8 @@ import { ProcessorExtractionError, ProcessorUnavailableError } from "../services
 
 const listQuerySchema = z.object({
   status: z.enum(["queued", "running", "succeeded", "failed", "cancelled"]).optional(),
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
   offset: z.coerce.number().int().min(0).max(100_000).default(0),
 });
@@ -65,7 +67,15 @@ export function createJobsRouter(
       return;
     }
 
-    const result = await listProcessingJobs(db, parsed.data);
+    const from = parsed.data.from ? new Date(parsed.data.from) : undefined;
+    const to = parsed.data.to ? new Date(parsed.data.to) : undefined;
+    if (from && to && from.getTime() > to.getTime()) {
+      response.status(400).json({
+        error: { code: "INVALID_DATE_RANGE", message: "The start date must be before the end date." },
+      });
+      return;
+    }
+    const result = await listProcessingJobs(db, { ...parsed.data, from, to });
     response.status(200).json(result);
   });
 
