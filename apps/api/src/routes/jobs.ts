@@ -52,10 +52,7 @@ function mapProcessingError(error: unknown): { status: number; code: string; mes
   return { status: 500, code: "PROCESSING_FAILED", message: "The processing job failed unexpectedly." };
 }
 
-export function createJobsRouter(
-  db: Kysely<DatabaseSchema>,
-  webExtractor?: WebPageExtractor,
-): Router {
+export function createJobsRouter(db: Kysely<DatabaseSchema>, webExtractor?: WebPageExtractor): Router {
   const router = Router();
 
   router.get("/", async (request, response) => {
@@ -87,10 +84,12 @@ export function createJobsRouter(
   });
 
   router.get("/summary", async (request, response) => {
-    const parsed = z.object({
-      from: z.iso.datetime().optional(),
-      to: z.iso.datetime().optional(),
-    }).safeParse(request.query);
+    const parsed = z
+      .object({
+        from: z.iso.datetime().optional(),
+        to: z.iso.datetime().optional(),
+      })
+      .safeParse(request.query);
     if (!parsed.success) {
       response.status(400).json({
         error: { code: "VALIDATION_ERROR", message: "Processing job summary dates are invalid." },
@@ -99,7 +98,9 @@ export function createJobsRouter(
     }
 
     const to = parsed.data.to ? new Date(parsed.data.to) : new Date();
-    const from = parsed.data.from ? new Date(parsed.data.from) : new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const from = parsed.data.from
+      ? new Date(parsed.data.from)
+      : new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000);
     if (from.getTime() > to.getTime()) {
       response.status(400).json({
         error: { code: "INVALID_DATE_RANGE", message: "The start date must be before the end date." },
