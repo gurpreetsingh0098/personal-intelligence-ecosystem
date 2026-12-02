@@ -39,7 +39,7 @@ The visual Timeline (#42) needs safe local image previews, video posters and pla
 ### 4. Video processing
 
 - Reuse FFmpeg from an exact official source release; pin the version and verify its source archive/signature during image build.
-- Build the required local probe/decode/poster capabilities without `--enable-gpl` or `--enable-nonfree`, disable autodetected optional libraries and compile-time network support, and include only the required file protocol and tested demuxers/decoders.
+- Keep FFmpeg's GPL and nonfree features at their configure defaults (both disabled; do not pass `--enable-gpl` or `--enable-nonfree`). Disable autodetected optional libraries and compile-time network support, and include only the required file protocol and tested demuxers/decoders. FFmpeg 9.1's configure script does not accept `--disable-postproc`; the postprocessing library is GPL-only and not enabled by default.
 - The official FFmpeg license states that the default build is LGPL-2.1+; enabling GPL changes the resulting build's license to GPL, while enabling nonfree makes it unredistributable. Keep both disabled and publish the relevant notices/build provenance.
 - Restrict inputs to explicitly allowed local container formats and video codecs; use a protocol allowlist, never follow playlists or nested/external references, and enforce probe/decode wall-clock, frame, byte and output bounds.
 - Generate one bounded JPEG poster. Preserve original video bytes.

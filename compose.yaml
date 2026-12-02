@@ -75,6 +75,8 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      media:
+        condition: service_healthy
     volumes:
       - asset_data:/app/data/assets
     read_only: true

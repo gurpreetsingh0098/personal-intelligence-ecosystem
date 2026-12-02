@@ -29,12 +29,9 @@ RUN curl --proto '=https' --tlsv1.2 -fsSLo ffmpeg-devel.asc https://ffmpeg.org/f
       --disable-doc \
       --disable-ffplay \
       --disable-avdevice \
-      --disable-postproc \
       --disable-x86asm \
       --disable-network \
       --disable-autodetect \
-      --disable-gpl \
-      --disable-nonfree \
       --disable-protocols \
       --enable-protocol=file \
     && make -j2 \

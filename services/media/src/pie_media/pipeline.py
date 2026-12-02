@@ -174,6 +174,7 @@ def _video_preview(descriptor: int, byte_size: int, header: bytes) -> dict[str, 
         raise MediaLimitError("The video exceeds the supported byte limit.")
 
     input_path = f"/proc/self/fd/{descriptor}"
+    mov_input_options = ["-enable_drefs", "0", "-use_absolute_path", "0"] if is_mp4 else []
     probe = _run_media_command(
         [
             "ffprobe",
@@ -183,6 +184,7 @@ def _video_preview(descriptor: int, byte_size: int, header: bytes) -> dict[str, 
             "file",
             "-format_whitelist",
             VIDEO_DEMUXERS,
+            *mov_input_options,
             "-show_entries",
             "format=format_name,duration:format_tags=major_brand:stream=codec_type,codec_name,width,height,duration",
             "-of",
@@ -251,6 +253,7 @@ def _video_preview(descriptor: int, byte_size: int, header: bytes) -> dict[str, 
                 "file",
                 "-format_whitelist",
                 VIDEO_DEMUXERS,
+                *mov_input_options,
                 "-ss",
                 f"{sample_time:.3f}",
                 "-i",
