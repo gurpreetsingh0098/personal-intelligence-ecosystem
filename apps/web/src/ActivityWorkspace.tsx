@@ -79,7 +79,6 @@ export default function ActivityWorkspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pendingAction, setPendingAction] = useState<"retry" | "cancel" | null>(null);
-  const [refreshVersion, setRefreshVersion] = useState(0);
   const [detailRefreshVersion, setDetailRefreshVersion] = useState(0);
   const [rangeEpoch, setRangeEpoch] = useState(0);
   const [search, setSearch] = useState("");
@@ -143,7 +142,6 @@ export default function ActivityWorkspace() {
 
   const refresh = useCallback(() => {
     setRangeEpoch((value) => value + 1);
-    setRefreshVersion((value) => value + 1);
     setDetailRefreshVersion((value) => value + 1);
   }, []);
 
