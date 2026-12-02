@@ -47,7 +47,7 @@
 - [x] Add saved creator collections/groupings with membership management and manual ordering (ADR 0014).
 - [x] Add a local creator follow/watch list with active/paused/unfollowed states; retain creator identity and saved content on unfollow.
 
-- [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
+- [ ] Evaluate media acquisition only for user-owned or explicitly authorized exports where rights and provider terms permit; arbitrary third-party platform video downloading (including yt-dlp for YouTube/Instagram/Threads URLs) is out of scope.
 - [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
 - [ ] Implement a durable job lifecycle and processing progress UI.
 - [x] Implement full-text search over saved titles, summaries, note text, canonical URLs and extracted webpage text.
@@ -60,6 +60,42 @@
 **Creator follow-only slice:** the local creator directory, profile detail/history, attributed-content list and local follow/pause/resume/unfollow controls are implemented in the follow-only API/UI slice. It performs no scheduled polling, automatic collection, media download or source-platform follow action. Automatic monitoring remains in Phase 3 and is gated on authorized connector capabilities and durable MariaDB-owned sync checkpoints/jobs.
 
 **Creator labels slice:** user-defined labels, six bounded color tokens, creator assignment/removal, label management and label-based directory filtering are implemented on the existing MariaDB/Kysely, Express and React stack. Deleting a label removes its assignments only; it does not delete creator identities, attribution records or saved content. Saved creator collections/groupings remain separate roadmap work.
+
+## Priority 0 — Visual-first personal library (next implementation milestone)
+
+**Status:** Approved for autonomous, ticket-driven implementation. This is the next product-delivery priority after the current foundation work; it precedes Phase 2 multimodal understanding and the broader Phase 3 connector expansion. Keep the existing Docker-first runtime, local-first data ownership, provenance and reuse-first policy.
+
+**Parent specification:** [#38 — Visual media timeline, platform embeds and recoverable capture removal](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/38).
+
+### Delivery sequence
+
+1. **Recoverable capture lifecycle — [#40](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/40) (P0).** Implement soft removal, Undo, Trash and Restore using the existing `deleted_at` lifecycle. Preserve source provenance, asset metadata and physical bytes. Permanent deletion remains out of scope.
+2. **Safe local media — [#41](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/41) (P0, parallel with #40).** Validate actual image/video signatures and resource bounds; preserve originals; generate safe image thumbnails/video posters; implement bounded video Range delivery and ordered, accessible image slideshow.
+3. **Visual Timeline — [#42](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/42) (P0, after #41).** Add a media-aware paginated API and responsive date-grouped masonry Wall with a List alternative, search, filters, detail/lightbox, provenance and accessible states.
+4. **Instagram + Threads — [#43](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/43) (P0, after #42).** Add Threads classification and official Meta public embeds behind strict isolation, allowlists, lazy activation, rate limits and robust fallback.
+5. **YouTube — [#44](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/44) (P0, after #42; parallel with #43).** Add recognized video cards and the official YouTube player, activated by the user, retaining provider controls and policy-compliant metadata behavior.
+
+### Dependency and verification rules
+
+```text
+#40 Trash / Undo / Restore       #41 Safe local media
+                                      |
+                                      v
+                                #42 Visual Timeline
+                                  /          \\
+                                 v            v
+                         #43 Instagram/    #44 YouTube
+                             Threads
+```
+
+- [#37 — Playwright browser smoke coverage](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/37) is the browser-verification enabler. Start API, domain and UI implementation without waiting for #37; add full browser acceptance coverage as soon as its isolated Docker test infrastructure is merged.
+- Implement one independently reviewable vertical slice per issue. Use tests-first at public behavior seams, recorded provider fixtures (never live provider dependencies in CI), security checks for untrusted embeds/media, and independent review before merge.
+- Reuse existing MariaDB/Kysely, Express/Zod, content-addressed asset storage and Docker services. Add schema only where justified; avoid parallel asset stores and N+1 timeline queries.
+- Keep third-party hosted media as official embeds/players. Do not scrape private content, bypass provider controls, or download/cache arbitrary Instagram/Threads/YouTube audiovisual files. User-owned or explicitly authorized media may be processed locally within documented rights and bounds.
+- Do not enable permanent asset deletion or destructive garbage collection as part of this milestone; ADR 0008 durability and reference-aware locking gates remain mandatory.
+- Completion requires API integration, media fixture, embed security, responsive/accessibility and Playwright evidence tied to the exact final commit SHA. Record unavailable provider/browser checks honestly.
+
+**Autonomous execution rule:** Once implementation begins, proceed in dependency order without asking for routine approval between tickets. Pause only for a material product decision, a destructive/data-loss risk, missing required credentials/rights, an external permission boundary, or a verification blocker that cannot be safely bypassed. Every PR must link its issue, include tests and a concise evidence summary, and be independently reviewed before merge.
 
 ## Phase 2 — Multimodal understanding
 
