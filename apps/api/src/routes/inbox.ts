@@ -71,7 +71,10 @@ export function createInboxRouter(db: Kysely<DatabaseSchema>, webExtractor?: Web
       const key = z.string().trim().min(1).max(256).safeParse(rawIdempotencyKey);
       if (!key.success) {
         response.status(400).json({
-          error: { code: "INVALID_IDEMPOTENCY_KEY", message: "Idempotency-Key must contain 1–256 characters." },
+          error: {
+            code: "INVALID_IDEMPOTENCY_KEY",
+            message: "Idempotency-Key must contain 1–256 characters.",
+          },
         });
         return;
       }
