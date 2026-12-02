@@ -37,17 +37,7 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
     setImageIndex((current) => Math.max(0, Math.min(images.length - 1, current + direction)));
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "ArrowLeft" && images.length > 1) {
-      event.preventDefault();
-      moveImage(-1);
-    } else if (event.key === "ArrowRight" && images.length > 1) {
-      event.preventDefault();
-      moveImage(1);
-    }
-  }
-
-  function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
+    function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
     touchStartX.current = event.changedTouches[0]?.clientX ?? null;
   }
 
@@ -72,12 +62,9 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
       </div>
 
       {currentImage ? (
-        <div
+        <section
           className="media-image-viewer"
-          role="region"
           aria-label="Image slideshow"
-          tabIndex={0}
-          onKeyDown={handleKeyDown}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
@@ -114,7 +101,7 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
           <p className="media-gallery-caption">
             {assetById.get(currentImage.originalAssetId)?.filename ?? "Saved image"}
           </p>
-        </div>
+        </section>
       ) : null}
 
       {videos.length > 0 ? (
@@ -124,6 +111,7 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
             if (!original || !media.previewAssetId) return null;
             return (
               <article className="media-video-record" key={media.id}>
+                {/* biome-ignore lint/a11y/useMediaCaption: No verified caption track exists for uploaded local media yet; do not fabricate captions. */}
                 <video
                   controls
                   playsInline
@@ -137,6 +125,9 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
                   Your browser does not support local video playback.
                 </video>
                 <p>{original.filename}</p>
+                <p className="media-caption-status">
+                  No caption track is available for this local video yet.
+                </p>
               </article>
             );
           })}

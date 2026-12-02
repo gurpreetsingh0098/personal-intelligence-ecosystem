@@ -67,6 +67,6 @@ RUN ldconfig \
     && ffprobe -version | head -n 1 \
     && ! ffmpeg -protocols 2>&1 | grep -E '(^|[[:space:]])(http|https|tcp|udp|ftp)([[:space:]]|$)'
 
-USER 10002:10002
+USER 1000:1000
 EXPOSE 8101
 CMD ["python", "-m", "uvicorn", "pie_media.main:app", "--host", "0.0.0.0", "--port", "8101", "--limit-concurrency", "1"]

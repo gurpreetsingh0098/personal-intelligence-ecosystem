@@ -85,7 +85,9 @@ def test_rejects_unrecognized_files_without_exposing_them_inline(
     monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
     original = b"not an image, video or supported media file"
     storage_key, _ = write_asset(tmp_path, original)
-    response = client.post("/media/process", json={"storageKey": storage_key, "byteSize": len(original)})
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
     assert response.status_code == 415
 
 
@@ -96,7 +98,9 @@ def test_rejects_pixel_bomb_before_thumbnail_generation(
     monkeypatch.setattr(pipeline, "MAX_IMAGE_PIXELS", 100)
     original = image_bytes(20, 20)
     storage_key, _ = write_asset(tmp_path, original)
-    response = client.post("/media/process", json={"storageKey": storage_key, "byteSize": len(original)})
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
     assert response.status_code == 413
 
 
@@ -124,5 +128,7 @@ def test_rejects_image_byte_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(pipeline, "MAX_IMAGE_BYTES", 2)
     original = image_bytes()
     storage_key, _ = write_asset(tmp_path, original)
-    response = client.post("/media/process", json={"storageKey": storage_key, "byteSize": len(original)})
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
     assert response.status_code == 413
