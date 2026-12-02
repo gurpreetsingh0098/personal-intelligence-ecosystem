@@ -40,7 +40,7 @@ RUN curl --proto '=https' --tlsv1.2 -fsSLo ffmpeg-devel.asc https://ffmpeg.org/f
     && make -j2 \
     && make install \
     && mkdir -p /ffmpeg-dist/licenses /ffmpeg-dist/source \
-    && cp LICENSE.md COPYING.LGPLv2.1 /ffmpeg-dist/licenses/ \
+    && cp COPYING.LGPLv2.1 /ffmpeg-dist/licenses/ \
     && cp ../ffmpeg.tar.xz ../ffmpeg.tar.xz.asc ../ffmpeg-devel.asc /ffmpeg-dist/source/ \
     && printf '%s\n' "FFmpeg ${FFMPEG_VERSION}; LGPL-only configuration; --enable-gpl and --enable-nonfree disabled; network support disabled; file protocol only; built from PGP-verified official source." > /ffmpeg-dist/build-options.txt
 

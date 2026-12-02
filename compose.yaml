@@ -6,6 +6,7 @@ x-api-environment: &api-environment
   PORT: "3001"
   WEB_ORIGIN: ${APP_ORIGIN:-http://127.0.0.1:8080}
   PROCESSOR_URL: http://processor:8100
+  MEDIA_PROCESSOR_URL: http://media:8101
   MARIADB_HOST: mariadb
   MARIADB_PORT: "3306"
   MARIADB_DATABASE: ${MARIADB_DATABASE:-personal_intelligence}
@@ -95,6 +96,41 @@ services:
       start_period: 15s
     networks:
       - backend
+      - processor_internal
+
+  media:
+    image: personal-intelligence-media:${APP_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/media/Dockerfile
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.13-slim-bookworm}
+    restart: unless-stopped
+    environment:
+      ASSET_STORAGE_ROOT: /app/data/assets
+    volumes:
+      - asset_data:/app/data/assets:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=640m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    cpus: "1.0"
+    pids_limit: 64
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8101/health/ready', timeout=3).read()"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
       - processor_internal
 
   processor:

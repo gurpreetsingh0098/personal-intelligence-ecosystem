@@ -17,8 +17,13 @@ class MediaProcessRequest(BaseModel):
     byte_size: int = Field(alias="byteSize", ge=1, le=512 * 1024 * 1024)
 
 
+def to_camel(value: str) -> str:
+    first, *rest = value.split("_")
+    return first + "".join(part.capitalize() for part in rest)
+
+
 class MediaProcessResponse(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
     supported: bool
     media_kind: Literal["image", "video"]

@@ -11,6 +11,7 @@ import { createCreatorLabelsRouter } from "./routes/creator-labels.js";
 import { createCreatorCollectionsRouter } from "./routes/creator-collections.js";
 import { LocalAssetStore, type AssetStorage } from "./services/asset-store.js";
 import type { WebPageExtractor } from "./services/web-extraction-service.js";
+import type { MediaAssetProcessor } from "./services/media-processor-client.js";
 
 export interface AppDependencies {
   db: Kysely<DatabaseSchema>;
@@ -18,6 +19,7 @@ export interface AppDependencies {
   assetStorage?: AssetStorage;
   assetMaxBytes?: number;
   webExtractor?: WebPageExtractor;
+  mediaProcessor?: MediaAssetProcessor;
 }
 
 export function createApp(dependencies: AppDependencies) {
@@ -31,6 +33,7 @@ export function createApp(dependencies: AppDependencies) {
       dependencies.db,
       dependencies.assetStorage ?? new LocalAssetStore("../../.data/assets"),
       dependencies.assetMaxBytes ?? 512 * 1024 * 1024,
+      dependencies.mediaProcessor,
     ),
   );
   app.use(express.json({ limit: "256kb" }));
