@@ -75,7 +75,14 @@ export function createJobsRouter(
       });
       return;
     }
-    const result = await listProcessingJobs(db, { ...parsed.data, query: parsed.data.q, from, to });
+    const result = await listProcessingJobs(db, {
+      limit: parsed.data.limit,
+      offset: parsed.data.offset,
+      ...(parsed.data.status ? { status: parsed.data.status } : {}),
+      ...(parsed.data.q ? { query: parsed.data.q } : {}),
+      ...(from ? { from } : {}),
+      ...(to ? { to } : {}),
+    });
     response.status(200).json(result);
   });
 
