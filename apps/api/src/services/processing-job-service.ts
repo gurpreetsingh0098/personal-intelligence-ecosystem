@@ -480,6 +480,7 @@ export async function getProcessingJobDetail(
 
 export interface ListProcessingJobsOptions {
   status?: ProcessingJobStatus;
+  query?: string;
   from?: Date;
   to?: Date;
   limit: number;
@@ -495,6 +496,19 @@ export async function listProcessingJobs(
   if (options.status) {
     rowsQuery = rowsQuery.where("status", "=", options.status);
     countQuery = countQuery.where("status", "=", options.status);
+  }
+  if (options.query?.trim()) {
+    const pattern = `%${options.query.trim().toLowerCase()}%`;
+    rowsQuery = rowsQuery.where((eb) => eb.or([
+      eb("id", "like", pattern),
+      eb("content_id", "like", pattern),
+      eb("job_type", "like", pattern),
+    ]));
+    countQuery = countQuery.where((eb) => eb.or([
+      eb("id", "like", pattern),
+      eb("content_id", "like", pattern),
+      eb("job_type", "like", pattern),
+    ]));
   }
   if (options.from) {
     rowsQuery = rowsQuery.where("created_at", ">=", options.from);
