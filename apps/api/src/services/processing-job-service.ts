@@ -561,7 +561,7 @@ export async function getProcessingJobSummary(
     cancelled: 0,
   };
   for (const row of rows) {
-    if (row.status in counts) {
+    if (Object.hasOwn(counts, row.status)) {
       counts[row.status as keyof typeof counts] = Number(row.count);
     }
   }
