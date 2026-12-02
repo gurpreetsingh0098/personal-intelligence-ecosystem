@@ -33,7 +33,7 @@ The relational database is the source of truth. Search indexes, embeddings, thum
 
 `processing_job_events` is an append-only, per-job sequence of state and progress transitions. Consumers should order by `(job_id, event_sequence)`, not wall-clock timestamps, because multiple events can share the same millisecond timestamp. Keep large payloads, original assets, credentials and stack traces out of job rows, event messages and future queue payloads; store stable content/asset IDs and bounded diagnostic messages only.
 
-The current webpage-extraction endpoint records queued, running and terminal job transitions, but still performs extraction in the request. The BullMQ/Valkey worker, asynchronous recovery loop and user-facing progress/Activity Centre remain separate work until the local queue validation gate in ADR 0004 is complete.
+The current webpage-extraction endpoint records queued, running and terminal job transitions, but still performs extraction in the request. The Activity workspace now displays MariaDB-backed date-range outcome counts, job history and ordered transitions, with retry and queued-cancel actions. The BullMQ/Valkey worker, asynchronous recovery loop and measured in-flight progress remain separate work until the local queue validation gate in ADR 0004 is complete.
 
 ## Design rules
 
