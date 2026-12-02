@@ -260,6 +260,28 @@ describe("POST /api/inbox/:id/extract", () => {
     const response = await request(app).post(`/api/inbox/${capture.body.item.id}/extract`);
 
     expect(response.status).toBe(201);
+    expect(response.body.job).toMatchObject({
+      jobType: "web_extraction",
+      status: "succeeded",
+      attemptCount: 1,
+      progressPercent: 100,
+      resultRef: response.body.extraction.id,
+    });
+
+    const jobs = await request(app).get("/api/jobs?status=succeeded&limit=10");
+    expect(jobs.status).toBe(200);
+    expect(jobs.body.total).toBe(1);
+    expect(jobs.body.jobs[0].id).toBe(response.body.job.id);
+
+    const jobDetail = await request(app).get(`/api/jobs/${response.body.job.id}`);
+    expect(jobDetail.status).toBe(200);
+    expect(jobDetail.body.job.id).toBe(response.body.job.id);
+    expect(jobDetail.body.events.map((event: { eventType: string }) => event.eventType)).toEqual([
+      "created",
+      "started",
+      "succeeded",
+    ]);
+
     expect(response.body.extraction).toMatchObject({
       sourceUrl: "https://example.com/article",
       finalUrl: "https://example.com/article",
@@ -318,6 +340,37 @@ describe("POST /api/inbox/:id/extract", () => {
       .where("content_id", "=", capture.body.item.id)
       .executeTakeFirstOrThrow();
     expect(captureSource.sender_label).toBe("Forwarded by user");
+  });
+
+  it("returns the same completed job for a repeated idempotency key", async () => {
+    const capture = await request(app).post("/api/captures").send({
+      url: "https://example.com/idempotent-extraction",
+    });
+    expect(capture.status).toBe(201);
+    const idempotencyKey = randomUUID();
+
+    const first = await request(app)
+      .post(`/api/inbox/${capture.body.item.id}/extract`)
+      .set("Idempotency-Key", idempotencyKey);
+    expect(first.status).toBe(201);
+    expect(first.body.job.status).toBe("succeeded");
+
+    const second = await request(app)
+      .post(`/api/inbox/${capture.body.item.id}/extract`)
+      .set("Idempotency-Key", idempotencyKey);
+    expect(second.status).toBe(200);
+    expect(second.body.duplicate).toBe(true);
+    expect(second.body.job.id).toBe(first.body.job.id);
+    expect(second.body.extraction.id).toBe(first.body.extraction.id);
+
+    const [jobs, extractions, events] = await Promise.all([
+      db.selectFrom("processing_jobs").selectAll().where("content_id", "=", capture.body.item.id).execute(),
+      db.selectFrom("web_extractions").selectAll().where("content_id", "=", capture.body.item.id).execute(),
+      db.selectFrom("processing_job_events").selectAll().where("job_id", "=", first.body.job.id).execute(),
+    ]);
+    expect(jobs).toHaveLength(1);
+    expect(extractions).toHaveLength(1);
+    expect(events.map((event) => event.event_type)).toEqual(["created", "started", "succeeded"]);
   });
 
   it("does not invent a creator account when the webpage has no author metadata", async () => {
