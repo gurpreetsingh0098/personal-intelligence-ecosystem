@@ -706,7 +706,12 @@ describe("durable processing job state transitions", () => {
     expect(progress.progressPercent).toBe(36);
     expect(progress.progressMessage).toBe("Reading article");
 
-    const failed = await failProcessingJob(db, created.job.id, "TEMPORARY_FAILURE", "The processor timed out.");
+    const failed = await failProcessingJob(
+      db,
+      created.job.id,
+      "TEMPORARY_FAILURE",
+      "The processor timed out.",
+    );
     expect(failed.status).toBe("failed");
     expect(failed.errorCode).toBe("TEMPORARY_FAILURE");
 
@@ -723,9 +728,12 @@ describe("durable processing job state transitions", () => {
 
     const detail = await request(app).get(`/api/jobs/${created.job.id}`);
     expect(detail.status).toBe(200);
-    expect(detail.body.events.map((event: { eventType: string; eventSequence: number }) =>
-      [event.eventSequence, event.eventType],
-    )).toEqual([
+    expect(
+      detail.body.events.map((event: { eventType: string; eventSequence: number }) => [
+        event.eventSequence,
+        event.eventType,
+      ]),
+    ).toEqual([
       [1, "created"],
       [2, "started"],
       [3, "progress"],
