@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { CreateCaptureInput } from "@pie/contracts/capture";
+import ActivityWorkspace from "./ActivityWorkspace";
 import CreatorWorkspace from "./CreatorWorkspace";
 import type { ContentAssetDto, ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
 import {
@@ -90,7 +91,7 @@ function platformLabel(platform: string): string {
 }
 
 export default function App() {
-  const [activeWorkspace, setActiveWorkspace] = useState<"inbox" | "creators">("inbox");
+  const [activeWorkspace, setActiveWorkspace] = useState<"inbox" | "creators" | "activity">("inbox");
   const [items, setItems] = useState<ContentItemDto[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [inboxState, setInboxState] = useState<InboxState>("loading");
@@ -317,6 +318,17 @@ export default function App() {
             </span>
             <span>Creators</span>
           </button>
+          <button
+            className={`nav-item${activeWorkspace === "activity" ? " active" : ""}`}
+            type="button"
+            aria-current={activeWorkspace === "activity" ? "page" : undefined}
+            onClick={() => setActiveWorkspace("activity")}
+          >
+            <span className="nav-icon" aria-hidden="true">
+              ◷
+            </span>
+            <span>Activity</span>
+          </button>
         </nav>
 
         <div className="sidebar-footer">
@@ -338,7 +350,7 @@ export default function App() {
         <header className="topbar">
           <div className="breadcrumbs">
             Workspace <span aria-hidden="true">/</span>{" "}
-            <strong>{activeWorkspace === "inbox" ? "Inbox" : "Creators"}</strong>
+            <strong>{activeWorkspace === "inbox" ? "Inbox" : activeWorkspace === "creators" ? "Creators" : "Activity"}</strong>
           </div>
           <div className="topbar-right">
             <span className="local-pill">
@@ -353,6 +365,8 @@ export default function App() {
         <div className="content-wrap">
           {activeWorkspace === "creators" ? (
             <CreatorWorkspace />
+          ) : activeWorkspace === "activity" ? (
+            <ActivityWorkspace />
           ) : (
             <>
               <section className="page-heading">
