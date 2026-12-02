@@ -164,7 +164,7 @@ Use the narrowest authoritative record:
 - **Tool selection, licensing and setup:** `docs/DEVELOPMENT_TOOLKIT.md`.
 - **Current progress and unresolved work:** roadmap and linked issues/PRs.
 
-A promoted lesson must have evidence and a date/version where relevant. Include scope and confidence/status; add a review trigger if it can become stale. Link to the original record instead of copying it. Do not persist secrets, personal data, private conversation dumps, hidden reasoning or unsupported agent recollections. Remove or supersede stale memories when the source changes.
+A promoted lesson must have evidence, an owner, a date/version where relevant, scope and confidence/status; add a review trigger if it can become stale. Periodically review memory for stale, contradicted, duplicated or superseded records. Link to the original record instead of copying it. Do not persist secrets, personal data, private conversation dumps, hidden reasoning or unsupported agent recollections. Remove or supersede stale memories when the source changes.
 
 ## Continuous improvement
 
