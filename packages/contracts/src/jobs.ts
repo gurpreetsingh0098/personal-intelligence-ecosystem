@@ -58,7 +58,6 @@ export const processingJobDetailResponseSchema = z.object({
   events: z.array(processingJobEventSchema),
 });
 
-
 export const processingJobActionResponseSchema = z.object({
   job: processingJobSchema,
 });
