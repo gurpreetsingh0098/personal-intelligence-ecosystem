@@ -171,7 +171,42 @@ export interface CreatorCollectionMembersTable {
   added_at: DateTimeColumn;
 }
 
+
+export interface ProcessingJobsTable {
+  id: string;
+  content_id: string;
+  job_type: "web_extraction" | string;
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  idempotency_key: string;
+  attempt_count: number;
+  max_attempts: number;
+  progress_percent: number | null;
+  progress_message: string | null;
+  error_code: string | null;
+  error_message: string | null;
+  result_ref: string | null;
+  available_at: DateTimeColumn;
+  claimed_at: DateTimeColumn | null;
+  started_at: DateTimeColumn | null;
+  finished_at: DateTimeColumn | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface ProcessingJobEventsTable {
+  id: string;
+  job_id: string;
+  event_type: "created" | "started" | "progress" | "succeeded" | "failed" | "retry_scheduled" | "cancelled";
+  from_status: ProcessingJobsTable["status"] | null;
+  to_status: ProcessingJobsTable["status"] | null;
+  progress_percent: number | null;
+  message: string;
+  created_at: Generated<Date>;
+}
+
 export interface DatabaseSchema {
+  processing_jobs: ProcessingJobsTable;
+  processing_job_events: ProcessingJobEventsTable;
   creator_collections: CreatorCollectionsTable;
   creator_collection_members: CreatorCollectionMembersTable;
   creator_labels: CreatorLabelsTable;
