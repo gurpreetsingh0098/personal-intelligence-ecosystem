@@ -189,3 +189,12 @@ As of 2026-12-02:
 - Baseline performance/process metrics are not yet instrumented; establish them during the pilot rather than inventing historical values.
 
 This document describes the first lightweight workflow. A durable orchestration service is deferred until repeatable needs such as cross-session resumption, safe parallel frontiers or permission enforcement are demonstrated by a small proof of concept.
+
+## Current pilot status — 2026-12-02
+
+- PR #35 (`docs/autonomous-development-lifecycle`) remains open as a draft. Its latest inspected head is `99c7ac17ce440e2856ab36747cddf107128d10e3`.
+- GitHub Actions run [#237](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46904415058) completed successfully on that head: all four required jobs passed, including Compose health/migrations and paired backup/restore.
+- The PR has no submitted reviews, inline review threads or conversation comments in the inspected GitHub endpoints. Independent review remains outstanding; CI success does not satisfy it.
+- Issue [#36](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/36) remains open. The `Protect main` ruleset's required approval count is zero. No ruleset, permission or branch-protection setting was changed.
+- The current GitHub-connected session has no local shell/worktree or independent reviewer subagent. Local link/schema validation and independent diff review must not be claimed.
+- The next allowed step is an actual independent review of the exact head SHA, followed by remediation/re-review and fresh verification if changes are made. Keep PR #35 draft and do not enable auto-merge until the review gate is genuinely met.
