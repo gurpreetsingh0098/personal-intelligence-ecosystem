@@ -101,7 +101,7 @@ MariaDB is the initial system of record and vector index. Store the embedding mo
 
 MariaDB owns processing-job state and ordered transition history. Queue infrastructure is a delivery/coordination mechanism only; workers receive versioned job types plus stable content/asset references, then update the durable record through the processing-job service. Idempotency keys, bounded attempts, cancellation and progress transitions belong to this shared lifecycle. Do not put original binary data, credentials, model prompts or stack traces into queue payloads or event messages.
 
-The current API slice persists webpage extraction runs and exposes read-only job history. It remains synchronous until the BullMQ/Valkey worker integration passes the local validation gate; the Activity Centre must use the durable MariaDB history as its reporting source.
+The current API slice persists webpage extraction runs and exposes job history, date-range summaries, retry and queued-cancel operations. The Activity workspace reads this durable MariaDB history as its reporting source. Extraction remains synchronous until the BullMQ/Valkey worker integration passes the local validation gate.
 
 ### Domain workspaces
 
