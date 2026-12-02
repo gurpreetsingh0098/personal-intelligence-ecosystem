@@ -159,7 +159,7 @@ export function createAssetsRouter(
             if (processed) {
               const derivative = await uploadContentAsset(db, storage, {
                 contentId: contentId.data,
-                filename: `${result.asset.filename}.preview.jpg`,
+                filename: `${result.asset.filename.slice(0, 240)}.preview.jpg`,
                 mediaType: processed.derivativeMediaType,
                 role: processed.derivativeRole,
                 stream: Readable.from(processed.derivativeBytes),
@@ -275,7 +275,11 @@ export function createAssetsRouter(
         response.setHeader("Accept-Ranges", "bytes");
         sendError(response, 416, "RANGE_NOT_SATISFIABLE", "Request one valid video byte range.");
       };
-      if (!rangeMatch || asset.byte_size < 1) {
+      if (
+        !rangeMatch ||
+        asset.byte_size < 1 ||
+        ((rangeMatch[1] ?? "") === "" && (rangeMatch[2] ?? "") === "")
+      ) {
         unsatisfied();
         return;
       }

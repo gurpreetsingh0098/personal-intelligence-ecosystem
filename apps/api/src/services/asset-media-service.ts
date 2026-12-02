@@ -78,6 +78,14 @@ export async function createAssetMediaRecord(
       .executeTakeFirst();
     if (existing) return toDto(existing);
 
+    if (input.processingStatus === "ready" && input.detectedMediaType) {
+      await transaction
+        .updateTable("assets")
+        .set({ media_type: input.detectedMediaType })
+        .where("id", "=", input.originalAssetId)
+        .execute();
+    }
+
     if (input.previewAssetId) {
       const preview = await transaction
         .selectFrom("assets")

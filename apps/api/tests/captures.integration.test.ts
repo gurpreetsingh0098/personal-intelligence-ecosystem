@@ -1009,6 +1009,160 @@ describe("creator identity and attribution persistence", () => {
   });
 });
 
+describe("local media preview and streaming API", () => {
+  const imageBytes = Buffer.from([
+    0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46,
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09,
+  ]);
+  const videoBytes = Buffer.from("validated test mp4 bytes");
+  const fakeProcessor = {
+    async process(storageKey: string, byteSize: number) {
+      const stored = await assetStorage.openReadStream(storageKey);
+      const chunks: Buffer[] = [];
+      for await (const chunk of stored) chunks.push(Buffer.from(chunk));
+      const original = Buffer.concat(chunks);
+      if (byteSize !== original.length) throw new Error("Test asset size mismatch.");
+      if (original.equals(videoBytes)) {
+        return {
+          mediaKind: "video" as const,
+          detectedMediaType: "video/mp4" as const,
+          width: 320,
+          height: 240,
+          durationMs: 2_000,
+          codec: "h264",
+          derivativeRole: "preview" as const,
+          derivativeMediaType: "image/jpeg" as const,
+          derivativeBytes: imageBytes,
+        };
+      }
+      if (original.equals(Buffer.from("unsupported media"))) return null;
+      return {
+        mediaKind: "image" as const,
+        detectedMediaType: "image/jpeg" as const,
+        width: 10,
+        height: 10,
+        durationMs: null,
+        codec: null,
+        derivativeRole: "thumbnail" as const,
+        derivativeMediaType: "image/jpeg" as const,
+        derivativeBytes: imageBytes,
+      };
+    },
+  };
+  const mediaApp = createApp({
+    db,
+    webOrigin: appConfig.WEB_ORIGIN,
+    assetStorage,
+    assetMaxBytes: 1024,
+    mediaProcessor: fakeProcessor,
+  });
+
+  it("stores generated image previews separately and serves only the derivative inline", async () => {
+    const capture = await request(mediaApp)
+      .post("/api/captures")
+      .send({ text: "Safe image preview fixture" })
+      .expect(201);
+    const contentId = capture.body.item.id as string;
+    const upload = await request(mediaApp)
+      .post(`/api/inbox/${contentId}/assets`)
+      .set("Content-Type", "image/jpeg")
+      .set("X-File-Name", "photo.jpg")
+      .send(imageBytes)
+      .expect(201);
+    const originalId = upload.body.asset.id as string;
+    const detail = await request(mediaApp).get(`/api/inbox/${contentId}`).expect(200);
+    expect(detail.body.assets).toHaveLength(1);
+    expect(detail.body.mediaAssets).toHaveLength(1);
+    expect(detail.body.mediaAssets[0]).toMatchObject({
+      originalAssetId: originalId,
+      mediaKind: "image",
+      processingStatus: "ready",
+      detectedMediaType: "image/jpeg",
+      width: 10,
+      height: 10,
+      sortOrder: 0,
+    });
+    const previewId = detail.body.mediaAssets[0].previewAssetId as string;
+
+    const preview = await request(mediaApp).get(`/api/assets/${previewId}/inline`).expect(200);
+    expect(preview.headers["content-type"]).toContain("image/jpeg");
+    expect(preview.headers["content-disposition"]).toBe("inline");
+    expect(preview.headers["x-content-type-options"]).toBe("nosniff");
+    expect(preview.body).toEqual(imageBytes);
+
+    await request(mediaApp).get(`/api/assets/${originalId}/inline`).expect(404);
+    const download = await request(mediaApp).get(`/api/assets/${originalId}/download`).expect(200);
+    expect(download.headers["content-disposition"]).toContain("attachment");
+    expect(download.body).toEqual(imageBytes);
+  });
+
+  it("records unsupported uploads while keeping the original downloadable", async () => {
+    const capture = await request(mediaApp)
+      .post("/api/captures")
+      .send({ text: "Unsupported media fixture" })
+      .expect(201);
+    const contentId = capture.body.item.id as string;
+    const original = Buffer.from("unsupported media");
+    const upload = await request(mediaApp)
+      .post(`/api/inbox/${contentId}/assets`)
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "data.bin")
+      .send(original)
+      .expect(201);
+    const detail = await request(mediaApp).get(`/api/inbox/${contentId}`).expect(200);
+    expect(detail.body.mediaAssets).toMatchObject([
+      {
+        originalAssetId: upload.body.asset.id,
+        mediaKind: "unsupported",
+        processingStatus: "unsupported",
+      },
+    ]);
+    expect(detail.body.assets).toHaveLength(1);
+    const download = await request(mediaApp)
+      .get(`/api/assets/${upload.body.asset.id}/download`)
+      .expect(200);
+    expect(download.body).toEqual(original);
+  });
+
+  it("streams only validated video using bounded single byte ranges", async () => {
+    const capture = await request(mediaApp)
+      .post("/api/captures")
+      .send({ text: "Video byte range fixture" })
+      .expect(201);
+    const contentId = capture.body.item.id as string;
+    const upload = await request(mediaApp)
+      .post(`/api/inbox/${contentId}/assets`)
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "clip.mp4")
+      .send(videoBytes)
+      .expect(201);
+    const originalId = upload.body.asset.id as string;
+    const detail = await request(mediaApp).get(`/api/inbox/${contentId}`).expect(200);
+    expect(detail.body.mediaAssets[0]).toMatchObject({
+      originalAssetId: originalId,
+      mediaKind: "video",
+      processingStatus: "ready",
+      detectedMediaType: "video/mp4",
+    });
+    const range = await request(mediaApp)
+      .get(`/api/assets/${originalId}/stream`)
+      .set("Range", "bytes=2-7")
+      .expect(206);
+    expect(range.headers["content-range"]).toBe(`bytes 2-7/${videoBytes.length}`);
+    expect(range.headers["accept-ranges"]).toBe("bytes");
+    expect(range.body).toEqual(videoBytes.subarray(2, 8));
+
+    await request(mediaApp)
+      .get(`/api/assets/${originalId}/stream`)
+      .set("Range", "bytes=0-1,4-5")
+      .expect(416);
+    await request(mediaApp)
+      .get(`/api/assets/${originalId}/stream`)
+      .set("Range", `bytes=${videoBytes.length}-`)
+      .expect(416);
+  });
+});
+
 describe("local asset storage API", () => {
   it("stores, deduplicates, verifies and downloads an attached file", async () => {
     const capture = await request(app).post("/api/captures").send({ text: "Asset test parent item." });

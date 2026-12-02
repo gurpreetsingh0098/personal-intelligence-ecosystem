@@ -43,7 +43,10 @@ export interface AssetStorage {
     expectedByteSize: number,
     maxBytes: number,
   ): Promise<AssetIntegrityResult>;
-  openReadStream(storageKey: string): Promise<ReadStream>;
+  openReadStream(
+    storageKey: string,
+    range?: { start: number; end: number },
+  ): Promise<ReadStream>;
   listObjects(limit: number, maxEntries: number): Promise<AssetObjectListing>;
   getObjectInfo(storageKey: string): Promise<{ byteSize: number } | null>;
 }
@@ -203,11 +206,24 @@ export class LocalAssetStore implements AssetStorage {
     };
   }
 
-  async openReadStream(storageKey: string): Promise<ReadStream> {
+  async openReadStream(
+    storageKey: string,
+    range?: { start: number; end: number },
+  ): Promise<ReadStream> {
     const objectPath = this.pathForStorageKey(storageKey);
     const file = await this.statObject(objectPath);
     if (!file.isFile() || file.isSymbolicLink()) throw new AssetIntegrityError();
-    return createReadStream(objectPath);
+    if (
+      range &&
+      (!Number.isSafeInteger(range.start) ||
+        !Number.isSafeInteger(range.end) ||
+        range.start < 0 ||
+        range.end < range.start ||
+        range.end >= file.size)
+    ) {
+      throw new RangeError("The requested asset byte range is invalid.");
+    }
+    return createReadStream(objectPath, range);
   }
 
   async listObjects(limit: number, maxEntries: number): Promise<AssetObjectListing> {
