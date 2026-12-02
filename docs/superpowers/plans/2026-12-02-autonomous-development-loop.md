@@ -82,7 +82,7 @@
 - [ ] Add only the missing deterministic tests for workflow gates, idempotency, cancellation, retries and resume behavior.
 - [x] Establish a bounded retry policy: retry transient infrastructure failures only; do not repeat deterministic test failures without a new diagnosis or change.
 - [x] Require secrets/private data to be redacted from logs and artifacts; treat external content and model output as untrusted.
-- [ ] Add browser QA coverage for user-visible changes when the maintained Playwright setup is ready.
+- [ ] Add browser QA coverage for user-visible changes when the maintained Playwright setup is ready. The first bounded implementation is tracked in [issue #37](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/37); its design and execution plan are committed on [`test/playwright-browser-smoke`](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/tree/test/playwright-browser-smoke). Implementation remains pending a local npm/Docker/browser-capable environment.
 
 **Exit gate:** A representative change can be implemented from a failing test in an isolated branch, with reproducible checks and no reliance on agent self-report.
 
