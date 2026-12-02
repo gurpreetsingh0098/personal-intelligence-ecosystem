@@ -49,7 +49,6 @@ export async function up(db: Kysely<DatabaseSchema>): Promise<void> {
       created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
       PRIMARY KEY (id),
       UNIQUE KEY uq_processing_job_events_sequence (job_id, event_sequence),
-      KEY idx_processing_job_events_job_created (job_id, event_sequence),
       CONSTRAINT fk_processing_job_events_job
         FOREIGN KEY (job_id) REFERENCES processing_jobs(id) ON DELETE CASCADE,
       CONSTRAINT chk_processing_job_events_progress
