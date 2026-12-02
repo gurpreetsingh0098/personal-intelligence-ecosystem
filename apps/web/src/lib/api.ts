@@ -191,6 +191,7 @@ export function contentAssetDownloadUrl(assetId: string): string {
 
 export interface ProcessingJobsQuery {
   status?: ProcessingJobStatus;
+  query?: string;
   from?: string;
   to?: string;
   limit?: number;
@@ -206,6 +207,7 @@ export function getProcessingJobs(
     offset: String(options.offset ?? 0),
   });
   if (options.status) params.set("status", options.status);
+  if (options.query?.trim()) params.set("q", options.query.trim());
   if (options.from) params.set("from", options.from);
   if (options.to) params.set("to", options.to);
   return request(`/api/jobs?${params.toString()}`, processingJobsResponseSchema, { signal });
