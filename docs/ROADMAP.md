@@ -49,7 +49,8 @@
 
 - [ ] Integrate yt-dlp behind a restricted media acquisition adapter after licence and runtime review.
 - [ ] Integrate BullMQ/Valkey behind the first-party JobQueue interface after local Windows validation; keep handlers idempotent and durable job state in MariaDB.
-- [ ] Implement a durable job lifecycle and processing progress UI.
+- [x] Add MariaDB-owned processing job records, idempotency, bounded attempts, explicit state transitions, append-only event history, and read-only job list/detail API; connect webpage extraction to persisted run records.
+- [ ] Integrate the validated BullMQ/Valkey worker for asynchronous execution, recovery/reconciliation, retry/cancel operations, measured progress and the Activity Centre UI. Keep production queue activation gated on the local Docker Desktop validation in ADR 0004.
 - [x] Implement full-text search over saved titles, summaries, note text, canonical URLs and extracted webpage text.
 - [ ] Add content-level tags and collections.
 - [ ] Add a grounded chat flow over one content item.
