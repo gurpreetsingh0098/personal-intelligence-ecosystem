@@ -12,7 +12,7 @@ RUN apt-get update \
 WORKDIR /tmp/ffmpeg-build
 
 RUN curl --proto '=https' --tlsv1.2 -fsSLo ffmpeg-devel.asc https://ffmpeg.org/ffmpeg-devel.asc \
-    && fingerprint="$(gpg --show-keys --with-colons ffmpeg-devel.asc | awk -F: '$1 == \"fpr\" { print $10; exit }')" \
+    && fingerprint="$(gpg --show-keys --with-colons ffmpeg-devel.asc | awk -F: '$1 == "fpr" { print $10; exit }')" \
     && test "$fingerprint" = "FCF986EA15E6E293A5644F10B4322F04D67658D8" \
     && curl --proto '=https' --tlsv1.2 -fsSLo ffmpeg.tar.xz "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz" \
     && curl --proto '=https' --tlsv1.2 -fsSLo ffmpeg.tar.xz.asc "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz.asc" \

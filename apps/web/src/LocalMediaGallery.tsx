@@ -37,11 +37,11 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
     setImageIndex((current) => Math.max(0, Math.min(images.length - 1, current + direction)));
   }
 
-    function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
+  function handleTouchStart(event: React.TouchEvent<HTMLElement>) {
     touchStartX.current = event.changedTouches[0]?.clientX ?? null;
   }
 
-  function handleTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
+  function handleTouchEnd(event: React.TouchEvent<HTMLElement>) {
     const start = touchStartX.current;
     const end = event.changedTouches[0]?.clientX;
     touchStartX.current = null;
