@@ -58,9 +58,9 @@ function shortId(value: string): string {
   return value.slice(0, 8);
 }
 
-function rangeBounds(range: ActivityRange): { from: string; to: string } {
+function rangeBounds(range: ActivityRange, refreshToken: number): { from: string; to: string } {
   const selected = RANGE_OPTIONS.find((item) => item.value === range) ?? RANGE_OPTIONS[1];
-  const to = new Date();
+  const to = new Date(Date.now() + refreshToken);
   const from = new Date(to.getTime() - selected.milliseconds);
   return { from: from.toISOString(), to: to.toISOString() };
 }
@@ -80,11 +80,12 @@ export default function ActivityWorkspace() {
   const [notice, setNotice] = useState("");
   const [pendingAction, setPendingAction] = useState<"retry" | "cancel" | null>(null);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [detailRefreshVersion, setDetailRefreshVersion] = useState(0);
   const [rangeEpoch, setRangeEpoch] = useState(0);
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
 
-  const bounds = useMemo(() => rangeBounds(range), [range, rangeEpoch]);
+  const bounds = useMemo(() => rangeBounds(range, rangeEpoch), [range, rangeEpoch]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -118,7 +119,7 @@ export default function ActivityWorkspace() {
         setLoadState("error");
       });
     return () => controller.abort();
-  }, [bounds.from, bounds.to, deferredSearch, filter, refreshVersion]);
+  }, [bounds.from, bounds.to, deferredSearch, filter]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -138,11 +139,12 @@ export default function ActivityWorkspace() {
         if (!controller.signal.aborted) setDetailLoading(false);
       });
     return () => controller.abort();
-  }, [selectedId, refreshVersion]);
+  }, [selectedId, detailRefreshVersion]);
 
   const refresh = useCallback(() => {
     setRangeEpoch((value) => value + 1);
     setRefreshVersion((value) => value + 1);
+    setDetailRefreshVersion((value) => value + 1);
   }, []);
 
   async function runAction(action: "retry" | "cancel") {
@@ -212,7 +214,8 @@ export default function ActivityWorkspace() {
           </p>
         </div>
         <div className="activity-heading-actions">
-          <div className="activity-range-control" role="group" aria-label="Activity date range">
+          <fieldset className="activity-range-control">
+            <legend className="visually-hidden">Activity date range</legend>
             {RANGE_OPTIONS.map((option) => (
               <button
                 className={range === option.value ? "selected" : ""}
@@ -224,7 +227,7 @@ export default function ActivityWorkspace() {
                 {option.label}
               </button>
             ))}
-          </div>
+          </fieldset>
           <button className="secondary-button" type="button" onClick={refresh} disabled={loadState === "loading"}>
             ↻ Refresh
           </button>
