@@ -97,6 +97,12 @@ Original files live in the local asset store. Parsing and transcription tools op
 
 MariaDB is the initial system of record and vector index. Store the embedding model, version and dimensions with every embedding record. Keep embeddings rebuildable from retained source text/assets. Because MariaDB's vector index is dimensionality-specific and limited to one vector index per table, separate incompatible embedding spaces into separate tables. Qdrant is an optional later replacement or supplement if benchmarks demonstrate a need for multiple vector collections, advanced filtered retrieval or independent scaling.
 
+### Durable processing jobs
+
+MariaDB owns processing-job state and ordered transition history. Queue infrastructure is a delivery/coordination mechanism only; workers receive versioned job types plus stable content/asset references, then update the durable record through the processing-job service. Idempotency keys, bounded attempts, cancellation and progress transitions belong to this shared lifecycle. Do not put original binary data, credentials, model prompts or stack traces into queue payloads or event messages.
+
+The current API slice persists webpage extraction runs and exposes read-only job history. It remains synchronous until the BullMQ/Valkey worker integration passes the local validation gate; the Activity Centre must use the durable MariaDB history as its reporting source.
+
 ### Domain workspaces
 
 - **Design:** screenshot interpretation, design tokens, component trees and code generation. Evaluate screenshot-to-code as a generation prototype; generated projects must run in a restricted workspace.
