@@ -134,6 +134,8 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.deleteFrom("processing_job_events").execute();
+  await db.deleteFrom("processing_jobs").execute();
   await db.deleteFrom("creator_collection_members").execute();
   await db.deleteFrom("creator_collections").execute();
   await db.deleteFrom("content_creator_attributions").execute();
@@ -511,6 +513,16 @@ describe("POST /api/inbox/:id/extract", () => {
     const response = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
     expect(response.status).toBe(502);
     expect(response.body.error.code).toBe("INVALID_PROCESSOR_RESPONSE");
+    expect(response.body.job).toMatchObject({
+      status: "failed",
+      errorCode: "INVALID_PROCESSOR_RESPONSE",
+    });
+    const failedJobDetail = await request(app).get(`/api/jobs/${response.body.job.id}`);
+    expect(failedJobDetail.body.events.map((event: { eventType: string }) => event.eventType)).toEqual([
+      "created",
+      "started",
+      "failed",
+    ]);
     expect(
       await db
         .selectFrom("web_extractions")
