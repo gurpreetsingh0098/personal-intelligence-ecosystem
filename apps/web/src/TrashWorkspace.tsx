@@ -24,7 +24,7 @@ export default function TrashWorkspace({ onRestored }: { onRestored: () => void 
     setError("");
     try {
       const result = await getTrashItems({ limit: 50, offset: nextOffset });
-      setItems((current) => nextOffset === 0 ? result.items : [...current, ...result.items]);
+      setItems((current) => (nextOffset === 0 ? result.items : [...current, ...result.items]));
       setTotal(result.total);
       setOffset(nextOffset + result.items.length);
     } catch (loadError) {
@@ -74,10 +74,16 @@ export default function TrashWorkspace({ onRestored }: { onRestored: () => void 
       {notice ? (
         <div className="notice" role="status">
           <span>{notice}</span>
-          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>×</button>
+          <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>
+            ×
+          </button>
         </div>
       ) : null}
-      {error ? <p className="form-error" role="alert">{error}</p> : null}
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <section className="trash-panel" aria-label="Removed captures">
         <header className="list-panel-header">
@@ -89,10 +95,14 @@ export default function TrashWorkspace({ onRestored }: { onRestored: () => void 
         </header>
 
         {loading ? (
-          <div className="state-card" role="status">Loading Trash…</div>
+          <div className="state-card" role="status">
+            Loading Trash…
+          </div>
         ) : items.length === 0 ? (
           <div className="state-card empty-state">
-            <div className="state-symbol" aria-hidden="true">♲</div>
+            <div className="state-symbol" aria-hidden="true">
+              ♲
+            </div>
             <h3>Trash is empty</h3>
             <p>Captures you remove from your active library will appear here and can be restored.</p>
           </div>
@@ -101,9 +111,13 @@ export default function TrashWorkspace({ onRestored }: { onRestored: () => void 
             {items.map((item) => (
               <article className="trash-row" key={item.id}>
                 <div className="trash-row-copy">
-                  <span className="trash-row-meta">{item.kind} · Removed {formatDate(item.updatedAt)}</span>
+                  <span className="trash-row-meta">
+                    {item.kind} · Removed {formatDate(item.updatedAt)}
+                  </span>
                   <h3>{item.title}</h3>
-                  <p>{item.summary ?? item.rawText ?? item.canonicalUrl ?? "No preview text is available."}</p>
+                  <p>
+                    {item.summary ?? item.rawText ?? item.canonicalUrl ?? "No preview text is available."}
+                  </p>
                 </div>
                 <button
                   className="secondary-button"
@@ -119,8 +133,15 @@ export default function TrashWorkspace({ onRestored }: { onRestored: () => void 
         )}
         {items.length < total ? (
           <footer className="list-footer">
-            <span>Showing {items.length} of {total} removed captures</span>
-            <button className="text-button" type="button" onClick={() => void load(offset)} disabled={loadingMore}>
+            <span>
+              Showing {items.length} of {total} removed captures
+            </span>
+            <button
+              className="text-button"
+              type="button"
+              onClick={() => void load(offset)}
+              disabled={loadingMore}
+            >
               {loadingMore ? "Loading…" : "Load more"}
             </button>
           </footer>

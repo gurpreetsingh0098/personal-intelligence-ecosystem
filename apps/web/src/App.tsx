@@ -267,21 +267,25 @@ export default function App() {
     setNotice("Article text and extraction provenance were saved locally.");
   }, [loadDetail, selectedId]);
 
-  const handleRemoveCapture = useCallback(async (id: string) => {
-    setRemovingId(id);
-    try {
-      await removeCapture(id);
-      setItems((current) => current.filter((item) => item.id !== id));
-      setTotalItems((current) => Math.max(0, current - 1));
-      if (selectedId === id) setSelectedId(null);
-      setUndoContentId(id);
-      setNotice("Moved to Trash. Its source history and local files are preserved.");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "The capture could not be moved to Trash.");
-    } finally {
-      setRemovingId(null);
-    }
-  }, [selectedId]);
+  const handleRemoveCapture = useCallback(
+    async (id: string) => {
+      setRemovingId(id);
+      try {
+        await removeCapture(id);
+        setItems((current) => current.filter((item) => item.id !== id));
+        setTotalItems((current) => Math.max(0, current - 1));
+        if (selectedId === id) setSelectedId(null);
+        setUndoContentId(id);
+        setNotice("Moved to Trash. Its source history and local files are preserved.");
+      } catch (error) {
+        setUndoContentId(null);
+        setNotice(error instanceof Error ? error.message : "The capture could not be moved to Trash.");
+      } finally {
+        setRemovingId(null);
+      }
+    },
+    [selectedId],
+  );
 
   const handleUndoRemoval = useCallback(async () => {
     if (!undoContentId) return;
@@ -385,7 +389,9 @@ export default function App() {
         <header className="topbar">
           <div className="breadcrumbs">
             Workspace <span aria-hidden="true">/</span>{" "}
-            <strong>{activeWorkspace === "inbox" ? "Inbox" : activeWorkspace === "trash" ? "Trash" : "Creators"}</strong>
+            <strong>
+              {activeWorkspace === "inbox" ? "Inbox" : activeWorkspace === "trash" ? "Trash" : "Creators"}
+            </strong>
           </div>
           <div className="topbar-right">
             <span className="local-pill">

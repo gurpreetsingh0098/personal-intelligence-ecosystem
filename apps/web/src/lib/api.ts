@@ -104,7 +104,10 @@ export function getInbox(options: InboxQuery = {}, signal?: AbortSignal): Promis
   return request(`/api/inbox?${params.toString()}`, inboxResponseSchema, { signal });
 }
 
-export function getTrashItems(options: { limit?: number; offset?: number } = {}, signal?: AbortSignal): Promise<InboxResponseDto> {
+export function getTrashItems(
+  options: { limit?: number; offset?: number } = {},
+  signal?: AbortSignal,
+): Promise<InboxResponseDto> {
   const params = new URLSearchParams({
     limit: String(options.limit ?? 50),
     offset: String(options.offset ?? 0),

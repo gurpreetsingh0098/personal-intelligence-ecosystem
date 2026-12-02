@@ -285,11 +285,7 @@ export async function softDeleteContent(db: Kysely<DatabaseSchema>, id: string):
 }
 
 export async function restoreContent(db: Kysely<DatabaseSchema>, id: string): Promise<boolean> {
-  const existing = await db
-    .selectFrom("content_items")
-    .select("id")
-    .where("id", "=", id)
-    .executeTakeFirst();
+  const existing = await db.selectFrom("content_items").select("id").where("id", "=", id).executeTakeFirst();
 
   if (!existing) return false;
 
