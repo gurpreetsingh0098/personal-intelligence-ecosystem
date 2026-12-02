@@ -67,6 +67,7 @@ function toEventDto(row: ProcessingJobEventRow): ProcessingJobEventDto {
   return {
     id: row.id,
     jobId: row.job_id,
+    eventSequence: Number(row.event_sequence),
     eventType: row.event_type as ProcessingJobEventDto["eventType"],
     fromStatus: row.from_status as ProcessingJobStatus | null,
     toStatus: row.to_status as ProcessingJobStatus | null,
