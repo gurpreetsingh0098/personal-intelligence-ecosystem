@@ -30,6 +30,18 @@
 | Lint / format / typecheck / build | | |
 | Docker / browser / security checks (as applicable) | | |
 
+## Independent review packet
+
+- Base SHA:
+- Reviewed head SHA:
+- Reviewer (must not be the implementation author):
+- Review result: Pending / Approved / Changes requested
+- Critical findings:
+- Important findings:
+- Minor follow-ups:
+
+After material fixes, update the reviewed head SHA and repeat the review.
+
 ## Review focus
 
 <!-- Edge cases, data migration, security/privacy, accessibility, performance, compatibility. -->
