@@ -117,6 +117,8 @@ Review at least:
 - dependency/licence/maintenance implications;
 - unnecessary complexity and duplicated policy.
 
+A reviewer must record the exact base and head SHAs reviewed. After Critical or Important findings are fixed, the reviewer must inspect the new diff/head again; an approval for an older SHA is stale evidence. A summary written by the implementer is not an independent review.
+
 Classify findings as:
 - **Critical:** security, data-loss, policy bypass or severe correctness issue. Stop.
 - **Important:** likely bug, regression, missing acceptance or material maintainability gap. Fix before proceeding.
