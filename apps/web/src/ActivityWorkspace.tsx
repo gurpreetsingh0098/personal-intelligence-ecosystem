@@ -100,14 +100,17 @@ export default function ActivityWorkspace() {
     setError("");
     void Promise.all([
       getProcessingJobSummary(bounds.from, bounds.to, controller.signal),
-      getProcessingJobs({
-        ...(filter === "all" ? {} : { status: filter }),
-        query: deferredSearch,
-        from: bounds.from,
-        to: bounds.to,
-        limit: 100,
-        offset: 0,
-      }, controller.signal),
+      getProcessingJobs(
+        {
+          ...(filter === "all" ? {} : { status: filter }),
+          query: deferredSearch,
+          from: bounds.from,
+          to: bounds.to,
+          limit: 100,
+          offset: 0,
+        },
+        controller.signal,
+      ),
     ])
       .then(([nextSummary, result]) => {
         setSummary(nextSummary);
@@ -357,8 +360,9 @@ export default function ActivityWorkspace() {
                 <strong>No processing jobs in this period</strong>
                 <span>Webpage extraction runs will appear here when you process saved links.</span>
               </div>
-            ) : jobs.map((job) => (
-              <button
+            ) : (
+              jobs.map((job) => (
+                <button
                 className={`activity-job-row${selectedId === job.id ? " active" : ""}`}
                 type="button"
                 key={job.id}
@@ -366,24 +370,46 @@ export default function ActivityWorkspace() {
                 onClick={() => setSelectedId(job.id)}
               >
                 <span className={`activity-job-icon status-${job.status}`} aria-hidden="true">
-                  {job.status === "succeeded" ? "✓" : job.status === "failed" ? "!" : job.status === "running" ? "◌" : job.status === "cancelled" ? "×" : "·"}
+                  {job.status === "succeeded"
+                    ? "✓"
+                    : job.status === "failed"
+                      ? "!"
+                      : job.status === "running"
+                        ? "◌"
+                        : job.status === "cancelled"
+                          ? "×"
+                          : "·"}
                 </span>
                 <span className="activity-job-copy">
                   <strong>{job.jobType.replaceAll("_", " ")}</strong>
-                  <small>Content {shortId(job.contentId)} · Job {shortId(job.id)}</small>
+                  <small>
+                    Content {shortId(job.contentId)} · Job {shortId(job.id)}
+                  </small>
                   <small>{formatDate(job.createdAt)}</small>
                 </span>
                 <span className="activity-job-meta">
-                  <span className={`status-label status-${job.status}`}>{statusLabel(job.status)}</span>
-                  <small>{job.attemptCount}/{job.maxAttempts} attempts</small>
+                  <span className={`status-label status-${job.status}`}>
+                    {statusLabel(job.status)}
+                  </span>
+                  <small>
+                    {job.attemptCount}/{job.maxAttempts} attempts
+                  </small>
                 </span>
               </button>
-            ))}
+              ))
+            )}
           </div>
           <footer className="activity-list-footer">
-            <span>Showing {jobs.length} of {jobTotal} matching jobs</span>
+            <span>
+              Showing {jobs.length} of {jobTotal} matching jobs
+            </span>
             {jobs.length < jobTotal ? (
-              <button className="text-button" type="button" onClick={() => void loadMore()} disabled={loadingMore}>
+              <button
+                className="text-button"
+                type="button"
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+              >
                 {loadingMore ? "Loading…" : "Load more"}
               </button>
             ) : null}
@@ -392,7 +418,9 @@ export default function ActivityWorkspace() {
 
         <aside className="activity-detail-panel" aria-label="Selected job details">
           {detailLoading ? (
-            <div className="activity-state" role="status">Loading job details…</div>
+            <div className="activity-state" role="status">
+              Loading job details…
+            </div>
           ) : detail ? (
             <>
               <header className="activity-detail-heading">
