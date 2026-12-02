@@ -161,6 +161,7 @@ export default function ActivityWorkspace() {
       refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The action could not be completed.");
+      refresh();
     } finally {
       setPendingAction(null);
     }
@@ -318,7 +319,7 @@ export default function ActivityWorkspace() {
                 <strong>No processing jobs in this period</strong>
                 <span>Webpage extraction runs will appear here when you process saved links.</span>
               </div>
-            ) : visibleJobs.map((job) => (
+            ) : jobs.map((job) => (
               <button
                 className={`activity-job-row${selectedId === job.id ? " active" : ""}`}
                 type="button"
