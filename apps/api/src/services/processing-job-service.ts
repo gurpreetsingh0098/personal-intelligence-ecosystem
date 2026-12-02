@@ -506,3 +506,46 @@ export async function listProcessingJobs(
     offset: options.offset,
   };
 }
+
+export async function getProcessingJobSummary(
+  db: Kysely<DatabaseSchema>,
+  from: Date,
+  to: Date,
+): Promise<{
+  from: string;
+  to: string;
+  total: number;
+  queued: number;
+  running: number;
+  succeeded: number;
+  failed: number;
+  cancelled: number;
+}> {
+  const rows = await db.selectFrom("processing_jobs")
+    .select("status")
+    .select((eb) => eb.fn.countAll<number>().as("count"))
+    .where("created_at", ">=", from)
+    .where("created_at", "<=", to)
+    .groupBy("status")
+    .execute();
+
+  const counts = {
+    queued: 0,
+    running: 0,
+    succeeded: 0,
+    failed: 0,
+    cancelled: 0,
+  };
+  for (const row of rows) {
+    if (row.status in counts) {
+      counts[row.status as keyof typeof counts] = Number(row.count);
+    }
+  }
+
+  return {
+    from: from.toISOString(),
+    to: to.toISOString(),
+    total: Object.values(counts).reduce((sum, count) => sum + count, 0),
+    ...counts,
+  };
+}
