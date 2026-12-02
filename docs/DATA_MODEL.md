@@ -27,6 +27,14 @@ The relational database is the source of truth. Search indexes, embeddings, thum
 | skill / agent | Versioned reusable AI capabilities | definition, permissions, version, status |
 | action_proposal / action_run | Controlled operations | proposed action, policy decision, approval and result |
 
+## Processing jobs and event history
+
+`processing_jobs` is the MariaDB source of truth for each processing attempt. It records the content reference, job type, idempotency-key hash, lifecycle status, attempt budget, progress snapshot, bounded error summary, result reference and scheduling/claim/completion timestamps.
+
+`processing_job_events` is an append-only, per-job sequence of state and progress transitions. Consumers should order by `(job_id, event_sequence)`, not wall-clock timestamps, because multiple events can share the same millisecond timestamp. Keep large payloads, original assets, credentials and stack traces out of job rows, event messages and future queue payloads; store stable content/asset IDs and bounded diagnostic messages only.
+
+The current webpage-extraction endpoint records queued, running and terminal job transitions, but still performs extraction in the request. The BullMQ/Valkey worker, asynchronous recovery loop and user-facing progress/Activity Centre remain separate work until the local queue validation gate in ADR 0004 is complete.
+
 ## Design rules
 
 1. **Separate source from interpretation.** Never overwrite original source metadata with model-generated claims.
