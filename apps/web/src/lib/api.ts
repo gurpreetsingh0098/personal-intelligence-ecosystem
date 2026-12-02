@@ -228,10 +228,7 @@ export function getProcessingJobSummary(
   );
 }
 
-export function getProcessingJobDetail(
-  id: string,
-  signal?: AbortSignal,
-): Promise<ProcessingJobDetailDto> {
+export function getProcessingJobDetail(id: string, signal?: AbortSignal): Promise<ProcessingJobDetailDto> {
   return request(`/api/jobs/${encodeURIComponent(id)}`, processingJobDetailResponseSchema, { signal });
 }
 
@@ -249,11 +246,9 @@ export async function retryProcessingJob(id: string): Promise<{
 export function cancelProcessingJob(id: string): Promise<{
   job: ProcessingJobDetailDto["job"];
 }> {
-  return request(
-    `/api/jobs/${encodeURIComponent(id)}/cancel`,
-    processingJobActionResponseSchema,
-    { method: "POST" },
-  );
+  return request(`/api/jobs/${encodeURIComponent(id)}/cancel`, processingJobActionResponseSchema, {
+    method: "POST",
+  });
 }
 
 export type CreatorWorkspaceFilter = "all" | "active" | "paused" | "unfollowed" | "not_followed";
