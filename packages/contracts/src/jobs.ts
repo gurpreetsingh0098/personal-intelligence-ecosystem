@@ -64,6 +64,20 @@ export const processingJobDetailResponseSchema = z.object({
   events: z.array(processingJobEventSchema),
 });
 
+
+export const processingJobSummarySchema = z.object({
+  from: z.iso.datetime(),
+  to: z.iso.datetime(),
+  total: z.number().int().nonnegative(),
+  queued: z.number().int().nonnegative(),
+  running: z.number().int().nonnegative(),
+  succeeded: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  cancelled: z.number().int().nonnegative(),
+});
+
+export type ProcessingJobSummaryDto = z.infer<typeof processingJobSummarySchema>;
+
 export type ProcessingJobStatus = z.infer<typeof processingJobStatusSchema>;
 export type ProcessingJobType = z.infer<typeof processingJobTypeSchema>;
 export type ProcessingJobDto = z.infer<typeof processingJobSchema>;
