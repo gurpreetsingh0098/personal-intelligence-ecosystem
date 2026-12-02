@@ -1,5 +1,9 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
-import type { ProcessingJobDetailDto, ProcessingJobStatus, ProcessingJobSummaryDto } from "@pie/contracts/jobs";
+import type {
+  ProcessingJobDetailDto,
+  ProcessingJobStatus,
+  ProcessingJobSummaryDto,
+} from "@pie/contracts/jobs";
 import {
   cancelProcessingJob,
   getProcessingJobDetail,
@@ -85,7 +89,10 @@ export default function ActivityWorkspace() {
   const deferredSearch = useDeferredValue(search);
 
   const bounds = useMemo(() => rangeBounds(range, rangeEpoch), [range, rangeEpoch]);
-  const detailRequest = useMemo(() => ({ id: selectedId, refreshToken: detailRefreshVersion }), [selectedId, detailRefreshVersion]);
+  const detailRequest = useMemo(
+    () => ({ id: selectedId, refreshToken: detailRefreshVersion }),
+    [selectedId, detailRefreshVersion],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -106,11 +113,9 @@ export default function ActivityWorkspace() {
         setSummary(nextSummary);
         setJobs(result.jobs);
         setJobTotal(result.total);
-        setSelectedId((current) => (
-          current && result.jobs.some((job) => job.id === current)
-            ? current
-            : (result.jobs[0]?.id ?? null)
-        ));
+        setSelectedId((current) =>
+          current && result.jobs.some((job) => job.id === current) ? current : (result.jobs[0]?.id ?? null),
+        );
         setLoadState("ready");
       })
       .catch((reason: unknown) => {
@@ -228,14 +233,27 @@ export default function ActivityWorkspace() {
               </button>
             ))}
           </fieldset>
-          <button className="secondary-button" type="button" onClick={refresh} disabled={loadState === "loading"}>
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={refresh}
+            disabled={loadState === "loading"}
+          >
             ↻ Refresh
           </button>
         </div>
       </header>
 
-      {notice ? <div className="activity-notice" role="status">{notice}</div> : null}
-      {error ? <div className="activity-error" role="alert">{error}</div> : null}
+      {notice ? (
+        <div className="activity-notice" role="status">
+          {notice}
+        </div>
+      ) : null}
+      {error ? (
+        <div className="activity-error" role="alert">
+          {error}
+        </div>
+      ) : null}
 
       <section className="activity-summary-grid" aria-label="Processing summary">
         <article className="activity-summary-card">
@@ -251,7 +269,9 @@ export default function ActivityWorkspace() {
         <article className="activity-summary-card">
           <span>In progress</span>
           <strong>{(summary?.queued ?? 0) + (summary?.running ?? 0)}</strong>
-          <small>{summary?.queued ?? 0} queued · {summary?.running ?? 0} running</small>
+          <small>
+            {summary?.queued ?? 0} queued · {summary?.running ?? 0} running
+          </small>
         </article>
         <article className="activity-summary-card activity-summary-card--attention">
           <span>Failed</span>
@@ -268,7 +288,11 @@ export default function ActivityWorkspace() {
           </div>
           <span>{total} total</span>
         </div>
-        <div className="activity-outcome-track" role="img" aria-label={outcomes.map((item) => `${item.label}: ${item.count}`).join(", ")}>
+        <div
+          className="activity-outcome-track"
+          role="img"
+          aria-label={outcomes.map((item) => `${item.label}: ${item.count}`).join(", ")}
+        >
           {outcomes.map((item) => (
             <span
               key={item.key}
@@ -279,7 +303,10 @@ export default function ActivityWorkspace() {
         </div>
         <div className="activity-outcome-legend">
           {outcomes.map((item) => (
-            <span key={item.key}><i className={`outcome-dot outcome-${item.key}`} />{item.label} <strong>{item.count}</strong></span>
+            <span key={item.key}>
+              <i className={`outcome-dot outcome-${item.key}`} />
+              {item.label} <strong>{item.count}</strong>
+            </span>
           ))}
         </div>
       </section>
@@ -307,16 +334,24 @@ export default function ActivityWorkspace() {
             <label className="activity-filter-label">
               <span>Status</span>
               <select value={filter} onChange={(event) => setFilter(event.target.value as ActivityFilter)}>
-                {FILTER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {FILTER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
 
           <div className="activity-job-list" aria-live="polite">
             {loadState === "loading" ? (
-              <div className="activity-state" role="status">Loading activity…</div>
+              <div className="activity-state" role="status">
+                Loading activity…
+              </div>
             ) : loadState === "error" ? (
-              <div className="activity-state" role="alert">Activity is unavailable.</div>
+              <div className="activity-state" role="alert">
+                Activity is unavailable.
+              </div>
             ) : jobs.length === 0 ? (
               <div className="activity-state">
                 <strong>No processing jobs in this period</strong>
