@@ -20,7 +20,7 @@ Create a safe, low-dependency foundation for the development lifecycle before bu
 
 | Observation | Root cause | Prevention or follow-up |
 |---|---|---|
-| GitHub contents API updates created many small commits—one per file. | The available contents endpoint commits each file mutation independently. | For future multi-file batches, use the Git Data API's tree/commit flow when its payload contract is available; do not rewrite this existing PR history. |
+| GitHub contents API updates created many small commits—one per file write/update (21 commits across the 12-file PR at this review point). | The available contents endpoint commits each file mutation independently. | For future multi-file batches, use the Git Data API's tree/commit flow when its payload contract is available; do not rewrite this existing PR history. |
 | No required independent approval exists on protected `main`. | The ruleset requires thread resolution but its required approval count is zero. | Created issue #36; do not enable unattended merges until a trustworthy reviewer signal is enforced. |
 | Test suite covers API/processor/infrastructure but not web journeys. | No web test runner or maintained E2E suite exists; Playwright Test is documented as future work. | Track a focused browser-test slice; add the dependency, config, first tests and CI job together. |
 | Workflow stage state, cancellation and resumption cannot be tested yet. | No durable autonomous workflow runner exists. | Define and build a minimal state model only after the manual lifecycle pilot proves the needed transitions. |
