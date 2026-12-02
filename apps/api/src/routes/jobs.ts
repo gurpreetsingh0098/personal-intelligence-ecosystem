@@ -3,10 +3,25 @@ import { z } from "zod";
 import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../db/types.js";
 import {
+  cancelProcessingJob,
+  completeProcessingJob,
+  failProcessingJob,
+  getProcessingJob,
   getProcessingJobDetail,
   listProcessingJobs,
   ProcessingJobNotFoundError,
+  ProcessingJobStateError,
+  retryProcessingJob,
+  startProcessingJob,
 } from "../services/processing-job-service.js";
+import {
+  ContentNotFoundError,
+  extractWebPageForContent,
+  type WebPageExtractor,
+  WebExtractionNotAvailableError,
+  WebExtractionIntegrityError,
+} from "../services/web-extraction-service.js";
+import { ProcessorExtractionError, ProcessorUnavailableError } from "../services/processor-client.js";
 
 const listQuerySchema = z.object({
   status: z.enum(["queued", "running", "succeeded", "failed", "cancelled"]).optional(),
@@ -15,7 +30,29 @@ const listQuerySchema = z.object({
 });
 const idSchema = z.uuid();
 
-export function createJobsRouter(db: Kysely<DatabaseSchema>): Router {
+function mapProcessingError(error: unknown): { status: number; code: string; message: string } {
+  if (error instanceof ContentNotFoundError) {
+    return { status: 404, code: "CONTENT_NOT_FOUND", message: error.message };
+  }
+  if (error instanceof WebExtractionNotAvailableError) {
+    return { status: 409, code: "WEB_EXTRACTION_NOT_AVAILABLE", message: error.message };
+  }
+  if (error instanceof ProcessorExtractionError) {
+    return { status: 422, code: "WEB_EXTRACTION_FAILED", message: error.message };
+  }
+  if (error instanceof ProcessorUnavailableError) {
+    return { status: 503, code: "PROCESSOR_UNAVAILABLE", message: error.message };
+  }
+  if (error instanceof WebExtractionIntegrityError) {
+    return { status: 502, code: "INVALID_PROCESSOR_RESPONSE", message: error.message };
+  }
+  return { status: 500, code: "PROCESSING_FAILED", message: "The processing job failed unexpectedly." };
+}
+
+export function createJobsRouter(
+  db: Kysely<DatabaseSchema>,
+  webExtractor?: WebPageExtractor,
+): Router {
   const router = Router();
 
   router.get("/", async (request, response) => {
@@ -48,6 +85,71 @@ export function createJobsRouter(db: Kysely<DatabaseSchema>): Router {
         response.status(404).json({
           error: { code: "JOB_NOT_FOUND", message: error.message },
         });
+        return;
+      }
+      throw error;
+    }
+  });
+
+  router.post("/:id/retry", async (request, response) => {
+    const parsedId = idSchema.safeParse(request.params.id);
+    if (!parsedId.success) {
+      response.status(400).json({
+        error: { code: "INVALID_JOB_ID", message: "Processing job ID must be a UUID." },
+      });
+      return;
+    }
+    if (!webExtractor) {
+      response.status(503).json({
+        error: { code: "PROCESSOR_UNAVAILABLE", message: "Webpage extraction is not configured." },
+      });
+      return;
+    }
+
+    try {
+      const queued = await retryProcessingJob(db, parsedId.data);
+      const running = await startProcessingJob(db, queued.id);
+      try {
+        const extraction = await extractWebPageForContent(db, webExtractor, running.contentId);
+        const job = await completeProcessingJob(db, running.id, extraction.id);
+        response.status(200).json({ extraction, job });
+      } catch (error) {
+        const mapped = mapProcessingError(error);
+        const job = await failProcessingJob(db, running.id, mapped.code, mapped.message);
+        response.status(mapped.status).json({ error: { code: mapped.code, message: mapped.message }, job });
+      }
+    } catch (error) {
+      if (error instanceof ProcessingJobNotFoundError) {
+        response.status(404).json({ error: { code: "JOB_NOT_FOUND", message: error.message } });
+        return;
+      }
+      if (error instanceof ProcessingJobStateError) {
+        response.status(409).json({ error: { code: "JOB_STATE_CONFLICT", message: error.message } });
+        return;
+      }
+      throw error;
+    }
+  });
+
+  router.post("/:id/cancel", async (request, response) => {
+    const parsedId = idSchema.safeParse(request.params.id);
+    if (!parsedId.success) {
+      response.status(400).json({
+        error: { code: "INVALID_JOB_ID", message: "Processing job ID must be a UUID." },
+      });
+      return;
+    }
+
+    try {
+      const job = await cancelProcessingJob(db, parsedId.data);
+      response.status(200).json({ job });
+    } catch (error) {
+      if (error instanceof ProcessingJobNotFoundError) {
+        response.status(404).json({ error: { code: "JOB_NOT_FOUND", message: error.message } });
+        return;
+      }
+      if (error instanceof ProcessingJobStateError) {
+        response.status(409).json({ error: { code: "JOB_STATE_CONFLICT", message: error.message } });
         return;
       }
       throw error;
