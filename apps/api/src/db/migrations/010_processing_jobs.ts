@@ -40,6 +40,7 @@ export async function up(db: Kysely<DatabaseSchema>): Promise<void> {
     CREATE TABLE processing_job_events (
       id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
       job_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+      event_sequence SMALLINT UNSIGNED NOT NULL,
       event_type VARCHAR(32) NOT NULL,
       from_status VARCHAR(24) NULL,
       to_status VARCHAR(24) NULL,
@@ -47,7 +48,8 @@ export async function up(db: Kysely<DatabaseSchema>): Promise<void> {
       message VARCHAR(512) NOT NULL,
       created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
       PRIMARY KEY (id),
-      KEY idx_processing_job_events_job_created (job_id, created_at, id),
+      UNIQUE KEY uq_processing_job_events_sequence (job_id, event_sequence),
+      KEY idx_processing_job_events_job_created (job_id, event_sequence),
       CONSTRAINT fk_processing_job_events_job
         FOREIGN KEY (job_id) REFERENCES processing_jobs(id) ON DELETE CASCADE,
       CONSTRAINT chk_processing_job_events_progress
