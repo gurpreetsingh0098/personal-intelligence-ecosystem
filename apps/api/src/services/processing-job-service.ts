@@ -80,6 +80,14 @@ function hashIdempotencyKey(value: string): string {
   return createHash("sha256").update(value.trim(), "utf8").digest("hex");
 }
 
+async function nextEventSequence(db: DbExecutor, jobId: string): Promise<number> {
+  const latest = await db.selectFrom("processing_job_events")
+    .select((eb) => eb.fn.max<number>("event_sequence").as("latest"))
+    .where("job_id", "=", jobId)
+    .executeTakeFirst();
+  return Number(latest?.latest ?? 0) + 1;
+}
+
 async function appendEvent(
   db: DbExecutor,
   input: {
@@ -94,6 +102,7 @@ async function appendEvent(
   await db.insertInto("processing_job_events").values({
     id: randomUUID(),
     job_id: input.jobId,
+    event_sequence: await nextEventSequence(db, input.jobId),
     event_type: input.eventType,
     from_status: input.fromStatus,
     to_status: input.toStatus,
@@ -463,8 +472,7 @@ export async function getProcessingJobDetail(
   const events = await db.selectFrom("processing_job_events")
     .selectAll()
     .where("job_id", "=", jobId)
-    .orderBy("created_at", "asc")
-    .orderBy("id", "asc")
+    .orderBy("event_sequence", "asc")
     .execute();
   return { job, events: events.map(toEventDto) };
 }
