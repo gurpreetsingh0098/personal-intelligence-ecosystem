@@ -43,6 +43,7 @@ export const processingJobEventTypeSchema = z.enum([
 export const processingJobEventSchema = z.object({
   id: z.uuid(),
   jobId: z.uuid(),
+  eventSequence: z.number().int().positive(),
   eventType: processingJobEventTypeSchema,
   fromStatus: processingJobStatusSchema.nullable(),
   toStatus: processingJobStatusSchema.nullable(),
