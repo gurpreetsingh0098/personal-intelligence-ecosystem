@@ -50,11 +50,11 @@ Create a safe, low-dependency foundation for the development lifecycle before bu
 - Do not turn on auto-merge for unattended code delivery until issue #36 is resolved.
 - Start collecting lifecycle metrics during the next 5–10 coherent implementation PRs.
 
-## Follow-up verification — 2026-12-02
+## Verification checkpoint — 2026-12-02
 
-- Latest inspected PR head: `b16c1d2dc929deee21512d36d36020d192e88078`.
-- Latest associated GitHub Actions run #242 completed successfully on that exact head. All four required jobs and their substantive steps succeeded. See [run #242](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46911153701). Earlier runs #237 and #242's predecessors are historical; #242 is the current verified result.
-- No PR review submission, inline review thread or conversation comment exists at this check. Independent review is not complete.
-- No branch protection or ruleset settings were modified. Issue #36 remains the explicit owner-authorization gate.
-- This session has GitHub repository access but no local shell/worktree or independent reviewer subagent; do not infer local validations or claim an independent review.
-- PR #35 remains Draft. Do not enable auto-merge until the independent review and governance requirements are genuinely satisfied.
+- PR #35 head `05542c174e9c3fde1bdc4caf77ecc1d011fed95b` was verified by GitHub Actions run #243; all four required jobs and their substantive steps succeeded. See [run #243](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46913903479).
+- No PR review submission, inline review thread or conversation comment existed at that checkpoint. Independent review was not complete.
+- No branch protection or ruleset settings were modified. Issue #36 remained the explicit owner-authorization gate.
+- This session had GitHub repository access but no local shell/worktree or independent reviewer subagent; local validation and independent review were not claimed.
+- PR #35 remained Draft. No auto-merge was enabled.
+- **Important scope:** run #243 verifies the SHA above only. The documentation reconciliation commit that records this checkpoint is a new HEAD and requires its own CI run.

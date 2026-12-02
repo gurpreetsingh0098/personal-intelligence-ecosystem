@@ -215,13 +215,13 @@ A stage cannot be skipped by changing a status field. Transitions require attach
 - Retrospectives create measurable prevention improvements.
 - The workflow remains independent of any one agent vendor or model provider.
 
-## Current execution checkpoint — 2026-12-02
+## Verification checkpoint — 2026-12-02 (before the checkpoint reconciliation commit)
 
-- [x] Re-inspect PR #35 head and associated latest workflow run; run #242 completed with all four required CI jobs successful on `b16c1d2dc929deee21512d36d36020d192e88078`.
-- [x] Confirm PR #35 review submissions, inline review threads and conversation comments; none were present at the checkpoint.
-- [x] Reconcile the pilot checkpoint with the current PR head and run #242; earlier run #237 and older SHA references are historical, not the latest verification.
-- [ ] Obtain a genuine independent review of exact PR head `b16c1d2dc929deee21512d36d36020d192e88078`; this connector session has no independent reviewer subagent.
+- [x] Re-inspect PR #35 head and associated workflow run; run #243 completed with all four required CI jobs successful on `05542c174e9c3fde1bdc4caf77ecc1d011fed95b`.
+- [x] Confirm PR #35 review submissions, inline review threads and conversation comments; none were present at this checkpoint.
+- [x] Reconcile the PR summary with the exact head and run #243; the PR description now points to this verified checkpoint.
+- [ ] Obtain a genuine independent review of exact PR head `05542c174e9c3fde1bdc4caf77ecc1d011fed95b`; this connector session has no independent reviewer subagent.
 - [ ] Resolve issue #36's independent-review enforcement decision with owner authorization; no branch protection change is authorized by this plan.
 - [ ] Keep PR #35 draft and do not enable auto-merge until independent review and issue #36 governance requirements are resolved.
 
-**Checkpoint evidence:** [GitHub Actions run #242](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46911153701) is associated with the exact HEAD above; all four jobs and their substantive steps completed successfully. Review state was checked through the PR reviews, review-thread and conversation-comment endpoints on 2026-12-02. The plan records the inspection, not an independent review or local validation.
+**Checkpoint evidence:** [GitHub Actions run #243](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46913903479) is associated with the exact HEAD above; all four jobs and their substantive steps completed successfully. Review state was checked through the PR reviews, review-thread and conversation-comment endpoints on 2026-12-02. This checkpoint is historical: the documentation reconciliation commit that records it is a new HEAD and requires its own fresh CI; run #243 does not verify that subsequent commit.
