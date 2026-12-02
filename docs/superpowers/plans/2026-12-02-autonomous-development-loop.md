@@ -59,12 +59,12 @@
 - Create/update: `docs/superpowers/plans/YYYY-MM-DD-<feature>-implementation.md`
 - Use: GitHub issue templates and PR templates where present
 
-- [ ] Define a consistent issue intake schema: problem, user impact, desired outcome, non-goals, acceptance criteria, constraints, risk and evidence.
-- [ ] Define when to use a short plan versus a full spec and dependency-linked tickets.
-- [ ] Require explicit file/module impact, test plan, rollback/recovery notes and reuse research for material changes.
-- [ ] Ensure task decomposition creates independently reviewable vertical slices, not arbitrary layers or tiny PRs.
-- [ ] Add a readiness check that blocks implementation when requirements, authorization, test environment or dependencies are missing.
-- [ ] Test the process against representative roadmap tasks and revise the template based on friction.
+- [x] Define a consistent issue intake schema: problem, user impact, desired outcome, non-goals, acceptance criteria, constraints, risk and evidence.
+- [x] Define when to use a short plan versus a full spec and dependency-linked tickets.
+- [x] Require explicit file/module impact, test plan, rollback/recovery notes and reuse research for material changes.
+- [x] Ensure task decomposition creates independently reviewable vertical slices, not arbitrary layers or tiny PRs.
+- [x] Add a documented readiness gate that blocks implementation when requirements, authorization, test environment or dependencies are missing; deterministic enforcement is deferred until the orchestration phase.
+- [x] Test the process against representative roadmap tasks (content collections, UI analysis and destructive asset collection) and record risk/readiness outcomes.
 
 **Exit gate:** Every implementation-ready task has a source-linked spec/plan, acceptance criteria, dependency edges, risk tier and verification strategy.
 
