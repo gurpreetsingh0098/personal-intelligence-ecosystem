@@ -788,6 +788,41 @@ describe("durable processing job state transitions", () => {
     ]);
   });
 
+  it("summarizes and lists jobs inside the requested date range", async () => {
+    const capture = await request(app).post("/api/captures").send({
+      url: "https://example.com/activity-summary",
+    });
+    expect(capture.status).toBe(201);
+    const created = await createProcessingJob(db, {
+      contentId: capture.body.item.id,
+      jobType: "web_extraction",
+      idempotencyKey: randomUUID(),
+    });
+    await cancelProcessingJob(db, created.job.id);
+
+    const from = new Date(Date.now() - 60_000).toISOString();
+    const to = new Date(Date.now() + 60_000).toISOString();
+    const summary = await request(app).get("/api/jobs/summary").query({ from, to });
+    expect(summary.status).toBe(200);
+    expect(summary.body).toMatchObject({
+      total: 1,
+      queued: 0,
+      running: 0,
+      succeeded: 0,
+      failed: 0,
+      cancelled: 1,
+    });
+
+    const list = await request(app).get("/api/jobs").query({ from, to, status: "cancelled" });
+    expect(list.status).toBe(200);
+    expect(list.body.total).toBe(1);
+    expect(list.body.jobs[0].id).toBe(created.job.id);
+
+    const reversed = await request(app).get("/api/jobs/summary").query({ from: to, to: from });
+    expect(reversed.status).toBe(400);
+    expect(reversed.body.error.code).toBe("INVALID_DATE_RANGE");
+  });
+
   it("cancels a queued job without claiming an attempt", async () => {
     const capture = await request(app).post("/api/captures").send({
       url: "https://example.com/cancel-queued-job",
