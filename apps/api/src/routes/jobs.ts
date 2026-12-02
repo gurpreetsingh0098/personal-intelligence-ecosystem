@@ -26,6 +26,7 @@ import { ProcessorExtractionError, ProcessorUnavailableError } from "../services
 
 const listQuerySchema = z.object({
   status: z.enum(["queued", "running", "succeeded", "failed", "cancelled"]).optional(),
+  q: z.string().trim().max(120).optional(),
   from: z.iso.datetime().optional(),
   to: z.iso.datetime().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
@@ -75,7 +76,7 @@ export function createJobsRouter(
       });
       return;
     }
-    const result = await listProcessingJobs(db, { ...parsed.data, from, to });
+    const result = await listProcessingJobs(db, { ...parsed.data, query: parsed.data.q, from, to });
     response.status(200).json(result);
   });
 
