@@ -6,7 +6,9 @@ import type {
   ProcessingJobSummaryDto,
 } from "@pie/contracts/jobs";
 import {
+  processingJobActionResponseSchema,
   processingJobDetailResponseSchema,
+  processingJobRetryResponseSchema,
   processingJobsResponseSchema,
   processingJobSummarySchema,
 } from "@pie/contracts/jobs";
@@ -236,9 +238,7 @@ export async function retryProcessingJob(id: string): Promise<{
 }> {
   const result = await request(
     `/api/jobs/${encodeURIComponent(id)}/retry`,
-    processingJobDetailResponseSchema.extend({
-      extraction: processingJobDetailResponseSchema.shape.job.nullable().optional(),
-    }),
+    processingJobRetryResponseSchema,
     { method: "POST" },
   );
   return { job: result.job };
@@ -249,7 +249,7 @@ export function cancelProcessingJob(id: string): Promise<{
 }> {
   return request(
     `/api/jobs/${encodeURIComponent(id)}/cancel`,
-    z.object({ job: processingJobsResponseSchema.shape.jobs.element }),
+    processingJobActionResponseSchema,
     { method: "POST" },
   );
 }
