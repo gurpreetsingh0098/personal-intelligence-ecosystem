@@ -755,7 +755,7 @@ describe("durable processing job state transitions", () => {
           publishedDate: null,
           language: "en",
           text: articleText,
-          wordCount: articleText.trim().split(/\\s+/).length,
+          wordCount: articleText.trim().split(/\s+/).length,
           contentSha256: "0".repeat(64),
         };
       },
