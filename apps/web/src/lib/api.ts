@@ -175,6 +175,14 @@ export function contentAssetDownloadUrl(assetId: string): string {
   return endpoint(`/api/assets/${encodeURIComponent(assetId)}/download`);
 }
 
+export function contentAssetInlinePreviewUrl(assetId: string): string {
+  return endpoint(`/api/assets/${encodeURIComponent(assetId)}/inline`);
+}
+
+export function contentAssetStreamUrl(assetId: string): string {
+  return endpoint(`/api/assets/${encodeURIComponent(assetId)}/stream`);
+}
+
 export type CreatorWorkspaceFilter = "all" | "active" | "paused" | "unfollowed" | "not_followed";
 
 export function getCreators(
