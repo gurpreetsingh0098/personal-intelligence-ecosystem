@@ -61,7 +61,8 @@ COPY --from=ffmpeg-build /ffmpeg-dist/ /usr/share/doc/ffmpeg/
 
 RUN ldconfig \
     && python -m pip install --no-cache-dir --disable-pip-version-check . \
-    && useradd --system --uid 10002 --create-home --shell /usr/sbin/nologin media \
+    && groupadd --gid 1000 media \
+    && useradd --system --uid 1000 --gid 1000 --create-home --shell /usr/sbin/nologin media \
     && ffmpeg -version | head -n 1 \
     && ffprobe -version | head -n 1 \
     && ! ffmpeg -protocols 2>&1 | grep -E '(^|[[:space:]])(http|https|tcp|udp|ftp)([[:space:]]|$)'
