@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ProcessingJobDetailDto, ProcessingJobStatus, ProcessingJobSummaryDto } from "@pie/contracts/jobs";
 import {
   cancelProcessingJob,
@@ -80,7 +80,7 @@ export default function ActivityWorkspace() {
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [search, setSearch] = useState("");
 
-  const bounds = rangeBounds(range);
+  const bounds = useMemo(() => rangeBounds(range), [range]);
 
   useEffect(() => {
     const controller = new AbortController();
