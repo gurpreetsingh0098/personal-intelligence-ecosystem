@@ -85,6 +85,7 @@ export default function ActivityWorkspace() {
   const deferredSearch = useDeferredValue(search);
 
   const bounds = useMemo(() => rangeBounds(range, rangeEpoch), [range, rangeEpoch]);
+  const detailRequest = useMemo(() => ({ id: selectedId, refreshToken: detailRefreshVersion }), [selectedId, detailRefreshVersion]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -121,13 +122,14 @@ export default function ActivityWorkspace() {
   }, [bounds.from, bounds.to, deferredSearch, filter]);
 
   useEffect(() => {
-    if (!selectedId) {
+    const requestedId = detailRequest.id;
+    if (!requestedId) {
       setDetail(null);
       return;
     }
     const controller = new AbortController();
     setDetailLoading(true);
-    void getProcessingJobDetail(selectedId, controller.signal)
+    void getProcessingJobDetail(requestedId, controller.signal)
       .then(setDetail)
       .catch((reason: unknown) => {
         if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -138,7 +140,7 @@ export default function ActivityWorkspace() {
         if (!controller.signal.aborted) setDetailLoading(false);
       });
     return () => controller.abort();
-  }, [selectedId, detailRefreshVersion]);
+  }, [detailRequest]);
 
   const refresh = useCallback(() => {
     setRangeEpoch((value) => value + 1);
