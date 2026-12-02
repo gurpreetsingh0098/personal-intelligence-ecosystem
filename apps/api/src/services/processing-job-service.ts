@@ -476,15 +476,8 @@ export async function cancelProcessingJob(
   return getProcessingJob(db, jobId);
 }
 
-export async function getProcessingJob(
-  db: Kysely<DatabaseSchema>,
-  jobId: string,
-): Promise<ProcessingJobDto> {
-  const row = await db
-    .selectFrom("processing_jobs")
-    .selectAll()
-    .where("id", "=", jobId)
-    .executeTakeFirst();
+export async function getProcessingJob(db: Kysely<DatabaseSchema>, jobId: string): Promise<ProcessingJobDto> {
+  const row = await db.selectFrom("processing_jobs").selectAll().where("id", "=", jobId).executeTakeFirst();
   if (!row) throw new ProcessingJobNotFoundError();
   return toJobDto(row);
 }
@@ -524,16 +517,12 @@ export async function listProcessingJobs(
   }
   if (options.query?.trim()) {
     const pattern = `%${options.query.trim().toLowerCase()}%`;
-    rowsQuery = rowsQuery.where((eb) => eb.or([
-      eb("id", "like", pattern),
-      eb("content_id", "like", pattern),
-      eb("job_type", "like", pattern),
-    ]));
-    countQuery = countQuery.where((eb) => eb.or([
-      eb("id", "like", pattern),
-      eb("content_id", "like", pattern),
-      eb("job_type", "like", pattern),
-    ]));
+    rowsQuery = rowsQuery.where((eb) =>
+      eb.or([eb("id", "like", pattern), eb("content_id", "like", pattern), eb("job_type", "like", pattern)]),
+    );
+    countQuery = countQuery.where((eb) =>
+      eb.or([eb("id", "like", pattern), eb("content_id", "like", pattern), eb("job_type", "like", pattern)]),
+    );
   }
   if (options.from) {
     rowsQuery = rowsQuery.where("created_at", ">=", options.from);
@@ -544,8 +533,12 @@ export async function listProcessingJobs(
     countQuery = countQuery.where("created_at", "<=", options.to);
   }
   const [rows, count] = await Promise.all([
-    rowsQuery.orderBy("created_at", "desc").orderBy("id", "desc")
-      .limit(options.limit).offset(options.offset).execute(),
+    rowsQuery
+      .orderBy("created_at", "desc")
+      .orderBy("id", "desc")
+      .limit(options.limit)
+      .offset(options.offset)
+      .execute(),
     countQuery.executeTakeFirstOrThrow(),
   ]);
   return {
