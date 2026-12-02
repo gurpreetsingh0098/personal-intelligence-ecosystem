@@ -192,9 +192,9 @@ This document describes the first lightweight workflow. A durable orchestration 
 
 ## Current pilot status — 2026-12-02
 
-- PR #35 (`docs/autonomous-development-lifecycle`) remains open as a draft. Its latest inspected head is `99c7ac17ce440e2856ab36747cddf107128d10e3`.
-- GitHub Actions run [#237](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46904415058) completed successfully on that head: all four required jobs passed, including Compose health/migrations and paired backup/restore.
+- PR #35 (`docs/autonomous-development-lifecycle`) remains open as a draft. Its latest inspected head is `b16c1d2dc929deee21512d36d36020d192e88078` (27 commits ahead of `main`, 0 behind at this checkpoint).
+- GitHub Actions run [#242](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46911153701) completed successfully on that exact head. All four required jobs passed: TypeScript lint/format/typecheck/build/API integration, Python Ruff/tests/compilation, Docker Compose build/health/migrations/HTTP smoke/paired backup-restore, and Windows NTFS asset-store regression tests. Job-step summaries were inspected.
 - The PR has no submitted reviews, inline review threads or conversation comments in the inspected GitHub endpoints. Independent review remains outstanding; CI success does not satisfy it.
 - Issue [#36](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/36) remains open. The `Protect main` ruleset's required approval count is zero. No ruleset, permission or branch-protection setting was changed.
-- The current GitHub-connected session has no local shell/worktree or independent reviewer subagent. Local link/schema validation and independent diff review must not be claimed.
-- The next allowed step is an actual independent review of the exact head SHA, followed by remediation/re-review and fresh verification if changes are made. Keep PR #35 draft and do not enable auto-merge until the review gate is genuinely met.
+- This GitHub-connected session has GitHub repository access but no local shell/worktree or independent reviewer subagent. Local link/YAML schema validation and independent diff review must not be claimed.
+- The immediate eligible work is limited to correcting stale checkpoint references. Keep PR #35 draft; do not enable auto-merge until independent review and the governance requirement are genuinely met.
