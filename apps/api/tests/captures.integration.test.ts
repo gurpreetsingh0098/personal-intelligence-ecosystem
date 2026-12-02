@@ -641,6 +641,88 @@ describe("GET /api/inbox", () => {
   });
 });
 
+describe("recoverable capture removal", () => {
+  it("moves a capture to Trash idempotently and restores it without losing provenance or assets", async () => {
+    const originalUrl = "https://example.com/recoverable-item?utm_source=pie";
+    const capture = await request(app)
+      .post("/api/captures")
+      .send({
+        url: originalUrl,
+        text: "A recoverable record must retain its source history and local asset.",
+        platformHint: "instagram",
+      })
+      .expect(201);
+    const contentId = capture.body.item.id as string;
+    const bytes = Buffer.from("preserved original asset bytes");
+    const upload = await request(app)
+      .post(`/api/inbox/${contentId}/assets`)
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "preserved.bin")
+      .send(bytes)
+      .expect(201);
+    const assetId = upload.body.asset.id as string;
+    const sourceBefore = await db
+      .selectFrom("source_records")
+      .select(["id", "original_url", "platform", "captured_at"])
+      .where("content_id", "=", contentId)
+      .execute();
+    const assetBefore = await db
+      .selectFrom("assets")
+      .select(["id", "storage_key", "sha256", "byte_size"])
+      .where("content_id", "=", contentId)
+      .execute();
+
+    await request(app).delete(`/api/inbox/${contentId}`).expect(200, { success: true });
+    await request(app).delete(`/api/inbox/${contentId}`).expect(200, { success: true });
+
+    const activeInbox = await request(app).get("/api/inbox?limit=50").expect(200);
+    expect(activeInbox.body.items.some((item: { id: string }) => item.id === contentId)).toBe(false);
+    const search = await request(app).get("/api/inbox?q=recoverable+record").expect(200);
+    expect(search.body.items.some((item: { id: string }) => item.id === contentId)).toBe(false);
+    await request(app).get(`/api/inbox/${contentId}`).expect(404);
+
+    const trash = await request(app).get("/api/trash?limit=50").expect(200);
+    expect(trash.body.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: contentId, title: "example.com" })]),
+    );
+    expect(trash.body.total).toBe(1);
+
+    const sourceAfter = await db
+      .selectFrom("source_records")
+      .select(["id", "original_url", "platform", "captured_at"])
+      .where("content_id", "=", contentId)
+      .execute();
+    const assetAfter = await db
+      .selectFrom("assets")
+      .select(["id", "storage_key", "sha256", "byte_size"])
+      .where("content_id", "=", contentId)
+      .execute();
+    expect(sourceAfter).toEqual(sourceBefore);
+    expect(assetAfter).toEqual(assetBefore);
+
+    const download = await request(app).get(`/api/assets/${assetId}/download`).expect(200);
+    expect(download.body).toEqual(bytes);
+
+    await request(app).post(`/api/trash/${contentId}/restore`).expect(200, { success: true });
+    await request(app).post(`/api/trash/${contentId}/restore`).expect(200, { success: true });
+    const restoredInbox = await request(app).get("/api/inbox?limit=50").expect(200);
+    expect(restoredInbox.body.items.some((item: { id: string }) => item.id === contentId)).toBe(true);
+    const restoredDetail = await request(app).get(`/api/inbox/${contentId}`).expect(200);
+    expect(restoredDetail.body.sources).toHaveLength(1);
+    expect(restoredDetail.body.assets).toHaveLength(1);
+    expect(restoredDetail.body.assets[0].id).toBe(assetId);
+    const emptyTrash = await request(app).get("/api/trash").expect(200);
+    expect(emptyTrash.body.items.some((item: { id: string }) => item.id === contentId)).toBe(false);
+    expect(emptyTrash.body.total).toBe(0);
+  });
+
+  it("validates IDs and returns not found for missing records", async () => {
+    await request(app).delete("/api/inbox/not-a-uuid").expect(400);
+    await request(app).delete(`/api/inbox/${randomUUID()}`).expect(404);
+    await request(app).post(`/api/trash/${randomUUID()}/restore`).expect(404);
+  });
+});
+
 describe("creator identity and attribution persistence", () => {
   it("resolves stable identities idempotently without merging across platforms", async () => {
     const first = await resolveOrCreateCreatorAccount(db, {
