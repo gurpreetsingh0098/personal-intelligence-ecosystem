@@ -300,6 +300,7 @@ export default function App() {
   }, [refreshInbox, undoContentId]);
 
   const handleCaptureCreated = useCallback((item: ContentItemDto, duplicate: boolean) => {
+    setUndoContentId(null);
     setSearch("");
     setFilter("all");
     setItems((current) => [item, ...current.filter((existing) => existing.id !== item.id)].slice(0, 50));
@@ -360,6 +361,7 @@ export default function App() {
             aria-current={activeWorkspace === "trash" ? "page" : undefined}
             onClick={() => {
               setSelectedId(null);
+              setUndoContentId(null);
               setActiveWorkspace("trash");
             }}
           >
