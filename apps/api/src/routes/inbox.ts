@@ -18,6 +18,7 @@ import {
   failProcessingJob,
   ProcessingJobIdempotencyConflictError,
   ProcessingJobNotFoundError,
+  type CreateProcessingJobResult,
   startProcessingJob,
 } from "../services/processing-job-service.js";
 
@@ -76,7 +77,7 @@ export function createInboxRouter(db: Kysely<DatabaseSchema>, webExtractor?: Web
       }
     }
 
-    let created;
+    let created: CreateProcessingJobResult;
     try {
       created = await createProcessingJob(db, {
         contentId: parsedId.data,
