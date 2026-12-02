@@ -29,11 +29,15 @@ def image_bytes(width: int = 24, height: int = 18, image_format: str = "PNG") ->
     return output.getvalue()
 
 
-def test_png_creates_bounded_jpeg_preview_and_preserves_original(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_png_creates_bounded_jpeg_preview_and_preserves_original(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
     original = image_bytes()
     storage_key, path = write_asset(tmp_path, original)
-    response = client.post("/media/process", json={"storageKey": storage_key, "byteSize": len(original)})
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
 
     assert response.status_code == 200
     result = response.json()
@@ -106,7 +110,9 @@ def test_rejects_stored_size_mismatch(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
     original = image_bytes()
     storage_key, _ = write_asset(tmp_path, original)
-    response = client.post("/media/process", json={"storageKey": storage_key, "byteSize": len(original) + 1})
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original) + 1}
+    )
     assert response.status_code == 422
 
 

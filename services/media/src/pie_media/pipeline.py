@@ -90,7 +90,9 @@ def _image_preview(descriptor: int) -> dict[str, Any]:
                     if width < 1 or height < 1 or width > MAX_IMAGE_SIDE or height > MAX_IMAGE_SIDE:
                         raise MediaLimitError("The image dimensions exceed the supported limit.")
                     if width * height > MAX_IMAGE_PIXELS:
-                        raise MediaLimitError("The decoded image pixel count exceeds the supported limit.")
+                        raise MediaLimitError(
+                            "The decoded image pixel count exceeds the supported limit."
+                        )
                     source.verify()
 
             with os.fdopen(os.dup(descriptor), "rb") as source_file:
@@ -110,7 +112,9 @@ def _image_preview(descriptor: int) -> dict[str, Any]:
     except MediaError:
         raise
     except (Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
-        raise MediaLimitError("The image triggered Pillow's decompression-bomb protection.") from error
+        raise MediaLimitError(
+            "The image triggered Pillow's decompression-bomb protection."
+        ) from error
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as error:
         raise InvalidMediaError("The image could not be safely decoded.") from error
 
@@ -135,7 +139,9 @@ def _image_preview(descriptor: int) -> dict[str, Any]:
     }
 
 
-def _run_media_command(arguments: list[str], descriptor: int, timeout: int) -> subprocess.CompletedProcess[str]:
+def _run_media_command(
+    arguments: list[str], descriptor: int, timeout: int
+) -> subprocess.CompletedProcess[str]:
     environment = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/tmp", "LANG": "C"}
     try:
         result = subprocess.run(
@@ -161,7 +167,9 @@ def _video_preview(descriptor: int, byte_size: int, header: bytes) -> dict[str, 
     is_mp4 = len(header) >= 12 and header[4:8] == b"ftyp"
     is_webm = header.startswith(bytes.fromhex("1a45dfa3"))
     if not is_mp4 and not is_webm:
-        raise UnsupportedMediaError("The file is not a supported JPEG, PNG, WebP, MP4 or WebM file.")
+        raise UnsupportedMediaError(
+            "The file is not a supported JPEG, PNG, WebP, MP4 or WebM file."
+        )
     if byte_size > MAX_VIDEO_BYTES:
         raise MediaLimitError("The video exceeds the supported byte limit.")
 

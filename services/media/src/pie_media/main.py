@@ -40,7 +40,9 @@ class MediaProcessResponse(BaseModel):
 app = FastAPI(
     title="PIE Local Media Worker",
     version="0.1.0",
-    description="Processes only local, content-addressed media objects in an isolated no-egress container.",
+    description=(
+        "Processes local content-addressed media objects in an isolated no-egress container."
+    ),
 )
 
 
