@@ -196,6 +196,7 @@ export interface ProcessingJobsTable {
 export interface ProcessingJobEventsTable {
   id: string;
   job_id: string;
+  event_sequence: number;
   event_type: "created" | "started" | "progress" | "succeeded" | "failed" | "retry_scheduled" | "cancelled";
   from_status: ProcessingJobsTable["status"] | null;
   to_status: ProcessingJobsTable["status"] | null;
