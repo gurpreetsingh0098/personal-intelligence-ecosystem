@@ -1,0 +1,84 @@
+name: Feature or improvement
+description: Propose a user-facing capability or product improvement.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the user problem and measurable outcome. A proposed implementation is optional; the plan should evaluate existing tools and architecture first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and user impact
+      description: Who is affected, what are they trying to do, and what is difficult or missing?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: Describe what should become possible or measurably better.
+    validations:
+      required: true
+  - type: textarea
+    id: scenarios
+    attributes:
+      label: Primary user scenarios
+      description: List the important user journeys and relevant edge cases.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Use observable, testable statements. Avoid implementation-only goals.
+      placeholder: |
+        - [ ] Given ..., when ..., then ...
+        - [ ] Failure/recovery behavior ...
+    validations:
+      required: true
+  - type: textarea
+    id: non-goals
+    attributes:
+      label: Non-goals and constraints
+      description: State what must not change, platform constraints, privacy requirements, data ownership and compatibility needs.
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Possible solution or references
+      description: Optional ideas, screenshots, references or alternatives. These are suggestions, not pre-approved design decisions.
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Suggested priority
+      options:
+        - P0 — Critical
+        - P1 — High
+        - P2 — Normal
+        - P3 — Low
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Known risk
+      description: Choose the highest risk you already know about; planning may raise it.
+      options:
+        - R0 — Documentation
+        - R1 — Routine code
+        - R2 — Sensitive engineering (data, security, privacy, integrations)
+        - R3 — Consequential operation (production, destructive, external or paid action)
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and approvals
+      description: Known blockers, unresolved product/security decisions, external services or human approvals.
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Submission checks
+      options:
+        - label: I have not included credentials, secrets or private user data.
+          required: true
