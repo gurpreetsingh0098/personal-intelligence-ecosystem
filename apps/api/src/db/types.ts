@@ -171,7 +171,6 @@ export interface CreatorCollectionMembersTable {
   added_at: DateTimeColumn;
 }
 
-
 export interface ProcessingJobsTable {
   id: string;
   content_id: string;
