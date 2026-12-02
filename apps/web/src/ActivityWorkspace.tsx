@@ -388,9 +388,7 @@ export default function ActivityWorkspace() {
                     <small>{formatDate(job.createdAt)}</small>
                   </span>
                   <span className="activity-job-meta">
-                    <span className={`status-label status-${job.status}`}>
-                      {statusLabel(job.status)}
-                    </span>
+                    <span className={`status-label status-${job.status}`}>{statusLabel(job.status)}</span>
                     <small>
                       {job.attemptCount}/{job.maxAttempts} attempts
                     </small>
