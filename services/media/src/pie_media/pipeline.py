@@ -64,9 +64,15 @@ def load_media_limits(environment: Mapping[str, str] | None = None) -> MediaLimi
             raise ValueError("MEDIA_VIDEO_CODECS must be a unique subset of h264,vp8,vp9,av1.")
 
     return MediaLimits(
-        max_image_bytes=_configured_limit(values, "MEDIA_MAX_IMAGE_BYTES", 50 * 1024 * 1024, 50 * 1024 * 1024),
-        max_video_bytes=_configured_limit(values, "MEDIA_MAX_VIDEO_BYTES", 512 * 1024 * 1024, 512 * 1024 * 1024),
-        max_image_pixels=_configured_limit(values, "MEDIA_MAX_IMAGE_PIXELS", 40_000_000, 40_000_000),
+        max_image_bytes=_configured_limit(
+            values, "MEDIA_MAX_IMAGE_BYTES", 50 * 1024 * 1024, 50 * 1024 * 1024
+        ),
+        max_video_bytes=_configured_limit(
+            values, "MEDIA_MAX_VIDEO_BYTES", 512 * 1024 * 1024, 512 * 1024 * 1024
+        ),
+        max_image_pixels=_configured_limit(
+            values, "MEDIA_MAX_IMAGE_PIXELS", 40_000_000, 40_000_000
+        ),
         max_image_side=_configured_limit(values, "MEDIA_MAX_IMAGE_SIDE", 12_000, 12_000),
         max_video_pixels=_configured_limit(values, "MEDIA_MAX_VIDEO_PIXELS", 8_294_400, 8_294_400),
         max_video_side=_configured_limit(values, "MEDIA_MAX_VIDEO_SIDE", 3_840, 3_840),
