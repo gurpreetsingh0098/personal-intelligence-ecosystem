@@ -52,7 +52,7 @@ test -n "$media_container"
 # Inspect Docker's structured network map instead of parsing a Go-template
 # range. Keep the observed topology in the failure log for actionable diagnosis.
 network_json="$(docker inspect --format '{{json .NetworkSettings.Networks}}' "$media_container")"
-printf 'Media worker network attachments: %s\\n' "$network_json"
+printf 'Media worker network attachments: %s\n' "$network_json"
 network_count="$(jq -er 'length' <<<"$network_json")"
 if [[ "$network_count" -ne 1 ]]; then
   echo "Media worker must be attached to exactly one network; found $network_count." >&2
