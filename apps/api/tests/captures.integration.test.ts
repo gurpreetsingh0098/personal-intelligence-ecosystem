@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
 import { creatorAccountInputSchema, creatorAttributionInputSchema } from "@pie/contracts/creator";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { appConfig } from "../src/config.js";
 import { createApp } from "../src/app.js";
 import { reconcileAssetStore } from "../src/services/asset-reconciliation.js";
@@ -1228,6 +1228,110 @@ describe("local media preview and streaming API", () => {
     expect(finalDownload.body).toEqual(original);
     const verification = await request(retryApp).post(`/api/assets/${originalId}/verify`).expect(200);
     expect(verification.body.valid).toBe(true);
+  });
+
+  it("injects metadata persistence failure after derivative publication without deleting a shared object", async () => {
+    let failNextMetadataWrite = true;
+    const failureApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 1024,
+      mediaProcessor: {
+        async process(storageKey: string, byteSize: number) {
+          if (failNextMetadataWrite) {
+            failNextMetadataWrite = false;
+            vi.spyOn(db, "transaction").mockImplementation(() => {
+              throw new Error("simulated asset-media metadata persistence failure");
+            });
+          }
+          return fakeProcessor.process(storageKey, byteSize);
+        },
+      },
+    });
+    const firstCapture = await request(failureApp)
+      .post("/api/captures")
+      .send({ text: "Derivative metadata failure fixture" })
+      .expect(201);
+    const firstContentId = firstCapture.body.item.id as string;
+    const original = Buffer.from("first original remains intact after derivative metadata failure");
+
+    try {
+      await request(failureApp)
+        .post(`/api/inbox/${firstContentId}/assets`)
+        .set("Content-Type", "image/jpeg")
+        .set("X-File-Name", "first-original.jpg")
+        .send(original)
+        .expect(500);
+    } finally {
+      vi.restoreAllMocks();
+    }
+
+    const firstAssets = await db
+      .selectFrom("assets")
+      .select(["id", "role", "storage_key", "sha256", "byte_size"])
+      .where("content_id", "=", firstContentId)
+      .orderBy("role", "asc")
+      .execute();
+    expect(firstAssets.map((asset) => asset.role).sort()).toEqual(["original", "thumbnail"]);
+    const firstOriginal = firstAssets.find((asset) => asset.role === "original");
+    const orphanedDerivative = firstAssets.find((asset) => asset.role === "thumbnail");
+    expect(firstOriginal).toBeDefined();
+    expect(orphanedDerivative).toBeDefined();
+    expect(
+      await db.selectFrom("asset_media").select("id").where("content_id", "=", firstContentId).execute(),
+    ).toHaveLength(0);
+
+    const originalDownload = await request(failureApp)
+      .get(`/api/assets/${firstOriginal?.id}/download`)
+      .expect(200);
+    expect(originalDownload.body).toEqual(original);
+    await request(failureApp).get(`/api/assets/${orphanedDerivative?.id}/inline`).expect(404);
+
+    const sharedCapture = await request(failureApp)
+      .post("/api/captures")
+      .send({ text: "Shared derivative object fixture" })
+      .expect(201);
+    const sharedContentId = sharedCapture.body.item.id as string;
+    const sharedOriginal = await request(failureApp)
+      .post(`/api/inbox/${sharedContentId}/assets`)
+      .set("Content-Type", "image/jpeg")
+      .set("X-File-Name", "shared-original.jpg")
+      .send(imageBytes)
+      .expect(201);
+    expect(sharedOriginal.body.asset.sha256).toBe(orphanedDerivative?.sha256);
+    expect(sharedOriginal.body.asset.id).not.toBe(orphanedDerivative?.id);
+
+    const sharedObjectInfo = await assetStorage.getObjectInfo(orphanedDerivative?.storage_key ?? "");
+    expect(sharedObjectInfo).toEqual({ byteSize: imageBytes.byteLength });
+    const references = await db
+      .selectFrom("assets")
+      .select(["id", "content_id", "role"])
+      .where("storage_key", "=", orphanedDerivative?.storage_key ?? "")
+      .execute();
+    expect(references).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: orphanedDerivative?.id, content_id: firstContentId, role: "thumbnail" }),
+        expect.objectContaining({
+          id: sharedOriginal.body.asset.id,
+          content_id: sharedContentId,
+          role: "original",
+        }),
+      ]),
+    );
+
+    const sharedDownload = await request(failureApp)
+      .get(`/api/assets/${sharedOriginal.body.asset.id}/download`)
+      .expect(200);
+    expect(sharedDownload.body).toEqual(imageBytes);
+    const sharedDetail = await request(failureApp).get(`/api/inbox/${sharedContentId}`).expect(200);
+    expect(sharedDetail.body.mediaAssets).toMatchObject([
+      {
+        originalAssetId: sharedOriginal.body.asset.id,
+        processingStatus: "ready",
+        previewAssetId: expect.any(String),
+      },
+    ]);
   });
 
   it("preserves the original when storing a generated derivative exceeds its limit", async () => {
