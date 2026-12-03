@@ -1,5 +1,7 @@
 import base64
 import hashlib
+import json
+import subprocess
 import io
 from pathlib import Path
 
@@ -132,3 +134,62 @@ def test_rejects_image_byte_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
     )
     assert response.status_code == 413
+
+
+def test_video_poster_metadata_is_stripped_and_original_bytes_are_preserved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
+    original = b"\\x00\\x00\\x00\\x18ftypisom" + b"bounded video fixture"
+    storage_key, original_path = write_asset(tmp_path, original)
+
+    exif = Image.Exif()
+    exif[270] = "private source metadata"
+    poster_output = io.BytesIO()
+    Image.new("RGB", (32, 18), (25, 90, 150)).save(poster_output, format="JPEG", exif=exif)
+    source_poster = poster_output.getvalue()
+
+    def run_media_command(arguments: list[str], descriptor: int, timeout: int):
+        if arguments[0] == "ffprobe":
+            return subprocess.CompletedProcess(
+                arguments,
+                0,
+                json.dumps(
+                    {
+                        "format": {
+                            "format_name": "mov",
+                            "duration": "2.0",
+                            "tags": {"major_brand": "isom"},
+                        },
+                        "streams": [
+                            {
+                                "codec_type": "video",
+                                "codec_name": "h264",
+                                "width": 320,
+                                "height": 240,
+                                "duration": "2.0",
+                            }
+                        ],
+                    }
+                ),
+                "",
+            )
+        Path(arguments[-1]).write_bytes(source_poster)
+        return subprocess.CompletedProcess(arguments, 0, "", "")
+
+    monkeypatch.setattr(pipeline, "_run_media_command", run_media_command)
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["mediaKind"] == "video"
+    assert result["detectedMediaType"] == "video/mp4"
+    preview = base64.b64decode(result["derivativeBase64"], validate=True)
+    with Image.open(io.BytesIO(preview)) as decoded:
+        assert decoded.format == "JPEG"
+        assert decoded.getexif() == {}
+        assert decoded.size == (32, 18)
+    assert original_path.read_bytes() == original
+    assert hashlib.sha256(original_path.read_bytes()).hexdigest() == storage_key.rsplit("/", 1)[1]
