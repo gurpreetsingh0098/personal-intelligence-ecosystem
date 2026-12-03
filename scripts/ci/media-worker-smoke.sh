@@ -33,7 +33,7 @@ def chunk(kind: bytes, data: bytes) -> bytes:
 
 
 width = height = 16
-row = b"\\x00" + bytes((20, 80, 160)) * width
+row = b"\x00" + bytes((20, 80, 160)) * width
 raw = row * height
 png = (
     b"\\x89PNG\\r\\n\\x1a\\n"
