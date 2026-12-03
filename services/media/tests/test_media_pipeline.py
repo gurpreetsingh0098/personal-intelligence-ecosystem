@@ -79,6 +79,48 @@ def stub_video_worker(
     return commands
 
 
+def test_media_limits_support_operator_overrides_within_hard_safety_ceilings() -> None:
+    limits = pipeline.load_media_limits(
+        {
+            "MEDIA_MAX_IMAGE_BYTES": str(4 * 1024 * 1024),
+            "MEDIA_MAX_VIDEO_BYTES": str(128 * 1024 * 1024),
+            "MEDIA_MAX_IMAGE_PIXELS": "1000000",
+            "MEDIA_MAX_IMAGE_SIDE": "4096",
+            "MEDIA_MAX_VIDEO_PIXELS": "2073600",
+            "MEDIA_MAX_VIDEO_SIDE": "1920",
+            "MEDIA_MAX_VIDEO_DURATION_SECONDS": "600",
+            "MEDIA_VIDEO_CODECS": " H264, vp9 ",
+        }
+    )
+
+    assert limits.max_image_bytes == 4 * 1024 * 1024
+    assert limits.max_video_bytes == 128 * 1024 * 1024
+    assert limits.max_image_pixels == 1_000_000
+    assert limits.max_image_side == 4_096
+    assert limits.max_video_pixels == 2_073_600
+    assert limits.max_video_side == 1_920
+    assert limits.max_video_duration_seconds == 600
+    assert limits.video_codecs == frozenset({"h264", "vp9"})
+
+
+def test_media_limits_keep_safe_defaults_and_reject_invalid_overrides() -> None:
+    defaults = pipeline.load_media_limits({})
+    assert defaults.max_image_bytes == 50 * 1024 * 1024
+    assert defaults.max_video_bytes == 512 * 1024 * 1024
+    assert defaults.video_codecs == frozenset({"h264", "vp8", "vp9", "av1"})
+
+    invalid_overrides = [
+        {"MEDIA_MAX_IMAGE_BYTES": "0"},
+        {"MEDIA_MAX_VIDEO_DURATION_SECONDS": "3601"},
+        {"MEDIA_MAX_VIDEO_PIXELS": "not-a-number"},
+        {"MEDIA_VIDEO_CODECS": "h264,hevc"},
+        {"MEDIA_VIDEO_CODECS": ""},
+    ]
+    for override in invalid_overrides:
+        with pytest.raises(ValueError):
+            pipeline.load_media_limits(override)
+
+
 def test_png_creates_bounded_jpeg_preview_and_preserves_original(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
