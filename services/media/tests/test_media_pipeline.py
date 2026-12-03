@@ -1,8 +1,8 @@
 import base64
 import hashlib
+import io
 import json
 import subprocess
-import io
 from pathlib import Path
 
 import pytest
