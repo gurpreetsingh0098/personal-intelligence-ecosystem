@@ -299,9 +299,13 @@ def _video_preview(descriptor: int, byte_size: int, header: bytes) -> dict[str, 
     except MediaError:
         raise
     except (Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
-        raise MediaLimitError(\n            "The generated video poster exceeded the decoded pixel limit."\n        ) from error
+        raise MediaLimitError(
+            "The generated video poster exceeded the decoded pixel limit."
+        ) from error
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as error:
-        raise InvalidMediaError(\n            "The generated video poster could not be safely decoded."\n        ) from error
+        raise InvalidMediaError(
+            "The generated video poster could not be safely decoded."
+        ) from error
 
     poster = sanitized_poster.getvalue()
     if not poster.startswith(b"\xff\xd8\xff") or len(poster) > MAX_DERIVATIVE_BYTES:
