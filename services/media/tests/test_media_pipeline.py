@@ -146,7 +146,7 @@ def test_video_poster_metadata_is_stripped_and_original_bytes_are_preserved(
     exif = Image.Exif()
     exif[270] = "private source metadata"
     poster_output = io.BytesIO()
-    Image.new("RGB", (32, 18), (25, 90, 150)).save(poster_output, format="JPEG", exif=exif)
+    Image.new("RGB", (8, 8), (25, 90, 150)).save(poster_output, format="JPEG", exif=exif)
     source_poster = poster_output.getvalue()
 
     def run_media_command(arguments: list[str], descriptor: int, timeout: int):
@@ -190,6 +190,6 @@ def test_video_poster_metadata_is_stripped_and_original_bytes_are_preserved(
     with Image.open(io.BytesIO(preview)) as decoded:
         assert decoded.format == "JPEG"
         assert decoded.getexif() == {}
-        assert decoded.size == (32, 18)
+        assert decoded.size == (8, 8)
     assert original_path.read_bytes() == original
     assert hashlib.sha256(original_path.read_bytes()).hexdigest() == storage_key.rsplit("/", 1)[1]
