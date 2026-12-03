@@ -138,7 +138,8 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
           <span aria-hidden="true">ⓘ</span>
           <div>
             <strong>
-              {unavailable.length} {unavailable.length === 1 ? "file preview is" : "file previews are"} unavailable
+              {unavailable.length} {unavailable.length === 1 ? "file preview is" : "file previews are"}{" "}
+              unavailable
             </strong>
             <p>
               {unavailable.some((media) => media.processingStatus === "failed")
