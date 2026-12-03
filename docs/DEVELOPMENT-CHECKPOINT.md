@@ -32,7 +32,7 @@
 
 - [PR #39](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/39) — durable processing activity workspace, OPEN / DRAFT. Lower priority than P0 #41; avoid scope overlap.
 - [PR #35](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/35) — autonomous development lifecycle documentation, OPEN / DRAFT. Reconcile against #49 before changing overlapping guidance.
-- [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49) — continuity protocol docs, OPEN / READY FOR REVIEW, branch `chore/persistent-development-continuity`; head `a2c8e725d13a9ee63e809915f293cb32a0d2b5d5` passed all four jobs in exact-head CI run `47070208378`. Full five-file documentation diff reviewed; no review submissions or inline threads. Auto-merge enablement was rejected by GitHub with `Pull request is in clean status`; do not immediate-merge without explicit user authorization.
+- [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49) — continuity protocol docs, OPEN / READY FOR REVIEW, branch `chore/persistent-development-continuity`. The previous head `a2c8e725d13a9ee63e809915f293cb32a0d2b5d5` passed all four jobs in exact-head CI run `47070208378`; the latest checkpoint refresh created a newer head, whose exact-head CI must be reconciled before merge. Full five-file documentation diff reviewed; no review submissions or inline threads. Auto-merge enablement was rejected by GitHub with `Pull request is in clean status`; do not immediate-merge without explicit user authorization.
 - Re-query all open PRs, branches, linked issues and checks on resume; this list is not a durable substitute for live state.
 
 ## Current task and next action
