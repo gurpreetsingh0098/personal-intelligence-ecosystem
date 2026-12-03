@@ -137,7 +137,7 @@ export function createAssetsRouter(
       });
       if (role.data === "original" && mediaProcessor) {
         const existingMedia = await getAssetMediaForOriginal(db, result.asset.id);
-        if (!existingMedia) {
+        if (!existingMedia || existingMedia.processingStatus === "failed") {
           let record = {
             contentId: contentId.data,
             originalAssetId: result.asset.id,

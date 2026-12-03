@@ -76,7 +76,7 @@ export async function createAssetMediaRecord(
       .selectAll()
       .where("original_asset_id", "=", input.originalAssetId)
       .executeTakeFirst();
-    if (existing) return toDto(existing);
+    if (existing && existing.processing_status !== "failed") return toDto(existing);
 
     if (input.processingStatus === "ready" && input.detectedMediaType) {
       await transaction
@@ -96,6 +96,31 @@ export async function createAssetMediaRecord(
       if (!preview || preview.content_id !== input.contentId || preview.role !== expectedRole) {
         throw new Error("The preview asset does not match the media record.");
       }
+    }
+
+    if (existing) {
+      const updatedAt = new Date();
+      await transaction
+        .updateTable("asset_media")
+        .set({
+          preview_asset_id: input.previewAssetId,
+          media_kind: input.mediaKind,
+          processing_status: input.processingStatus,
+          detected_media_type: input.detectedMediaType,
+          width: input.width,
+          height: input.height,
+          duration_ms: input.durationMs,
+          codec: input.codec,
+          updated_at: updatedAt,
+        })
+        .where("id", "=", existing.id)
+        .execute();
+      const updated = await transaction
+        .selectFrom("asset_media")
+        .selectAll()
+        .where("id", "=", existing.id)
+        .executeTakeFirstOrThrow();
+      return toDto(updated);
     }
 
     const maxOrder = await transaction
