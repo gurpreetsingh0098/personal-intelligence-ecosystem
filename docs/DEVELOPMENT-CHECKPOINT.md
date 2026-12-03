@@ -7,7 +7,7 @@
 - **Snapshot date:** 2026-12-03
 - **Default branch:** `main`
 - **Observed main head:** `6cabdbb0c92a84ba5f93a277742231f5b6391061` — roadmap prioritization commit.
-- **Continuity protocol:** [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49), OPEN / DRAFT, branch `chore/persistent-development-continuity`. Latest inspected head before this checkpoint update: `5673ad614ac94392923140c672ce5ed9afd285e3`. Its exact-head CI run `47059348885` was queued at last inspection; re-fetch head and checks after this update.
+- **Continuity protocol:** [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49), OPEN / DRAFT, branch `chore/persistent-development-continuity`. Previous head `d72ee1e21d50628f7a6c1a2d7f19bcab85f842f0` passed all four CI jobs in run `47059480767`; this checkpoint refresh is commit `60762e5a4d3a0f255537486cc7f0107812728167`, which requires its own exact-head CI run.
 - **Current product priority:** Priority 0 — Visual-first Personal Library, sequenced by `docs/ROADMAP.md`: #40 recoverable removal, #41 safe local media, #42 Visual Timeline, then #43/#44 official platform embeds/players.
 - **Do not mix repositories:** all work in this checkpoint belongs exclusively to Personal Intelligence Ecosystem. Folio / Local Design Library is a separate project.
 
@@ -41,7 +41,7 @@
 
 ## Current task and next action
 
-**Current task:** Finish #41 verification on its existing branch after adding content-addressed byte-integrity verification.
+**Current task:** Finish #41 verification on its existing branch after adding content-addressed byte-integrity verification and fixing capture-switch slideshow state.
 
 1. Inspect both new exact-head runs (`47059998410` main CI and `47059998302` infrastructure POCs) for `97990d63968adf1e4fbd28735eac4c07d18df03d`.
 2. Reconcile #41's complete acceptance checklist against the latest branch code and tests. Current code covers signature/resource checks, immutable originals, safe derivatives, ordered slideshow, bounded video ranges and partial derivative-upload failure. Browser interaction E2E is gated on #37; DB-failure injection after derivative publication remains an explicit test gap, with safe orphan handling governed by ADR 0008.
