@@ -57,6 +57,18 @@ The visual Timeline (#42) needs safe local image previews, video posters and pla
 
 The implementation must set bounded defaults for upload bytes, decoded image pixels/dimensions, video duration, allowed streams/codecs, thumbnail/poster size, processing timeout, concurrent workers, temporary output and HTTP Range size. Values belong in validated configuration and tests; do not use unlimited parser defaults.
 
+The media worker validates these environment overrides at startup and rejects invalid values:
+- `MEDIA_MAX_IMAGE_BYTES` (default/hard ceiling: 50 MiB)
+- `MEDIA_MAX_VIDEO_BYTES` (default/hard ceiling: 512 MiB)
+- `MEDIA_MAX_IMAGE_PIXELS` (default/hard ceiling: 40 million)
+- `MEDIA_MAX_IMAGE_SIDE` (default/hard ceiling: 12,000 pixels)
+- `MEDIA_MAX_VIDEO_PIXELS` (default/hard ceiling: 8,294,400)
+- `MEDIA_MAX_VIDEO_SIDE` (default/hard ceiling: 3,840 pixels)
+- `MEDIA_MAX_VIDEO_DURATION_SECONDS` (default/hard ceiling: 3,600 seconds)
+- `MEDIA_VIDEO_CODECS` (default: h264, vp8, vp9 and av1; an operator may only select a non-empty subset of this built-in allowlist)
+
+Operators may lower these values in `infra/.env`, but cannot raise a compiled safety ceiling or enable an unreviewed codec. The global API attachment limit remains `ASSET_MAX_BYTES`; format-specific limits determine whether a local preview can be generated. A rejected preview never removes or modifies the original upload.
+
 ## Consequences
 
 **Positive**

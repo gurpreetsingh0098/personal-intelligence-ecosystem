@@ -9,22 +9,86 @@ import stat
 import subprocess
 import tempfile
 import warnings
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 ASSET_STORAGE_ROOT = Path(os.environ.get("ASSET_STORAGE_ROOT", "/app/data/assets"))
-MAX_IMAGE_BYTES = 50 * 1024 * 1024
-MAX_VIDEO_BYTES = 512 * 1024 * 1024
-MAX_IMAGE_PIXELS = 40_000_000
-MAX_IMAGE_SIDE = 12_000
-MAX_VIDEO_PIXELS = 8_294_400
-MAX_VIDEO_SIDE = 3_840
-MAX_VIDEO_DURATION_SECONDS = 3_600
+SUPPORTED_VIDEO_CODECS = frozenset({"h264", "vp8", "vp9", "av1"})
+
+
+@dataclass(frozen=True)
+class MediaLimits:
+    max_image_bytes: int
+    max_video_bytes: int
+    max_image_pixels: int
+    max_image_side: int
+    max_video_pixels: int
+    max_video_side: int
+    max_video_duration_seconds: int
+    video_codecs: frozenset[str]
+
+
+def _configured_limit(
+    environment: Mapping[str, str],
+    name: str,
+    default: int,
+    ceiling: int,
+) -> int:
+    raw_value = environment.get(name)
+    if raw_value is None:
+        return default
+    try:
+        value = int(raw_value.strip(), 10)
+    except ValueError as error:
+        raise ValueError(f"{name} must be an integer between 1 and {ceiling}.") from error
+    if not 1 <= value <= ceiling:
+        raise ValueError(f"{name} must be an integer between 1 and {ceiling}.")
+    return value
+
+
+def load_media_limits(environment: Mapping[str, str] | None = None) -> MediaLimits:
+    values = os.environ if environment is None else environment
+    raw_codecs = values.get("MEDIA_VIDEO_CODECS")
+    if raw_codecs is None:
+        video_codecs = SUPPORTED_VIDEO_CODECS
+    else:
+        parts = [part.strip().lower() for part in raw_codecs.split(",")]
+        if not parts or any(not part for part in parts):
+            raise ValueError("MEDIA_VIDEO_CODECS must be a non-empty subset of h264,vp8,vp9,av1.")
+        video_codecs = frozenset(parts)
+        if len(video_codecs) != len(parts) or not video_codecs.issubset(SUPPORTED_VIDEO_CODECS):
+            raise ValueError("MEDIA_VIDEO_CODECS must be a unique subset of h264,vp8,vp9,av1.")
+
+    return MediaLimits(
+        max_image_bytes=_configured_limit(values, "MEDIA_MAX_IMAGE_BYTES", 50 * 1024 * 1024, 50 * 1024 * 1024),
+        max_video_bytes=_configured_limit(values, "MEDIA_MAX_VIDEO_BYTES", 512 * 1024 * 1024, 512 * 1024 * 1024),
+        max_image_pixels=_configured_limit(values, "MEDIA_MAX_IMAGE_PIXELS", 40_000_000, 40_000_000),
+        max_image_side=_configured_limit(values, "MEDIA_MAX_IMAGE_SIDE", 12_000, 12_000),
+        max_video_pixels=_configured_limit(values, "MEDIA_MAX_VIDEO_PIXELS", 8_294_400, 8_294_400),
+        max_video_side=_configured_limit(values, "MEDIA_MAX_VIDEO_SIDE", 3_840, 3_840),
+        max_video_duration_seconds=_configured_limit(
+            values, "MEDIA_MAX_VIDEO_DURATION_SECONDS", 3_600, 3_600
+        ),
+        video_codecs=video_codecs,
+    )
+
+
+MEDIA_LIMITS = load_media_limits()
+MAX_IMAGE_BYTES = MEDIA_LIMITS.max_image_bytes
+MAX_VIDEO_BYTES = MEDIA_LIMITS.max_video_bytes
+MAX_MEDIA_BYTES = max(MAX_IMAGE_BYTES, MAX_VIDEO_BYTES)
+MAX_IMAGE_PIXELS = MEDIA_LIMITS.max_image_pixels
+MAX_IMAGE_SIDE = MEDIA_LIMITS.max_image_side
+MAX_VIDEO_PIXELS = MEDIA_LIMITS.max_video_pixels
+MAX_VIDEO_SIDE = MEDIA_LIMITS.max_video_side
+MAX_VIDEO_DURATION_SECONDS = MEDIA_LIMITS.max_video_duration_seconds
 MAX_DERIVATIVE_BYTES = 768 * 1024
 IMAGE_FORMATS = ("JPEG", "PNG", "WEBP")
-VIDEO_CODECS = {"h264", "vp8", "vp9", "av1"}
+VIDEO_CODECS = MEDIA_LIMITS.video_codecs
 VIDEO_DEMUXERS = "mov,matroska"
 STORAGE_KEY_PATTERN = re.compile(r"^sha256/([a-f0-9]{2})/([a-f0-9]{64})$")
 
@@ -53,7 +117,7 @@ def _open_asset(storage_key: str, expected_size: int) -> int:
     match = STORAGE_KEY_PATTERN.fullmatch(storage_key)
     if match is None or match.group(1) != match.group(2)[:2]:
         raise InvalidMediaError("The asset storage key is invalid.")
-    if expected_size < 1 or expected_size > MAX_VIDEO_BYTES:
+    if expected_size < 1 or expected_size > MAX_MEDIA_BYTES:
         raise MediaLimitError("The file exceeds the media worker byte limit.")
 
     root = ASSET_STORAGE_ROOT.resolve()
