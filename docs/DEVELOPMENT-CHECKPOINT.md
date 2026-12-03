@@ -6,7 +6,7 @@
 
 - **Snapshot date:** 2026-12-03
 - **Default branch:** `main`
-- **Protocol rollout:** in progress on `chore/persistent-development-continuity`; see the live PR for the exact head SHA and current checks.
+- **Protocol rollout:** [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49) is OPEN and DRAFT on `chore/persistent-development-continuity`. Initial five-file content commit: `a5efbc3fbce4c7b7278d3465e2139329d9ab4579`; re-fetch the live PR head SHA because this checkpoint update itself advances the branch.
 - **Roadmap:** read `docs/ROADMAP.md` and its linked issues/ADRs on every resume. The Visual-first Personal Library milestone is the current top product priority in the roadmap snapshot.
 - **Open PRs at initial inspection:** four were returned by the open-PR search, including work titled “isolated local image and video preview foundation”, “recoverable Trash, Undo and Restore”, “durable processing activity workspace”, and “autonomous development lifecycle plan”. These are time-sensitive hints only; re-query and inspect the actual PR head, issue links, checks and merge state before resuming.
 
@@ -26,7 +26,7 @@
 
 ## Next action
 
-1. Inspect the continuity PR and confirm every changed file is present on its latest head.
+1. Inspect [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49) and confirm every changed file is present on its latest head.
 2. Inspect the exact-head CI/required checks and comply with the repository's draft/ready/merge policy.
 3. Reconcile the live issues and open PRs with the P0 delivery sequence in `docs/ROADMAP.md` (recoverable removal, safe local media, Visual Timeline, then authorized platform embeds/players). Continue on the correct existing PR/issue branch where possible; do not duplicate in-flight work.
 4. After this protocol change is integrated, continue from the highest-priority actionable incomplete roadmap task and preserve issue dependencies.
