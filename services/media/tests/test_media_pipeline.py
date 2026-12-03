@@ -140,7 +140,7 @@ def test_video_poster_metadata_is_stripped_and_original_bytes_are_preserved(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
-    original = b"\\x00\\x00\\x00\\x18ftypisom" + b"bounded video fixture"
+    original = bytes([0, 0, 0, 24]) + b"ftypisom" + b"bounded video fixture"
     storage_key, original_path = write_asset(tmp_path, original)
 
     exif = Image.Exif()
