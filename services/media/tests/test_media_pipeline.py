@@ -121,6 +121,25 @@ def test_media_limits_keep_safe_defaults_and_reject_invalid_overrides() -> None:
             pipeline.load_media_limits(override)
 
 
+def test_rejects_asset_bytes_that_do_not_match_the_content_addressed_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
+    original = image_bytes()
+    storage_key, path = write_asset(tmp_path, original)
+    replacement_output = io.BytesIO()
+    Image.new("RGB", (24, 18), (200, 30, 50)).save(replacement_output, format="PNG")
+    replacement = replacement_output.getvalue()
+    assert len(replacement) == len(original)
+    path.write_bytes(replacement)
+
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
+
+    assert response.status_code == 422
+
+
 def test_png_creates_bounded_jpeg_preview_and_preserves_original(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
