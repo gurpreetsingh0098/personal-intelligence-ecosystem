@@ -17,7 +17,7 @@ The full mandatory protocol lives in `docs/DEVELOPMENT-CONTINUITY.md`. Conversat
 
 Update `docs/DEVELOPMENT-CHECKPOINT.md` after every coherent implementation/verification unit, material status change, blocker or before a substantial session ends. Record exact branch/commit/PR, completed and incomplete work, checks actually run, unverified items, blockers and the next action.
 
-Do not claim that local commands, Docker, tests, browser review or Git hooks ran unless they were actually available and executed. Follow the repository's PR/auto-merge/branch-protection policy; do not bypass checks or reviews. Use the exact status vocabulary from the protocol.
+Do not claim that local commands, Docker, tests, browser review or Git hooks ran unless they were actually available and executed. Use GitHub auto-merge as the default: after full-diff review, resolution of review findings, non-draft readiness and successful checks on the exact PR head, enable auto-merge without a routine confirmation. Let GitHub wait for and enforce all required approvals, checks and branch protections. Read back the PR to verify whether auto-merge is enabled, waiting, queued or merged. If unavailable, report the exact blocker and request the minimum repository setting change; never substitute an immediate merge without explicit authorization. Use the exact status vocabulary from the protocol.
 
 **Reusable command:** “Use the Persistent Development Continuity Protocol: read the protocol and checkpoint, reconcile against live GitHub and the roadmap, then continue autonomously.”
 
