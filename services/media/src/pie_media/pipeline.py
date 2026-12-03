@@ -280,6 +280,30 @@ def _video_preview(descriptor: int, byte_size: int, header: bytes) -> dict[str, 
         except OSError as error:
             raise MediaProcessingError("The generated video poster could not be read.") from error
 
+    Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(poster), formats=["JPEG"]) as source:
+                if source.width > 640 or source.height > 640:
+                    raise MediaLimitError("The generated video poster dimensions exceed the limit.")
+                source.load()
+                sanitized_poster = io.BytesIO()
+                source.convert("RGB").save(
+                    sanitized_poster,
+                    format="JPEG",
+                    quality=82,
+                    optimize=False,
+                    exif=b"",
+                )
+    except MediaError:
+        raise
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as error:
+        raise MediaLimitError("The generated video poster exceeded the decoded pixel limit.") from error
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as error:
+        raise InvalidMediaError("The generated video poster could not be safely decoded.") from error
+
+    poster = sanitized_poster.getvalue()
     if not poster.startswith(b"\xff\xd8\xff") or len(poster) > MAX_DERIVATIVE_BYTES:
         raise MediaLimitError("The generated video poster exceeds the derivative size limit.")
     return {
