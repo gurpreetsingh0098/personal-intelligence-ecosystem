@@ -4,6 +4,8 @@
 
 A local-first personal intelligence platform for capturing information from social platforms, messages, websites and files; understanding it with multimodal AI; connecting it to a durable knowledge base; and turning it into useful projects and controlled actions.
 
+Before starting or continuing development in a new conversation, follow [the persistent development continuity protocol](docs/DEVELOPMENT-CONTINUITY.md), reconcile the [current development checkpoint](docs/DEVELOPMENT-CHECKPOINT.md), and then follow the [canonical roadmap](docs/ROADMAP.md).
+
 ## Product principles
 
 - **Local-first ownership:** original files and the primary knowledge store remain under the user's control.
