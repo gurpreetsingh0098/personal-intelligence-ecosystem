@@ -267,7 +267,22 @@ export function createAssetsRouter(
         return;
       }
       const range = request.header("Range");
-      const rangeMatch = range?.match(/^bytes=(\d*)-(\d*)$/);
+      if (range === undefined) {
+        const stream = await storage.openReadStream(asset.storage_key);
+        response.status(200);
+        response.setHeader("Content-Type", asset.media_type);
+        response.setHeader("Content-Length", String(asset.byte_size));
+        response.setHeader("Accept-Ranges", "bytes");
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader("Cache-Control", "private, no-store");
+        stream.once("error", (error) => {
+          if (response.headersSent) response.destroy(error);
+          else next(error);
+        });
+        stream.pipe(response);
+        return;
+      }
+      const rangeMatch = range.match(/^bytes=(\d*)-(\d*)$/);
       const unsatisfied = () => {
         response.setHeader("Content-Range", `bytes */${asset.byte_size}`);
         response.setHeader("Accept-Ranges", "bytes");
