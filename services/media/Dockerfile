@@ -66,4 +66,5 @@ RUN ldconfig \
 
 USER 1000:1000
 EXPOSE 8101
-CMD ["python", "-m", "uvicorn", "pie_media.main:app", "--host", "0.0.0.0", "--port", "8101", "--limit-concurrency", "1"]
+# Uvicorn counts the active connection against this limit; 1 rejects the first request.
+CMD ["python", "-m", "uvicorn", "pie_media.main:app", "--host", "0.0.0.0", "--port", "8101", "--limit-concurrency", "2"]
