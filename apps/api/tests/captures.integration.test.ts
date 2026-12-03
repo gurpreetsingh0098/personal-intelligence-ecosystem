@@ -1164,9 +1164,7 @@ describe("local media preview and streaming API", () => {
         sortOrder: 0,
       },
     ]);
-    const firstDownload = await request(retryApp)
-      .get(`/api/assets/${originalId}/download`)
-      .expect(200);
+    const firstDownload = await request(retryApp).get(`/api/assets/${originalId}/download`).expect(200);
     expect(firstDownload.body).toEqual(original);
 
     const retryUpload = await upload().expect(200);
@@ -1186,13 +1184,9 @@ describe("local media preview and streaming API", () => {
     expect(recoveredDetail.body.assets).toHaveLength(1);
     expect(recoveredDetail.body.assets[0].id).toBe(originalId);
 
-    const finalDownload = await request(retryApp)
-      .get(`/api/assets/${originalId}/download`)
-      .expect(200);
+    const finalDownload = await request(retryApp).get(`/api/assets/${originalId}/download`).expect(200);
     expect(finalDownload.body).toEqual(original);
-    const verification = await request(retryApp)
-      .post(`/api/assets/${originalId}/verify`)
-      .expect(200);
+    const verification = await request(retryApp).post(`/api/assets/${originalId}/verify`).expect(200);
     expect(verification.body.valid).toBe(true);
   });
 
