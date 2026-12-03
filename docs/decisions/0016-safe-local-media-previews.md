@@ -88,7 +88,7 @@ Operators may lower these values in `infra/.env`, but cannot raise a compiled sa
 - Prove source asset bytes and SHA-256 are unchanged.
 - Integration tests for derivative references, deterministic media ordering, safe inline headers, and bounded single-range video requests (including invalid and multi-range cases).
 - Security tests prove no network/URL input is accepted by the media worker and unknown protocols/formats are rejected.
-- Docker smoke test proves the worker has no outbound route, cannot write to the asset volume, has no host-published port, and can create a derivative through the API.
+- `scripts/ci/media-worker-smoke.sh` runs inside the disposable Docker Compose CI stack and verifies the worker is attached only to an internal network, has no published port, cannot write to its read-only asset volume, creates a real JPEG derivative through the API, and leaves the original SHA-256 unchanged.
 - Browser tests for image slideshow keyboard/touch/reduced-motion behavior and controlled video playback are added when the Playwright infrastructure in #37 is merged; component/API work must not wait for #37.
 
 ## References
