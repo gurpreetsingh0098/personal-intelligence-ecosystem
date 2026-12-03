@@ -137,9 +137,13 @@ export default function LocalMediaGallery({ mediaAssets, assets }: LocalMediaGal
         <div className="media-preview-unavailable" role="status">
           <span aria-hidden="true">ⓘ</span>
           <div>
-            <strong>{unavailable.length} file preview(s) unavailable</strong>
+            <strong>
+              {unavailable.length} {unavailable.length === 1 ? "file preview is" : "file previews are"} unavailable
+            </strong>
             <p>
-              The original file remains preserved in the local files list below and can still be downloaded.
+              {unavailable.some((media) => media.processingStatus === "failed")
+                ? "Attach the same file again below to retry its preview. The original stays preserved and downloadable."
+                : "The original file stays preserved in the local files list below and can still be downloaded."}
             </p>
           </div>
         </div>
