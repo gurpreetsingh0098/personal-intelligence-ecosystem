@@ -7,7 +7,7 @@
 - **Snapshot date:** 2026-12-03
 - **Default branch:** `main`
 - **Observed main head:** `6cabdbb0c92a84ba5f93a277742231f5b6391061` — roadmap prioritization commit.
-- **Continuity protocol:** [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49), OPEN / DRAFT, branch `chore/persistent-development-continuity`. Latest verified head `ceb065cd5041e2b433e673d6adb288d7d72da27a` passed all four CI jobs in exact-head run `47065597856`. Auto-merge lifecycle guidance and ChatGPT Project instructions have since been updated on this branch; the latest docs head and exact-head CI must be reconciled after this checkpoint commit.
+- **Continuity protocol:** [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49), OPEN / DRAFT, branch `chore/persistent-development-continuity`. Latest docs head before this checkpoint refresh: `a2c8e725d13a9ee63e809915f293cb32a0d2b5d5`. Exact-head CI [run 47070208378](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47070208378) passed all four jobs. PR #49 was marked READY FOR REVIEW. Enabling auto-merge was attempted but GitHub rejected it with `Pull request is in clean status`; no auto-merge request was enabled and no immediate merge was performed.
 - **Current product priority:** Priority 0 — Visual-first Personal Library, sequenced by `docs/ROADMAP.md`: #40 recoverable removal, #41 safe local media, #42 Visual Timeline, then #43/#44 official platform embeds/players.
 - **Do not mix repositories:** all work in this checkpoint belongs exclusively to Personal Intelligence Ecosystem. Folio / Local Design Library is a separate project.
 
@@ -32,18 +32,19 @@
 
 - [PR #39](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/39) — durable processing activity workspace, OPEN / DRAFT. Lower priority than P0 #41; avoid scope overlap.
 - [PR #35](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/35) — autonomous development lifecycle documentation, OPEN / DRAFT. Reconcile against #49 before changing overlapping guidance.
-- [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49) — continuity protocol docs, OPEN / DRAFT; previous head `ceb065cd5041e2b433e673d6adb288d7d72da27a` passed all four jobs in exact-head CI run `47065597856`. Auto-merge lifecycle guidance is being added in this PR; verify the latest exact-head CI before marking ready.
+- [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49) — continuity protocol docs, OPEN / READY FOR REVIEW, branch `chore/persistent-development-continuity`; head `a2c8e725d13a9ee63e809915f293cb32a0d2b5d5` passed all four jobs in exact-head CI run `47070208378`. Full five-file documentation diff reviewed; no review submissions or inline threads. Auto-merge enablement was rejected by GitHub with `Pull request is in clean status`; do not immediate-merge without explicit user authorization.
 - Re-query all open PRs, branches, linked issues and checks on resume; this list is not a durable substitute for live state.
 
 ## Current task and next action
 
-**Current task:** Finish #41 verification on its existing branch after fixing the worker's Uvicorn concurrency ceiling exposed by the real Docker smoke.
+**Current task:** Advance the P0 acceptance/review gate without duplicating completed implementation.
 
-1. Inspect exact-head CI run `47066809610` and infrastructure POC run `47066809601` for `8c11afdeabe01b0a20b166c94035cc798527996c`; ensure the real derivative API path, network/read-only isolation checks and paired backup/restore pass.
-2. Reconcile #41's complete acceptance checklist against the latest branch code and tests. Current code covers signature/resource checks, immutable originals, safe derivatives, ordered slideshow, bounded video ranges and partial derivative-upload failure. Browser interaction E2E is gated on #37; DB-failure injection after derivative publication remains an explicit test gap, with safe orphan handling governed by ADR 0008.
-3. Continue implementation in PR #47 only while it remains one coherent #41 milestone. Keep the worker isolated, original bytes immutable, media inputs bounded, and all cleanup reference-aware.
-4. Once #41 is complete, review its full diff and exact-head CI, then seek independent review. Only after #41 is accepted should #42 Visual Timeline begin.
-5. Keep #40 moving through independent review; do not merge or bypass review requirements autonomously.
+1. #41 is VERIFIED — NOT MERGED on exact head `8c11afdeabe01b0a20b166c94035cc798527996c`; all four required jobs passed in run `47066809610`, including isolated media derivative generation and paired backup/restore. Keep PR #47 draft until browser/accessibility evidence and independent review are complete. Do not repeat the passing CI work.
+2. #40 is implemented and exact-head CI passed on `7ad099d59ea8a7c590a7c12e61037fcea443dc95` (run `46958216231`); independent review is still outstanding. Do not merge or bypass review requirements.
+3. #37 remains OPEN / P2. Existing branch `test/playwright-browser-smoke` contains only the design and implementation plan, is 2 commits ahead and 1 behind main, and has no implementation PR. The latest issue comment records the implementation blocker: available environment lacks Node 24+, Docker CLI/daemon, repository checkout and outbound network; do not fabricate the npm lockfile or browser evidence. Resume #37 only in a suitable Node 24+/Docker-capable environment.
+4. #42 Visual Timeline remains NOT STARTED and is gated on acceptance of #40 and #41. Do not begin it early.
+5. PR #49 is READY FOR REVIEW with exact-head CI passed; GitHub rejected auto-merge because the PR is already in `clean status`. Do not substitute an immediate merge without explicit user authorization.
+6. The highest-value next action is to obtain independent review for #40 and #41 and a suitable environment for #37 browser acceptance. Keep work on existing branches and preserve ADR 0008's conservative asset lifecycle.
 
 ## Verification vocabulary
 
