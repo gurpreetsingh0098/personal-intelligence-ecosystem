@@ -49,12 +49,17 @@ PY
 # port publication, and receive the canonical asset volume read-only.
 media_container="$(compose ps -q media)"
 test -n "$media_container"
-mapfile -t media_networks < <(docker inspect --format '{{range $name, $_ := .NetworkSettings.Networks}}{{println $name}}{{end}}' "$media_container")
-if [[ "${#media_networks[@]}" -ne 1 ]]; then
-  echo "Media worker must be attached to exactly one network." >&2
+# Inspect Docker's structured network map instead of parsing a Go-template
+# range. Keep the observed topology in the failure log for actionable diagnosis.
+network_json="$(docker inspect --format '{{json .NetworkSettings.Networks}}' "$media_container")"
+printf 'Media worker network attachments: %s\\n' "$network_json"
+network_count="$(jq -er 'length' <<<"$network_json")"
+if [[ "$network_count" -ne 1 ]]; then
+  echo "Media worker must be attached to exactly one network; found $network_count." >&2
   exit 1
 fi
-network_internal="$(docker network inspect --format '{{.Internal}}' "${media_networks[0]}")"
+network_name="$(jq -er 'keys[0]' <<<"$network_json")"
+network_internal="$(docker network inspect --format '{{.Internal}}' "$network_name")"
 if [[ "$network_internal" != "true" ]]; then
   echo "Media worker network must be internal-only." >&2
   exit 1
