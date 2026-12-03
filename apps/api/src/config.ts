@@ -6,6 +6,7 @@ const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   WEB_ORIGIN: z.string().url().default("http://127.0.0.1:5173"),
   PROCESSOR_URL: z.string().url().default("http://127.0.0.1:8100"),
+  MEDIA_PROCESSOR_URL: z.string().url().default("http://127.0.0.1:8101"),
   MARIADB_HOST: z.string().min(1).default("127.0.0.1"),
   MARIADB_PORT: z.coerce.number().int().min(1).max(65535).default(3307),
   MARIADB_DATABASE: z.string().min(1).default("personal_intelligence"),

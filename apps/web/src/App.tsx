@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { CreateCaptureInput } from "@pie/contracts/capture";
 import CreatorWorkspace from "./CreatorWorkspace";
+import LocalMediaGallery from "./LocalMediaGallery";
 import type { ContentAssetDto, ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
 import {
   checkReadiness,
@@ -837,6 +838,10 @@ function ContentDetail({
           <h3>Original text</h3>
           <pre className="original-text">{item.rawText}</pre>
         </section>
+      ) : null}
+
+      {detail.mediaAssets.length > 0 ? (
+        <LocalMediaGallery key={item.id} mediaAssets={detail.mediaAssets} assets={detail.assets} />
       ) : null}
 
       {!item.summary && !item.rawText && !item.canonicalUrl ? (
