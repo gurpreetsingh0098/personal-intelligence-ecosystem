@@ -1311,7 +1311,11 @@ describe("local media preview and streaming API", () => {
       .execute();
     expect(references).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: orphanedDerivative?.id, content_id: firstContentId, role: "thumbnail" }),
+        expect.objectContaining({
+          id: orphanedDerivative?.id,
+          content_id: firstContentId,
+          role: "thumbnail",
+        }),
         expect.objectContaining({
           id: sharedOriginal.body.asset.id,
           content_id: sharedContentId,
