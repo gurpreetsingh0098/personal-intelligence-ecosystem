@@ -1096,6 +1096,46 @@ describe("local media preview and streaming API", () => {
     expect(download.body).toEqual(imageBytes);
   });
 
+  it("preserves the order of multiple image previews across detail reloads", async () => {
+    const capture = await request(mediaApp)
+      .post("/api/captures")
+      .send({ text: "Ordered slideshow fixture" })
+      .expect(201);
+    const contentId = capture.body.item.id as string;
+    const firstBytes = Buffer.from("first distinct image original");
+    const secondBytes = Buffer.from("second distinct image original");
+    const upload = (bytes: Buffer, filename: string) =>
+      request(mediaApp)
+        .post(`/api/inbox/${contentId}/assets`)
+        .set("Content-Type", "image/jpeg")
+        .set("X-File-Name", filename)
+        .send(bytes);
+
+    const first = await upload(firstBytes, "first.jpg").expect(201);
+    const second = await upload(secondBytes, "second.jpg").expect(201);
+    const firstId = first.body.asset.id as string;
+    const secondId = second.body.asset.id as string;
+
+    const expectedOrder = [
+      { originalAssetId: firstId, sortOrder: 0 },
+      { originalAssetId: secondId, sortOrder: 1 },
+    ];
+    const firstDetail = await request(mediaApp).get(`/api/inbox/${contentId}`).expect(200);
+    expect(firstDetail.body.mediaAssets).toMatchObject(expectedOrder);
+
+    const reloadedDetail = await request(mediaApp).get(`/api/inbox/${contentId}`).expect(200);
+    expect(reloadedDetail.body.mediaAssets).toMatchObject(expectedOrder);
+    expect(reloadedDetail.body.mediaAssets).toHaveLength(2);
+
+    const duplicate = await upload(firstBytes, "first-copy.jpg").expect(200);
+    expect(duplicate.body.duplicate).toBe(true);
+    expect(duplicate.body.asset.id).toBe(firstId);
+
+    const afterDuplicate = await request(mediaApp).get(`/api/inbox/${contentId}`).expect(200);
+    expect(afterDuplicate.body.mediaAssets).toMatchObject(expectedOrder);
+    expect(afterDuplicate.body.mediaAssets).toHaveLength(2);
+  });
+
   it("records unsupported uploads while keeping the original downloadable", async () => {
     const capture = await request(mediaApp)
       .post("/api/captures")
