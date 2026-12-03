@@ -1122,6 +1122,80 @@ describe("local media preview and streaming API", () => {
     expect(download.body).toEqual(original);
   });
 
+  it("retries failed preview processing when the original is uploaded again", async () => {
+    let attempts = 0;
+    const retryApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 1024,
+      mediaProcessor: {
+        async process(storageKey: string, byteSize: number) {
+          attempts += 1;
+          if (attempts === 1) throw new Error("The media worker is temporarily unavailable.");
+          return fakeProcessor.process(storageKey, byteSize);
+        },
+      },
+    });
+    const capture = await request(retryApp)
+      .post("/api/captures")
+      .send({ text: "Retry local preview fixture" })
+      .expect(201);
+    const contentId = capture.body.item.id as string;
+    const original = Buffer.from("local image bytes for a retryable preview");
+    const upload = () =>
+      request(retryApp)
+        .post(`/api/inbox/${contentId}/assets`)
+        .set("Content-Type", "image/jpeg")
+        .set("X-File-Name", "retry.jpg")
+        .send(original);
+
+    const firstUpload = await upload().expect(201);
+    const originalId = firstUpload.body.asset.id as string;
+    expect(attempts).toBe(1);
+
+    const failedDetail = await request(retryApp).get(`/api/inbox/${contentId}`).expect(200);
+    expect(failedDetail.body.mediaAssets).toMatchObject([
+      {
+        originalAssetId: originalId,
+        mediaKind: "unsupported",
+        processingStatus: "failed",
+        previewAssetId: null,
+        sortOrder: 0,
+      },
+    ]);
+    const firstDownload = await request(retryApp)
+      .get(`/api/assets/${originalId}/download`)
+      .expect(200);
+    expect(firstDownload.body).toEqual(original);
+
+    const retryUpload = await upload().expect(200);
+    expect(retryUpload.body.duplicate).toBe(true);
+    expect(retryUpload.body.asset.id).toBe(originalId);
+    expect(attempts).toBe(2);
+
+    const recoveredDetail = await request(retryApp).get(`/api/inbox/${contentId}`).expect(200);
+    expect(recoveredDetail.body.mediaAssets).toHaveLength(1);
+    expect(recoveredDetail.body.mediaAssets[0]).toMatchObject({
+      originalAssetId: originalId,
+      mediaKind: "image",
+      processingStatus: "ready",
+      sortOrder: 0,
+      previewAssetId: expect.any(String),
+    });
+    expect(recoveredDetail.body.assets).toHaveLength(1);
+    expect(recoveredDetail.body.assets[0].id).toBe(originalId);
+
+    const finalDownload = await request(retryApp)
+      .get(`/api/assets/${originalId}/download`)
+      .expect(200);
+    expect(finalDownload.body).toEqual(original);
+    const verification = await request(retryApp)
+      .post(`/api/assets/${originalId}/verify`)
+      .expect(200);
+    expect(verification.body.valid).toBe(true);
+  });
+
   it("streams only validated video using bounded single byte ranges", async () => {
     const capture = await request(mediaApp)
       .post("/api/captures")
