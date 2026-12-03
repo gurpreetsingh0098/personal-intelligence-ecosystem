@@ -18,7 +18,7 @@
 - **PR:** [#46](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/46), branch `feature/40-recoverable-trash-undo`.
 - **Head:** `7ad099d59ea8a7c590a7c12e61037fcea443dc95`.
 - **Status:** IMPLEMENTED; four required CI jobs passed on this exact head in run `46958216231`.
-- **Live PR state:** OPEN / DRAFT and behind current main after #49. No independent review submission or thread exists. The active `Protect main` ruleset (#28405301) requires four status checks and review-thread resolution but requires **0 approving reviews**.
+- **Live PR state:** OPEN / DRAFT and behind current main. No independent review submission or thread exists. The active `Protect main` ruleset (#28405301) requires four status checks and review-thread resolution but requires **0 approving reviews**.
 - **Merge gate:** Independent human review is still outstanding. The earlier auto-merge request has been removed. Do not re-enable it or merge until independent review and current-base verification are addressed. Do not change the ruleset without explicit owner authorization recorded in #36.
 
 ### #41 — Safe local image/video processing
@@ -30,7 +30,8 @@
 - **API evidence:** 71/71 MariaDB-backed API tests passed, including the injected failure after derivative asset publication but before `asset_media` metadata persistence. The regression verifies the original remains byte-for-byte downloadable, the unvalidated derivative is not served inline, and content-addressed bytes remain available when another asset references the same object.
 - **Docker evidence:** image build, service health/migration startup, API smoke, media-worker isolation/no-published-port/read-only-volume checks, real derivative API generation, original SHA-256 preservation and paired MariaDB/asset-volume backup/restore all passed.
 - **Concurrency repair:** Uvicorn uses `--limit-concurrency 2` to admit one active request; the worker's Compose health probe uses a bounded TCP connection to `127.0.0.1:8101`, not an ASGI request. P0 issue [#48](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/48) is CLOSED / COMPLETED with evidence in its comments.
-- **Live PR state:** OPEN / DRAFT and behind current main by one commit at last comparison. No independent review submission or thread exists. This checkpoint-only commit will trigger a new exact-head CI run; verify the latest PR head and checks before any later merge-readiness claim.
+- **Live PR state:** OPEN / DRAFT. The branch was reconciled with current main by merge commit `57a69e2f64ee459340175b27f9d8c0e883ffa26c`; compare reports 54 commits ahead and 0 behind. No independent review submission or thread exists. This checkpoint correction is a documentation-only commit after the verified merge head; it triggers a new exact-head CI run, which must be reconciled before any later merge-readiness claim.
+- **Checkpoint location:** the current refreshed checkpoint is present on this PR branch; the version on protected `main` remains stale until an authorized merge brings it forward.
 - **Remaining acceptance:** Browser/accessibility/device acceptance is outstanding until #37's isolated Playwright infrastructure is implemented. No local Docker Desktop, browser, Windows-host or device validation was performed in this connected session. Independent review is also outstanding. Keep #47 Draft and do not start #42 until #40 and #41 are accepted.
 
 ### #37 — Deterministic Playwright browser smoke
@@ -52,7 +53,7 @@
 
 **Current task:** Complete the P0 media acceptance/review gate without duplicating implemented functionality.
 
-1. PR #47 media implementation/test head `902e66d519073cfaaa78762ee0e05b48bcc1909c` passed all four required CI jobs in run `47073649922` and three infrastructure proof jobs in `47073649931`. This checkpoint-only addition triggers a new CI run; reconcile its newest head before making any verification claim about the amended PR.
+1. The media implementation/test head `902e66d519073cfaaa78762ee0e05b48bcc1909c` passed all four required CI jobs in run `47073649922` and three infrastructure proof jobs in `47073649931`. After reconciling with current main, branch merge head `57a69e2f64ee459340175b27f9d8c0e883ffa26c` passed all four required CI jobs in [run 47075198087](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47075198087) and all three infrastructure jobs in [run 47075198172](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47075198172). This final checkpoint edit triggers another exact-head run; its status must be reconciled before any verification claim about the updated branch head.
 2. Keep #47 Draft until independent review and browser/accessibility/device acceptance are complete. Preserve immutable originals, no-egress worker isolation, read-only asset access and ADR 0008's conservative reference-aware lifecycle. Do not add destructive cleanup.
 3. Keep #46 Draft; obtain independent review and reconcile its base/checks before any merge action. Never bypass required protections.
 4. Continue #37 only in a suitable Node 24+ / Docker-capable environment. The design and plan already exist; do not recreate them.
