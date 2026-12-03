@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import io
 import json
 import os
@@ -143,6 +144,16 @@ def _open_asset(storage_key: str, expected_size: int) -> int:
     if not stat.S_ISREG(info.st_mode) or info.st_size != expected_size:
         os.close(descriptor)
         raise InvalidMediaError("The stored asset size or file type does not match its record.")
+
+    try:
+        with os.fdopen(os.dup(descriptor), "rb") as source_file:
+            actual_digest = hashlib.file_digest(source_file, "sha256").hexdigest()
+    except OSError as error:
+        os.close(descriptor)
+        raise InvalidMediaError("The stored asset could not be verified safely.") from error
+    if actual_digest != match.group(2):
+        os.close(descriptor)
+        raise InvalidMediaError("The stored asset does not match its content-addressed key.")
     return descriptor
 
 
