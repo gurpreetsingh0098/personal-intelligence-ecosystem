@@ -276,9 +276,12 @@ def _video_preview(descriptor: int, byte_size: int, header: bytes) -> dict[str, 
         if converted.returncode != 0:
             raise InvalidMediaError("A safe video poster could not be generated.")
         try:
-            poster = Path(poster_path).read_bytes()
+            with Path(poster_path).open("rb") as poster_file:
+                poster = poster_file.read(MAX_DERIVATIVE_BYTES + 1)
         except OSError as error:
             raise MediaProcessingError("The generated video poster could not be read.") from error
+        if len(poster) > MAX_DERIVATIVE_BYTES:
+            raise MediaLimitError("The generated video poster exceeds the derivative size limit.")
 
     Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
     try:
