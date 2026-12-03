@@ -1259,14 +1259,14 @@ describe("local media preview and streaming API", () => {
     const contentId = capture.body.item.id as string;
     const original = Buffer.from("preserved original after derivative failure");
     const upload = await request(retryApp)
-      .post(\`/api/inbox/\${contentId}/assets\`)
+      .post(`/api/inbox/\${contentId}/assets`)
       .set("Content-Type", "image/jpeg")
       .set("X-File-Name", "original.jpg")
       .send(original)
       .expect(201);
     const originalId = upload.body.asset.id as string;
 
-    const detail = await request(retryApp).get(\`/api/inbox/\${contentId}\`).expect(200);
+    const detail = await request(retryApp).get(`/api/inbox/\${contentId}`).expect(200);
     expect(detail.body.mediaAssets).toMatchObject([
       {
         originalAssetId: originalId,
@@ -1284,11 +1284,11 @@ describe("local media preview and streaming API", () => {
     expect(storedAssets).toEqual([{ id: originalId, role: "original" }]);
 
     const download = await request(retryApp)
-      .get(\`/api/assets/\${originalId}/download\`)
+      .get(`/api/assets/\${originalId}/download`)
       .expect(200);
     expect(download.body).toEqual(original);
     const verification = await request(retryApp)
-      .post(\`/api/assets/\${originalId}/verify\`)
+      .post(`/api/assets/\${originalId}/verify`)
       .expect(200);
     expect(verification.body.valid).toBe(true);
   });
