@@ -7,7 +7,7 @@
 - **Snapshot date:** 2026-12-03
 - **Default branch:** `main`
 - **Observed main head:** `6cabdbb0c92a84ba5f93a277742231f5b6391061` — roadmap prioritization commit.
-- **Continuity protocol:** [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49), OPEN / DRAFT, branch `chore/persistent-development-continuity`. Latest verified pre-refresh head `c14ee75160fb039ac314ad91b887c386ef2876ac` passed all four CI jobs in run `47060194804`. Previous checkpoint update head `1577e5a2a69f0d12c99a9c2f24d159d746915952` has CI run `47060724653` in progress; this checkpoint refresh will require a new exact-head run.
+- **Continuity protocol:** [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49), OPEN / DRAFT, branch `chore/persistent-development-continuity`. Latest verified pre-refresh head `c14ee75160fb039ac314ad91b887c386ef2876ac` passed all four CI jobs in run `47060194804`. Previous checkpoint update head `51b9cbf5b626d49bfb2339b0698707a94fb9492c` has exact-head CI run `47060979858` queued; this checkpoint refresh will require a new exact-head run.
 - **Current product priority:** Priority 0 — Visual-first Personal Library, sequenced by `docs/ROADMAP.md`: #40 recoverable removal, #41 safe local media, #42 Visual Timeline, then #43/#44 official platform embeds/players.
 - **Do not mix repositories:** all work in this checkpoint belongs exclusively to Personal Intelligence Ecosystem. Folio / Local Design Library is a separate project.
 
