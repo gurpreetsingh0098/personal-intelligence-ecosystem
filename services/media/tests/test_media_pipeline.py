@@ -30,8 +30,6 @@ def image_bytes(width: int = 24, height: int = 18, image_format: str = "PNG") ->
     return output.getvalue()
 
 
-
-
 def mp4_fixture() -> bytes:
     return bytes([0, 0, 0, 24]) + b"ftypisom" + b"bounded video fixture"
 
