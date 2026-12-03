@@ -246,7 +246,9 @@ def test_video_poster_metadata_is_stripped_and_original_bytes_are_preserved(
     assert hashlib.sha256(original_path.read_bytes()).hexdigest() == storage_key.rsplit("/", 1)[1]
 
 
-def test_rejects_video_byte_limit_before_probing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_rejects_video_byte_limit_before_probing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
     monkeypatch.setattr(pipeline, "MAX_VIDEO_BYTES", 2)
     original = mp4_fixture()
