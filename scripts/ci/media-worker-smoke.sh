@@ -18,8 +18,32 @@ cleanup() {
 trap cleanup EXIT
 
 base_url="http://127.0.0.1:8080"
-compose exec -T media python -c 'from PIL import Image; Image.new("RGB", (16, 16), (20, 80, 160)).save("/tmp/pie-media-smoke.png", format="PNG")'
-compose cp media:/tmp/pie-media-smoke.png "$work_dir/media-smoke.png"
+# Generate a deterministic, valid PNG on the runner. Keeping the fixture on the
+# host avoids relying on docker compose cp from the worker's read-only container.
+python3 - "$work_dir/media-smoke.png" <<'PY'
+import binascii
+import struct
+import sys
+import zlib
+
+
+def chunk(kind: bytes, data: bytes) -> bytes:
+    payload = kind + data
+    return struct.pack(">I", len(data)) + payload + struct.pack(">I", binascii.crc32(payload) & 0xFFFFFFFF)
+
+
+width = height = 16
+row = b"\\x00" + bytes((20, 80, 160)) * width
+raw = row * height
+png = (
+    b"\\x89PNG\\r\\n\\x1a\\n"
+    + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    + chunk(b"IDAT", zlib.compress(raw))
+    + chunk(b"IEND", b"")
+)
+with open(sys.argv[1], "wb") as fixture:
+    fixture.write(png)
+PY
 
 # The media parser must be confined to one internal-only network, have no host
 # port publication, and receive the canonical asset volume read-only.
