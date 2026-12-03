@@ -30,6 +30,57 @@ def image_bytes(width: int = 24, height: int = 18, image_format: str = "PNG") ->
     return output.getvalue()
 
 
+
+
+def mp4_fixture() -> bytes:
+    return bytes([0, 0, 0, 24]) + b"ftypisom" + b"bounded video fixture"
+
+
+def stub_video_worker(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    duration: str = "2.0",
+    codec: str = "h264",
+    width: int = 320,
+    height: int = 240,
+    poster: bytes | None = None,
+) -> list[str]:
+    commands: list[str] = []
+    poster_bytes = poster if poster is not None else image_bytes(8, 8, "JPEG")
+
+    def run_media_command(arguments: list[str], descriptor: int, timeout: int):
+        commands.append(arguments[0])
+        if arguments[0] == "ffprobe":
+            return subprocess.CompletedProcess(
+                arguments,
+                0,
+                json.dumps(
+                    {
+                        "format": {
+                            "format_name": "mov",
+                            "duration": duration,
+                            "tags": {"major_brand": "isom"},
+                        },
+                        "streams": [
+                            {
+                                "codec_type": "video",
+                                "codec_name": codec,
+                                "width": width,
+                                "height": height,
+                                "duration": duration,
+                            }
+                        ],
+                    }
+                ),
+                "",
+            )
+        Path(arguments[-1]).write_bytes(poster_bytes)
+        return subprocess.CompletedProcess(arguments, 0, "", "")
+
+    monkeypatch.setattr(pipeline, "_run_media_command", run_media_command)
+    return commands
+
+
 def test_png_creates_bounded_jpeg_preview_and_preserves_original(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -193,3 +244,88 @@ def test_video_poster_metadata_is_stripped_and_original_bytes_are_preserved(
         assert decoded.size == (8, 8)
     assert original_path.read_bytes() == original
     assert hashlib.sha256(original_path.read_bytes()).hexdigest() == storage_key.rsplit("/", 1)[1]
+
+
+def test_rejects_video_byte_limit_before_probing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
+    monkeypatch.setattr(pipeline, "MAX_VIDEO_BYTES", 2)
+    original = mp4_fixture()
+    storage_key, path = write_asset(tmp_path, original)
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
+
+    assert response.status_code == 413
+    assert path.read_bytes() == original
+
+
+def test_rejects_video_duration_over_limit_before_poster_generation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
+    monkeypatch.setattr(pipeline, "MAX_VIDEO_DURATION_SECONDS", 1)
+    original = mp4_fixture()
+    storage_key, path = write_asset(tmp_path, original)
+    commands = stub_video_worker(monkeypatch, duration="2.0")
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
+
+    assert response.status_code == 413
+    assert commands == ["ffprobe"]
+    assert path.read_bytes() == original
+
+
+def test_rejects_unsupported_video_codec_before_poster_generation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
+    original = mp4_fixture()
+    storage_key, _ = write_asset(tmp_path, original)
+    commands = stub_video_worker(monkeypatch, codec="hevc")
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
+
+    assert response.status_code == 415
+    assert commands == ["ffprobe"]
+
+
+def test_rejects_video_resolution_over_pixel_limit_before_poster_generation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
+    monkeypatch.setattr(pipeline, "MAX_VIDEO_PIXELS", 100)
+    original = mp4_fixture()
+    storage_key, _ = write_asset(tmp_path, original)
+    commands = stub_video_worker(monkeypatch, width=11, height=10)
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
+
+    assert response.status_code == 413
+    assert commands == ["ffprobe"]
+
+
+def test_rejects_oversized_generated_poster_without_unbounded_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pipeline, "ASSET_STORAGE_ROOT", tmp_path)
+    monkeypatch.setattr(pipeline, "MAX_DERIVATIVE_BYTES", 8)
+    original = mp4_fixture()
+    storage_key, path = write_asset(tmp_path, original)
+    stub_video_worker(monkeypatch, poster=b"\xff\xd8\xff" + b"x" * 8)
+    original_read_bytes = Path.read_bytes
+
+    def reject_unbounded_poster_read(file_path: Path) -> bytes:
+        if file_path.name == "poster.jpg":
+            raise OSError("Generated poster must be read with an explicit byte limit.")
+        return original_read_bytes(file_path)
+
+    monkeypatch.setattr(Path, "read_bytes", reject_unbounded_poster_read)
+    response = client.post(
+        "/media/process", json={"storageKey": storage_key, "byteSize": len(original)}
+    )
+
+    assert response.status_code == 413
+    assert original_read_bytes(path) == original

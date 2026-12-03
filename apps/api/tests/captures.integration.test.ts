@@ -1230,6 +1230,69 @@ describe("local media preview and streaming API", () => {
     expect(verification.body.valid).toBe(true);
   });
 
+  it("preserves the original when storing a generated derivative exceeds its limit", async () => {
+    const retryApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 1024,
+      mediaProcessor: {
+        async process() {
+          return {
+            mediaKind: "image" as const,
+            detectedMediaType: "image/jpeg" as const,
+            width: 10,
+            height: 10,
+            durationMs: null,
+            codec: null,
+            derivativeRole: "thumbnail" as const,
+            derivativeMediaType: "image/jpeg" as const,
+            derivativeBytes: Buffer.alloc(768 * 1024 + 1, 0x41),
+          };
+        },
+      },
+    });
+    const capture = await request(retryApp)
+      .post("/api/captures")
+      .send({ text: "Partial derivative failure fixture" })
+      .expect(201);
+    const contentId = capture.body.item.id as string;
+    const original = Buffer.from("preserved original after derivative failure");
+    const upload = await request(retryApp)
+      .post(\`/api/inbox/\${contentId}/assets\`)
+      .set("Content-Type", "image/jpeg")
+      .set("X-File-Name", "original.jpg")
+      .send(original)
+      .expect(201);
+    const originalId = upload.body.asset.id as string;
+
+    const detail = await request(retryApp).get(\`/api/inbox/\${contentId}\`).expect(200);
+    expect(detail.body.mediaAssets).toMatchObject([
+      {
+        originalAssetId: originalId,
+        mediaKind: "unsupported",
+        processingStatus: "failed",
+        previewAssetId: null,
+        sortOrder: 0,
+      },
+    ]);
+    const storedAssets = await db
+      .selectFrom("assets")
+      .select(["id", "role"])
+      .where("content_id", "=", contentId)
+      .execute();
+    expect(storedAssets).toEqual([{ id: originalId, role: "original" }]);
+
+    const download = await request(retryApp)
+      .get(\`/api/assets/\${originalId}/download\`)
+      .expect(200);
+    expect(download.body).toEqual(original);
+    const verification = await request(retryApp)
+      .post(\`/api/assets/\${originalId}/verify\`)
+      .expect(200);
+    expect(verification.body.valid).toBe(true);
+  });
+
   it("streams only validated video using bounded single byte ranges", async () => {
     const capture = await request(mediaApp)
       .post("/api/captures")
@@ -1250,6 +1313,12 @@ describe("local media preview and streaming API", () => {
       processingStatus: "ready",
       detectedMediaType: "video/mp4",
     });
+    const full = await request(mediaApp).get(`/api/assets/${originalId}/stream`).expect(200);
+    expect(full.headers["content-type"]).toContain("video/mp4");
+    expect(full.headers["content-length"]).toBe(String(videoBytes.length));
+    expect(full.headers["accept-ranges"]).toBe("bytes");
+    expect(full.body).toEqual(videoBytes);
+
     const range = await request(mediaApp)
       .get(`/api/assets/${originalId}/stream`)
       .set("Range", "bytes=2-7")
