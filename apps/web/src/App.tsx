@@ -841,7 +841,7 @@ function ContentDetail({
       ) : null}
 
       {detail.mediaAssets.length > 0 ? (
-        <LocalMediaGallery mediaAssets={detail.mediaAssets} assets={detail.assets} />
+        <LocalMediaGallery key={item.id} mediaAssets={detail.mediaAssets} assets={detail.assets} />
       ) : null}
 
       {!item.summary && !item.rawText && !item.canonicalUrl ? (
