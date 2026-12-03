@@ -1,5 +1,9 @@
 # Engineering Instructions
 
+## Persistent development continuity (mandatory)
+
+Before planning, implementing, reviewing or continuing any task, read [the persistent development continuity protocol](docs/DEVELOPMENT-CONTINUITY.md) and [the current development checkpoint](docs/DEVELOPMENT-CHECKPOINT.md). Reconcile the checkpoint against live GitHub branches, commits, PRs, issues and Actions; then read the canonical [development roadmap](docs/ROADMAP.md), the development toolkit and applicable ADRs. Conversation history is temporary context, not proof of completion. Update the checkpoint after each coherent verified work unit and before ending a substantial session. The one-line user command is: **“Use the Persistent Development Continuity Protocol.”**
+
 These instructions apply to the entire repository unless a nested `AGENTS.md` overrides them.
 
 ## Required workflow
