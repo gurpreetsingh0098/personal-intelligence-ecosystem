@@ -17,6 +17,14 @@ Before starting or continuing development in a new conversation, follow [the per
 - **Replaceable infrastructure:** integrations, models and processing services sit behind explicit contracts.
 - **Safe by default:** treat external content as untrusted data, restrict network access and require approval for consequential actions.
 
+## Current workspaces
+
+- **Inbox:** capture URL/text items, inspect content and source provenance, upload/verify local assets, and extract permitted webpage content.
+- **Creators:** manage attributed creator identities, local follow state, labels and collections.
+- **Activity:** inspect durable processing-job outcomes over 24 hours, 7 days or 30 days; filter/search job history, inspect ordered state events, retry failed webpage extractions and cancel queued jobs.
+
+The Activity workspace is backed by MariaDB job records and event history. Webpage extraction is still executed synchronously by the API in this phase; the Activity UI does not claim live background progress. BullMQ/Valkey worker activation remains gated on the local Docker Desktop validation in ADR 0004.
+
 ## Initial architecture
 
 | Area | Initial choice | Responsibility |

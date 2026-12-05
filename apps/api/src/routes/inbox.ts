@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import type { Kysely } from "kysely";
 import { z } from "zod";
@@ -11,6 +12,15 @@ import {
   WebExtractionIntegrityError,
 } from "../services/web-extraction-service.js";
 import { ProcessorExtractionError, ProcessorUnavailableError } from "../services/processor-client.js";
+import {
+  completeProcessingJob,
+  createProcessingJob,
+  failProcessingJob,
+  ProcessingJobIdempotencyConflictError,
+  ProcessingJobNotFoundError,
+  type CreateProcessingJobResult,
+  startProcessingJob,
+} from "../services/processing-job-service.js";
 
 const inboxQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -56,41 +66,102 @@ export function createInboxRouter(db: Kysely<DatabaseSchema>, webExtractor?: Web
       return;
     }
 
+    const rawIdempotencyKey = request.header("Idempotency-Key");
+    if (rawIdempotencyKey !== undefined) {
+      const key = z.string().trim().min(1).max(256).safeParse(rawIdempotencyKey);
+      if (!key.success) {
+        response.status(400).json({
+          error: {
+            code: "INVALID_IDEMPOTENCY_KEY",
+            message: "Idempotency-Key must contain 1–256 characters.",
+          },
+        });
+        return;
+      }
+    }
+
+    let created: CreateProcessingJobResult;
     try {
-      const extraction = await extractWebPageForContent(db, webExtractor, parsedId.data);
-      response.status(201).json({ extraction });
+      created = await createProcessingJob(db, {
+        contentId: parsedId.data,
+        jobType: "web_extraction",
+        idempotencyKey: rawIdempotencyKey ?? randomUUID(),
+      });
     } catch (error) {
-      if (error instanceof ContentNotFoundError) {
+      if (error instanceof ProcessingJobNotFoundError) {
         response.status(404).json({
-          error: { code: "CONTENT_NOT_FOUND", message: error.message },
+          error: { code: "CONTENT_NOT_FOUND", message: "The requested content item does not exist." },
         });
         return;
       }
-      if (error instanceof WebExtractionNotAvailableError) {
+      if (error instanceof ProcessingJobIdempotencyConflictError) {
         response.status(409).json({
-          error: { code: "WEB_EXTRACTION_NOT_AVAILABLE", message: error.message },
-        });
-        return;
-      }
-      if (error instanceof ProcessorExtractionError) {
-        response.status(422).json({
-          error: { code: "WEB_EXTRACTION_FAILED", message: error.message },
-        });
-        return;
-      }
-      if (error instanceof ProcessorUnavailableError) {
-        response.status(503).json({
-          error: { code: "PROCESSOR_UNAVAILABLE", message: error.message },
-        });
-        return;
-      }
-      if (error instanceof WebExtractionIntegrityError) {
-        response.status(502).json({
-          error: { code: "INVALID_PROCESSOR_RESPONSE", message: error.message },
+          error: { code: "IDEMPOTENCY_CONFLICT", message: error.message },
         });
         return;
       }
       throw error;
+    }
+
+    if (created.duplicate) {
+      const job = created.job;
+      if (job.status === "succeeded" && job.resultRef) {
+        const detail = await getContent(db, parsedId.data);
+        const extraction = detail?.extractions.find((item) => item.id === job.resultRef);
+        if (extraction) {
+          response.status(200).json({ extraction, job, duplicate: true });
+          return;
+        }
+      }
+      if (job.status === "failed") {
+        response.status(409).json({
+          error: {
+            code: "PROCESSING_JOB_ALREADY_FAILED",
+            message: "This extraction already failed. Use a new Idempotency-Key to start another attempt.",
+          },
+          job,
+        });
+        return;
+      }
+      response.status(202).json({ job, duplicate: true });
+      return;
+    }
+
+    let job = await startProcessingJob(db, created.job.id);
+    try {
+      const extraction = await extractWebPageForContent(db, webExtractor, parsedId.data);
+      job = await completeProcessingJob(db, job.id, extraction.id);
+      response.status(201).json({ extraction, job, duplicate: false });
+    } catch (error) {
+      let status = 500;
+      let code = "PROCESSING_FAILED";
+      let message = "The extraction job failed unexpectedly.";
+
+      if (error instanceof ContentNotFoundError) {
+        status = 404;
+        code = "CONTENT_NOT_FOUND";
+        message = error.message;
+      } else if (error instanceof WebExtractionNotAvailableError) {
+        status = 409;
+        code = "WEB_EXTRACTION_NOT_AVAILABLE";
+        message = error.message;
+      } else if (error instanceof ProcessorExtractionError) {
+        status = 422;
+        code = "WEB_EXTRACTION_FAILED";
+        message = error.message;
+      } else if (error instanceof ProcessorUnavailableError) {
+        status = 503;
+        code = "PROCESSOR_UNAVAILABLE";
+        message = error.message;
+      } else if (error instanceof WebExtractionIntegrityError) {
+        status = 502;
+        code = "INVALID_PROCESSOR_RESPONSE";
+        message = error.message;
+      }
+
+      job = await failProcessingJob(db, job.id, code, message);
+      if (status === 500) throw error;
+      response.status(status).json({ error: { code, message }, job });
     }
   });
 

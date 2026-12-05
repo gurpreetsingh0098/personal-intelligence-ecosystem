@@ -1,4 +1,17 @@
 import type { CaptureResultDto, CreateCaptureInput } from "@pie/contracts/capture";
+import type {
+  ProcessingJobDetailDto,
+  ProcessingJobStatus,
+  ProcessingJobsResponseDto,
+  ProcessingJobSummaryDto,
+} from "@pie/contracts/jobs";
+import {
+  processingJobActionResponseSchema,
+  processingJobDetailResponseSchema,
+  processingJobRetryResponseSchema,
+  processingJobsResponseSchema,
+  processingJobSummarySchema,
+} from "@pie/contracts/jobs";
 import { captureResultSchema } from "@pie/contracts/capture";
 import type {
   CreatorCollectionDto,
@@ -173,6 +186,68 @@ export function verifyContentAsset(assetId: string): Promise<AssetVerificationRe
 
 export function contentAssetDownloadUrl(assetId: string): string {
   return endpoint(`/api/assets/${encodeURIComponent(assetId)}/download`);
+}
+
+export interface ProcessingJobsQuery {
+  status?: ProcessingJobStatus;
+  query?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export function getProcessingJobs(
+  options: ProcessingJobsQuery = {},
+  signal?: AbortSignal,
+): Promise<ProcessingJobsResponseDto> {
+  const params = new URLSearchParams({
+    limit: String(options.limit ?? 50),
+    offset: String(options.offset ?? 0),
+  });
+  if (options.status) params.set("status", options.status);
+  if (options.query?.trim()) params.set("q", options.query.trim());
+  if (options.from) params.set("from", options.from);
+  if (options.to) params.set("to", options.to);
+  return request(`/api/jobs?${params.toString()}`, processingJobsResponseSchema, { signal });
+}
+
+export function getProcessingJobSummary(
+  from?: string,
+  to?: string,
+  signal?: AbortSignal,
+): Promise<ProcessingJobSummaryDto> {
+  const params = new URLSearchParams();
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
+  return request(
+    `/api/jobs/summary${params.size ? `?${params.toString()}` : ""}`,
+    processingJobSummarySchema,
+    { signal },
+  );
+}
+
+export function getProcessingJobDetail(id: string, signal?: AbortSignal): Promise<ProcessingJobDetailDto> {
+  return request(`/api/jobs/${encodeURIComponent(id)}`, processingJobDetailResponseSchema, { signal });
+}
+
+export async function retryProcessingJob(id: string): Promise<{
+  job: ProcessingJobDetailDto["job"];
+}> {
+  const result = await request(
+    `/api/jobs/${encodeURIComponent(id)}/retry`,
+    processingJobRetryResponseSchema,
+    { method: "POST" },
+  );
+  return { job: result.job };
+}
+
+export function cancelProcessingJob(id: string): Promise<{
+  job: ProcessingJobDetailDto["job"];
+}> {
+  return request(`/api/jobs/${encodeURIComponent(id)}/cancel`, processingJobActionResponseSchema, {
+    method: "POST",
+  });
 }
 
 export type CreatorWorkspaceFilter = "all" | "active" | "paused" | "unfollowed" | "not_followed";
