@@ -5,6 +5,7 @@ import { pingDatabase } from "./db/database.js";
 import type { DatabaseSchema } from "./db/types.js";
 import { createCapturesRouter } from "./routes/captures.js";
 import { createInboxRouter } from "./routes/inbox.js";
+import { createTrashRouter } from "./routes/trash.js";
 import { createAssetsRouter } from "./routes/assets.js";
 import { createCreatorsRouter } from "./routes/creators.js";
 import { createCreatorLabelsRouter } from "./routes/creator-labels.js";
@@ -53,6 +54,7 @@ export function createApp(dependencies: AppDependencies) {
   app.use("/api/creator-collections", createCreatorCollectionsRouter(dependencies.db));
   app.use("/api/captures", createCapturesRouter(dependencies.db));
   app.use("/api/inbox", createInboxRouter(dependencies.db, dependencies.webExtractor));
+  app.use("/api/trash", createTrashRouter(dependencies.db));
 
   app.use((_request, response) => {
     response.status(404).json({
