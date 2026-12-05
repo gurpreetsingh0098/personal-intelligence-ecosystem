@@ -4,12 +4,12 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — the documentation batch is committed; no assistant write operation is in flight.
+- **Agent execution:** WAITING — EXTERNAL — the guard implementation is complete; PR #51 is ready and awaiting owner review/approval. No assistant write operation is in flight.
 - **Scope:** continuity protocol, ChatGPT Project instructions and checkpoint.
-- **Branch / PR:** `docs/single-active-task-guard-2026-12` / [PR #51](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/51), OPEN / DRAFT.
+- **Branch / PR:** `docs/single-active-task-guard-2026-12` / [PR #51](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/51), OPEN / READY FOR REVIEW.
 - **Last reconciled:** 2026-12-05. Response-stream recovery PR #50 merged as `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4`. Open PRs #39, #46 and #47 are draft; their recorded CI checks completed successfully and they are waiting for review/acceptance, not active agent execution.
-- **External work:** GitHub Actions for PR #51. Exact-head checks must be reconciled after this checkpoint update.
-- **Next action:** inspect all four checks on the latest PR #51 head; after author-side review and no failed checks, mark ready and enable squash auto-merge under PIE policy.
+- **External work:** all four exact-head checks passed on implementation head `541c669037cca674956e1cd8398e299090079093` (TypeScript, Python, Windows asset storage, Docker Compose). The branch is four commits ahead and zero behind `main`. PR #51 is mergeable/clean; GitHub rejected auto-merge because no checks or approval gates remain. The protocol requires waiting for owner review rather than forcing an immediate merge. This checkpoint update creates a new head and restarts checks.
+- **Next action:** allow the exact-head checks for this checkpoint commit to complete, then wait for owner review/approval of PR #51. Do not force a direct merge or retry auto-merge while GitHub reports the PR already clean; continue only after the owner decision.
 
 
 ## Repository snapshot
@@ -17,7 +17,7 @@
 - **Snapshot date:** 2026-12-05
 - **Default branch:** `main`
 - **Observed main head:** `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4` — response-stream recovery PR #50 merge commit.
-- **Continuity protocol:** Base protocol [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49) merged as `e6ed5ec24d779cefd9e57b27eacc59fb6609282e`; response-stream recovery [PR #50](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/50) merged on 2026-12-05 as `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4`. The Single Active Task Guard and Project instructions are proposed in [PR #51](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/51), OPEN / DRAFT; reconcile its exact-head checks.
+- **Continuity protocol:** Base protocol [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49) merged as `e6ed5ec24d779cefd9e57b27eacc59fb6609282e`; response-stream recovery [PR #50](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/50) merged on 2026-12-05 as `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4`. The Single Active Task Guard and Project instructions are proposed in [PR #51](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/51), OPEN / READY FOR REVIEW; implementation checks passed on its previous exact head.
 - **Current product priority:** Priority 0 — Visual-first Personal Library, sequenced by `docs/ROADMAP.md`: #40 recoverable removal, #41 safe local media, #42 Visual Timeline, then #43/#44 official platform embeds/players.
 - **Do not mix repositories:** all work in this checkpoint belongs exclusively to Personal Intelligence Ecosystem. Folio / Local Design Library is a separate project.
 
@@ -43,7 +43,7 @@
 - [PR #39](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/39) — durable processing activity workspace, OPEN / DRAFT. Lower priority than P0 #41; avoid scope overlap.
 - [PR #35](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/pull/35) — autonomous development lifecycle documentation, CLOSED / NOT MERGED. Do not treat as active work; reconcile its historical guidance before reopening or reusing it.
 - [PR #50](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/50) — response-stream recovery follow-up, MERGED on 2026-12-05 as `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4`.
-- [PR #51](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/51) — Single Active Task Guard, OPEN / DRAFT, branch `docs/single-active-task-guard-2026-12`; exact-head checks pending/restarting after checkpoint update.
+- [PR #51](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/51) — Single Active Task Guard, OPEN / READY FOR REVIEW, branch `docs/single-active-task-guard-2026-12`; exact-head checks pending/restarting after checkpoint update.
 - Re-query all open PRs, branches, linked issues and checks on resume; this list is not a durable substitute for live state.
 
 ## Current task and next action
