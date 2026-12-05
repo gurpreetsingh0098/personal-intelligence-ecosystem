@@ -2,6 +2,15 @@
 
 > Recovery pointer only. Reconcile this snapshot with live GitHub before resuming; the canonical roadmap and issue acceptance criteria remain authoritative.
 
+## Active task guard
+
+- **Agent execution:** IN PROGRESS — implement the Single Active Task Guard.
+- **Scope:** continuity protocol, ChatGPT Project instructions and this checkpoint only.
+- **Branch / PR:** `docs/single-active-task-guard-2026-12`; a draft PR will be created after the coherent documentation batch.
+- **Last reconciled:** 2026-12-05; response-stream recovery PR #50 merged as `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4`. Open PRs #39, #46 and #47 are draft; their recorded CI checks have completed successfully. They are waiting for review / acceptance, not active agent execution.
+- **In-flight operation:** no unconfirmed remote operation at the time of this checkpoint; the current documentation batch is being implemented.
+- **Next action:** add the guard, update Project instructions and reconcile the checkpoint, then create a draft PR and inspect its exact-head checks.
+
 ## Repository snapshot
 
 - **Snapshot date:** 2026-12-05
