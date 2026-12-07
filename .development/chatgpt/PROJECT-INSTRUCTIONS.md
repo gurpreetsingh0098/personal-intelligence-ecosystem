@@ -23,6 +23,10 @@ Do not claim that local commands, Docker, tests, browser review or Git hooks ran
 
 **Reusable command:** “Use the Persistent Development Continuity Protocol: read the protocol and checkpoint, reconcile against live GitHub and the roadmap, then continue autonomously.”
 
+## Single active task check
+
+Before implementation or any mutating GitHub operation, inspect the current conversation's visible generation state, the checkpoint's Active task guard record, all relevant open PR branches, commits and exact-head Actions runs. Do not start a second implementation task in this repository while the register is `RUNNING` or `UNKNOWN — RECONCILE`. Reconcile first using read-only GitHub inspection. Treat PRs waiting for reviews and Actions waiting/running as external work, not proof that ChatGPT is still executing; do not modify the same branch or invalidate checks in progress. Claim the task in the checkpoint before writing, update it at milestones, and release it only as `WAITING — EXTERNAL`, `COMPLETED` or `STOPPED` with evidence. Never expire a lock by time alone. This register coordinates protocol-following sessions but cannot inspect another conversation's hidden ChatGPT generation state; when that status cannot be checked, keep it UNKNOWN and ask the user to inspect the original tab before another write task.
+
 ## Engineering workflow
 
 - Follow the one primary workflow/orchestrator and relevant specialist skills selected under `docs/DEVELOPMENT_TOOLKIT.md`; do not stack overlapping workflows or load entire skill libraries.
