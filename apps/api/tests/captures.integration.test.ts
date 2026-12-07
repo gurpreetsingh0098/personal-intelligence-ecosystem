@@ -665,10 +665,16 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .execute();
     expect(messages).toHaveLength(3);
     expect(new Set(messages.map((message) => message.id)).size).toBe(3);
-    expect(messages.filter((message) => message.batch_id === product.body.batchId).map((message) => message.sequence_no))
-      .toEqual([0, 1]);
-    expect(messages.filter((message) => message.batch_id === design.body.batchId).map((message) => message.sequence_no))
-      .toEqual([0]);
+    expect(
+      messages
+        .filter((message) => message.batch_id === product.body.batchId)
+        .map((message) => message.sequence_no),
+    ).toEqual([0, 1]);
+    expect(
+      messages
+        .filter((message) => message.batch_id === design.body.batchId)
+        .map((message) => message.sequence_no),
+    ).toEqual([0]);
     expect(messages.every((message) => message.sender_label === "Alex")).toBe(true);
 
     const linked = await db
