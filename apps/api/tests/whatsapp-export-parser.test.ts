@@ -1,10 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import {
-  parseWhatsAppExportBuffer,
-  WHATSAPP_IMPORT_LIMITS,
-} from "../src/services/whatsapp-export-parser.js";
+import { parseWhatsAppExportBuffer, WHATSAPP_IMPORT_LIMITS } from "../src/services/whatsapp-export-parser.js";
 
 async function fixture(name: string): Promise<Buffer> {
   return readFile(new URL(`./fixtures/whatsapp-export/${name}`, import.meta.url));
