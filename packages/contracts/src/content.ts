@@ -94,6 +94,9 @@ export const inboxResponseSchema = z.object({
   items: z.array(contentItemSchema),
   total: z.number().int().nonnegative(),
 });
+export const contentLifecycleActionResponseSchema = z.object({
+  success: z.literal(true),
+});
 export const contentDetailResponseSchema = z.object({
   item: contentItemSchema,
   sources: z.array(contentSourceSchema),
@@ -125,6 +128,7 @@ export type ArticleAuthorProfileDto = z.infer<typeof articleAuthorProfileSchema>
 export type WebExtractionPayloadDto = z.infer<typeof webExtractionPayloadSchema>;
 export type WebExtractionDto = z.infer<typeof webExtractionSchema>;
 export type InboxResponseDto = z.infer<typeof inboxResponseSchema>;
+export type ContentLifecycleActionResponseDto = z.infer<typeof contentLifecycleActionResponseSchema>;
 export type ContentDetailDto = z.infer<typeof contentDetailResponseSchema>;
 export type AssetUploadResponseDto = z.infer<typeof assetUploadResponseSchema>;
 export type AssetVerificationResponseDto = z.infer<typeof assetVerificationResponseSchema>;

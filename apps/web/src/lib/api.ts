@@ -29,12 +29,14 @@ import type {
   AssetVerificationResponseDto,
   ContentDetailDto,
   InboxResponseDto,
+  ContentLifecycleActionResponseDto,
 } from "@pie/contracts/content";
 import {
   assetUploadResponseSchema,
   assetVerificationResponseSchema,
   contentDetailResponseSchema,
   inboxResponseSchema,
+  contentLifecycleActionResponseSchema,
   webExtractionResponseSchema,
 } from "@pie/contracts/content";
 
@@ -100,6 +102,29 @@ export function getInbox(options: InboxQuery = {}, signal?: AbortSignal): Promis
   if (options.query?.trim()) params.set("q", options.query.trim());
   if (options.kind) params.set("kind", options.kind);
   return request(`/api/inbox?${params.toString()}`, inboxResponseSchema, { signal });
+}
+
+export function getTrashItems(
+  options: { limit?: number; offset?: number } = {},
+  signal?: AbortSignal,
+): Promise<InboxResponseDto> {
+  const params = new URLSearchParams({
+    limit: String(options.limit ?? 50),
+    offset: String(options.offset ?? 0),
+  });
+  return request(`/api/trash?${params.toString()}`, inboxResponseSchema, { signal });
+}
+
+export function removeCapture(id: string): Promise<ContentLifecycleActionResponseDto> {
+  return request(`/api/inbox/${encodeURIComponent(id)}`, contentLifecycleActionResponseSchema, {
+    method: "DELETE",
+  });
+}
+
+export function restoreCapture(id: string): Promise<ContentLifecycleActionResponseDto> {
+  return request(`/api/trash/${encodeURIComponent(id)}/restore`, contentLifecycleActionResponseSchema, {
+    method: "POST",
+  });
 }
 
 export function getContentDetail(id: string, signal?: AbortSignal): Promise<ContentDetailDto> {
