@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
 import { creatorAccountInputSchema, creatorAttributionInputSchema } from "@pie/contracts/creator";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { appConfig } from "../src/config.js";
 import { createApp } from "../src/app.js";
 import { reconcileAssetStore } from "../src/services/asset-reconciliation.js";
@@ -506,6 +506,101 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .expect(200);
     expect(retry.body).toMatchObject({ batchId, containerContentId, duplicate: true, status: "complete" });
     expect(await persistedCounts()).toEqual(beforeRetry);
+  });
+
+  it("hides a partially uploaded import until an idempotent retry completes the batch", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/valid-export.zip", import.meta.url));
+    const originalStage = assetStorage.stage.bind(assetStorage);
+    const stageSpy = vi.spyOn(assetStorage, "stage");
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    stageSpy
+      .mockImplementationOnce((source, maxBytes) => originalStage(source, maxBytes))
+      .mockRejectedValueOnce(new Error("Simulated attachment storage failure."));
+
+    try {
+      await request(app)
+        .post("/api/imports/whatsapp/commit")
+        .set("Content-Type", "application/octet-stream")
+        .set("X-File-Name", "export.zip")
+        .set("Idempotency-Key", "whatsapp-export-retryable-visibility")
+        .send(archive)
+        .expect(500);
+
+      const batch = await db
+        .selectFrom("whatsapp_import_batches")
+        .selectAll()
+        .executeTakeFirstOrThrow();
+      expect(batch.status).toBe("retryable");
+
+      const messages = await db
+        .selectFrom("whatsapp_source_messages")
+        .select("content_id")
+        .where("batch_id", "=", batch.id)
+        .execute();
+      const links = await db
+        .selectFrom("whatsapp_source_message_links")
+        .innerJoin(
+          "whatsapp_source_messages",
+          "whatsapp_source_messages.id",
+          "whatsapp_source_message_links.source_message_id",
+        )
+        .select("whatsapp_source_message_links.content_id")
+        .where("whatsapp_source_messages.batch_id", "=", batch.id)
+        .execute();
+      const importContentIds = [
+        ...new Set([
+          batch.container_content_id,
+          ...messages.map((message) => message.content_id),
+          ...links.map((link) => link.content_id),
+        ]),
+      ];
+      const savedAttachments = await db
+        .selectFrom("whatsapp_import_attachments")
+        .select("id")
+        .where("batch_id", "=", batch.id)
+        .execute();
+      expect(savedAttachments).toHaveLength(1);
+
+      const inboxBeforeRetry = await request(app).get("/api/inbox?limit=100").expect(200);
+      const inboxIdsBeforeRetry = inboxBeforeRetry.body.items.map((item: { id: string }) => item.id);
+      for (const contentId of importContentIds) {
+        expect(inboxIdsBeforeRetry).not.toContain(contentId);
+        await request(app).get(`/api/inbox/${contentId}`).expect(404);
+      }
+
+      const searchBeforeRetry = await request(app).get("/api/inbox?q=whatsapp").expect(200);
+      const searchIdsBeforeRetry = searchBeforeRetry.body.items.map((item: { id: string }) => item.id);
+      for (const contentId of importContentIds) {
+        expect(searchIdsBeforeRetry).not.toContain(contentId);
+      }
+
+      const retry = await request(app)
+        .post("/api/imports/whatsapp/commit")
+        .set("Content-Type", "application/octet-stream")
+        .set("X-File-Name", "export.zip")
+        .set("Idempotency-Key", "whatsapp-export-retryable-visibility")
+        .send(archive)
+        .expect(200);
+      expect(retry.body).toMatchObject({
+        batchId: batch.id,
+        duplicate: true,
+        status: "complete",
+      });
+
+      const inboxAfterRetry = await request(app).get("/api/inbox?limit=100").expect(200);
+      const inboxIdsAfterRetry = inboxAfterRetry.body.items.map((item: { id: string }) => item.id);
+      expect(inboxIdsAfterRetry).toEqual(expect.arrayContaining(importContentIds));
+      for (const contentId of importContentIds) {
+        await request(app).get(`/api/inbox/${contentId}`).expect(200);
+      }
+
+      const searchAfterRetry = await request(app).get("/api/inbox?q=whatsapp").expect(200);
+      const searchIdsAfterRetry = searchAfterRetry.body.items.map((item: { id: string }) => item.id);
+      expect(searchIdsAfterRetry).toContain(batch.container_content_id);
+    } finally {
+      stageSpy.mockRestore();
+      errorLog.mockRestore();
+    }
   });
 
   it("rejects reuse of an idempotency key with different export bytes without mutating the library", async () => {

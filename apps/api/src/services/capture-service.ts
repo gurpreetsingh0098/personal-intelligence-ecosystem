@@ -23,6 +23,50 @@ function sha256(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
+function hideIncompleteWhatsAppContent() {
+  return sql<boolean>`NOT EXISTS (
+    SELECT 1
+    FROM whatsapp_import_batches AS pending_batch
+    WHERE pending_batch.status <> 'complete'
+      AND (
+        pending_batch.container_content_id = content_items.id
+        OR EXISTS (
+          SELECT 1
+          FROM whatsapp_source_messages AS pending_message
+          WHERE pending_message.batch_id = pending_batch.id
+            AND pending_message.content_id = content_items.id
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM whatsapp_source_message_links AS pending_link
+          INNER JOIN whatsapp_source_messages AS pending_message
+            ON pending_message.id = pending_link.source_message_id
+          WHERE pending_message.batch_id = pending_batch.id
+            AND pending_link.content_id = content_items.id
+        )
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM source_records AS independent_source
+        WHERE independent_source.content_id = content_items.id
+          AND (
+            independent_source.integration IS NULL
+            OR independent_source.integration <> 'whatsapp_export'
+          )
+      )
+      AND NOT EXISTS (
+        SELECT 1
+        FROM whatsapp_source_message_links AS completed_link
+        INNER JOIN whatsapp_source_messages AS completed_message
+          ON completed_message.id = completed_link.source_message_id
+        INNER JOIN whatsapp_import_batches AS completed_batch
+          ON completed_batch.id = completed_message.batch_id
+        WHERE completed_link.content_id = content_items.id
+          AND completed_batch.status = 'complete'
+      )
+  )`;
+}
+
 export function normalizeCaptureUrl(value: string): string {
   const url = new URL(value.trim());
   if (url.protocol !== "http:" && url.protocol !== "https:") {
@@ -365,6 +409,7 @@ async function searchInbox(
     FROM (${searchHits}) AS search_hits
     INNER JOIN content_items ON content_items.id = search_hits.id
     WHERE content_items.deleted_at IS NULL
+      AND ${hideIncompleteWhatsAppContent()}
       ${kindFilter}
   `.execute(db);
 
@@ -373,6 +418,7 @@ async function searchInbox(
     FROM (${searchHits}) AS search_hits
     INNER JOIN content_items ON content_items.id = search_hits.id
     WHERE content_items.deleted_at IS NULL
+      AND ${hideIncompleteWhatsAppContent()}
       ${kindFilter}
     ORDER BY search_hits.relevance DESC, content_items.created_at DESC, content_items.id DESC
     LIMIT ${options.limit ?? 50}
@@ -400,8 +446,13 @@ export async function getInbox(
   const countQuery = db
     .selectFrom("content_items")
     .select(({ fn }) => fn.countAll<number>().as("total"))
-    .where("deleted_at", "is", null);
-  const itemQuery = db.selectFrom("content_items").selectAll().where("deleted_at", "is", null);
+    .where("deleted_at", "is", null)
+    .where(hideIncompleteWhatsAppContent());
+  const itemQuery = db
+    .selectFrom("content_items")
+    .selectAll()
+    .where("deleted_at", "is", null)
+    .where(hideIncompleteWhatsAppContent());
   const countResult = options.kind
     ? await countQuery.where("kind", "=", options.kind).executeTakeFirstOrThrow()
     : await countQuery.executeTakeFirstOrThrow();
@@ -424,6 +475,7 @@ export async function getContent(
     .selectAll()
     .where("id", "=", id)
     .where("deleted_at", "is", null)
+    .where(hideIncompleteWhatsAppContent())
     .executeTakeFirst();
   if (!item) return undefined;
 
