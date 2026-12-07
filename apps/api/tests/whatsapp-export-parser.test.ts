@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
+import { performance } from "node:perf_hooks";
 import { deflateRawSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseWhatsAppExportBuffer, WHATSAPP_IMPORT_LIMITS } from "../src/services/whatsapp-export-parser.js";
 
 async function fixture(name: string): Promise<Buffer> {
@@ -356,5 +357,42 @@ describe("WhatsApp ZIP export parser", () => {
     await expect(parseWhatsAppExportBuffer(archive, "export.zip")).rejects.toMatchObject({
       code: "ZIP_ENTRY_LIMIT",
     });
+  });
+
+  it("rejects entry paths deeper than the configured nesting limit", async () => {
+    const directories = Array.from(
+      { length: WHATSAPP_IMPORT_LIMITS.archiveNestingDepth },
+      (_, index) => `folder-${index}`,
+    );
+    const archive = createZipFixture([
+      {
+        filename: [...directories, "media.bin"].join("/"),
+        uncompressedData: Buffer.from("x"),
+      },
+    ]);
+    await expect(parseWhatsAppExportBuffer(archive, "export.zip")).rejects.toMatchObject({
+      code: "ZIP_UNSAFE_PATH",
+    });
+  });
+
+  it("rejects ZIP processing that exceeds its monotonic time budget", async () => {
+    const archive = createZipFixture([
+      {
+        filename: "chat.txt",
+        uncompressedData: Buffer.from("31/12/2025, 10:00 - Ada: hello"),
+      },
+    ]);
+    let elapsed = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => {
+      elapsed += WHATSAPP_IMPORT_LIMITS.archiveProcessingMilliseconds + 1;
+      return elapsed;
+    });
+    try {
+      await expect(parseWhatsAppExportBuffer(archive, "export.zip")).rejects.toMatchObject({
+        code: "ZIP_TIMEOUT",
+      });
+    } finally {
+      clock.mockRestore();
+    }
   });
 });

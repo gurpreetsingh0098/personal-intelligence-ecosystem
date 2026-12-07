@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { performance } from "node:perf_hooks";
 import * as yauzl from "yauzl";
 import type { Entry, ZipFile } from "yauzl";
 
@@ -10,6 +11,8 @@ export const WHATSAPP_IMPORT_LIMITS = {
   entries: 500,
   compressionRatio: 1_000,
   filenameCharacters: 1_024,
+  archiveNestingDepth: 16,
+  archiveProcessingMilliseconds: 15_000,
 } as const;
 
 export type MessageTimestampConfidence = "unambiguous-local" | "ambiguous" | "invalid" | "unknown";
@@ -82,6 +85,7 @@ export type WhatsAppExportParseErrorCode =
   | "ZIP_UNSAFE_PATH"
   | "ZIP_SYMLINK"
   | "ZIP_DUPLICATE_PATH"
+  | "ZIP_TIMEOUT"
   | "ZIP_TEXT_NOT_FOUND"
   | "ZIP_MULTIPLE_TEXT_FILES"
   | "TEXT_TOO_LARGE";
@@ -411,6 +415,7 @@ function validateArchivePath(filename: string): string {
     libraryValidation ||
     normalized.length === 0 ||
     normalized.length > WHATSAPP_IMPORT_LIMITS.filenameCharacters ||
+    segments.length > WHATSAPP_IMPORT_LIMITS.archiveNestingDepth ||
     normalized.startsWith("/") ||
     normalized.startsWith("\\") ||
     normalized.includes("\\") ||
@@ -450,11 +455,29 @@ function isSymlink(entry: Entry): boolean {
   return fileType === 0o120000 || (fileType !== 0 && fileType !== 0o100000 && fileType !== 0o040000);
 }
 
-async function readEntryBytes(zipFile: ZipFile, entry: Entry, maximumBytes: number): Promise<Buffer> {
+function assertArchiveDeadline(deadline: number): void {
+  if (performance.now() > deadline) {
+    throw new WhatsAppExportParseError("ZIP_TIMEOUT", "The ZIP exceeded its processing-time limit.");
+  }
+}
+
+async function readEntryBytes(
+  zipFile: ZipFile,
+  entry: Entry,
+  maximumBytes: number,
+  deadline: number,
+): Promise<Buffer> {
+  assertArchiveDeadline(deadline);
   const stream = await zipFile.openReadStreamPromise(entry);
   const chunks: Buffer[] = [];
   let total = 0;
   for await (const chunk of stream) {
+    try {
+      assertArchiveDeadline(deadline);
+    } catch (error) {
+      stream.destroy();
+      throw error;
+    }
     const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
     total += bytes.length;
     if (total > maximumBytes || total > entry.uncompressedSize) {
@@ -466,6 +489,7 @@ async function readEntryBytes(zipFile: ZipFile, entry: Entry, maximumBytes: numb
     }
     chunks.push(bytes);
   }
+  assertArchiveDeadline(deadline);
   if (total !== entry.uncompressedSize) {
     throw new WhatsAppExportParseError(
       "ZIP_INVALID",
@@ -476,6 +500,7 @@ async function readEntryBytes(zipFile: ZipFile, entry: Entry, maximumBytes: numb
 }
 
 async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
+  const deadline = performance.now() + WHATSAPP_IMPORT_LIMITS.archiveProcessingMilliseconds;
   let zipFile: ZipFile;
   try {
     zipFile = await yauzl.fromBufferPromise(buffer, {
@@ -494,6 +519,7 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
   }
 
   try {
+    assertArchiveDeadline(deadline);
     if (zipFile.entryCount > WHATSAPP_IMPORT_LIMITS.entries) {
       throw new WhatsAppExportParseError("ZIP_ENTRY_LIMIT", "The ZIP contains too many entries.");
     }
@@ -503,6 +529,7 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
     let expandedBytes = 0;
 
     for await (const entry of zipFile.eachEntry()) {
+      assertArchiveDeadline(deadline);
       const safePath = validateArchivePath(entry.fileName);
       const collisionKey = safePath.toLocaleLowerCase("en-US");
       if (seenPaths.has(collisionKey)) {
@@ -559,7 +586,7 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
 
       const pathParts = safePath.split("/");
       if (pathParts[0] === "__MACOSX" || pathParts[pathParts.length - 1] === ".DS_Store") continue;
-      const bytes = await readEntryBytes(zipFile, entry, perEntryLimit);
+      const bytes = await readEntryBytes(zipFile, entry, perEntryLimit, deadline);
       if (isText) {
         textEntries.push({ filename: safePath, bytes });
       } else {
@@ -584,6 +611,7 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
         "The ZIP contains multiple .txt files; choose one chat export per import.",
       );
     }
+    assertArchiveDeadline(deadline);
     const textEntry = textEntries[0];
     if (!textEntry) {
       throw new WhatsAppExportParseError(

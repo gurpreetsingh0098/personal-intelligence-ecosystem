@@ -46,6 +46,7 @@ function parseImportFilename(value: string | undefined): string | undefined | nu
 }
 
 function parseErrorStatus(code: string): number {
+  if (code === "ZIP_TIMEOUT") return 408;
   if (
     code === "EXPORT_TOO_LARGE" ||
     code === "TEXT_TOO_LARGE" ||
