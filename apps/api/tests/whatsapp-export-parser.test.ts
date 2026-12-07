@@ -1,9 +1,106 @@
 import { readFile } from "node:fs/promises";
+import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { parseWhatsAppExportBuffer } from "../src/services/whatsapp-export-parser.js";
+import {
+  parseWhatsAppExportBuffer,
+  WHATSAPP_IMPORT_LIMITS,
+} from "../src/services/whatsapp-export-parser.js";
 
 async function fixture(name: string): Promise<Buffer> {
   return readFile(new URL(`./fixtures/whatsapp-export/${name}`, import.meta.url));
+}
+
+interface ZipFixtureEntry {
+  filename: string;
+  uncompressedData?: Buffer;
+  compressedData?: Buffer;
+  compressionMethod?: number;
+  declaredCompressedSize?: number;
+  declaredUncompressedSize?: number;
+}
+
+const crc32Table = Uint32Array.from({ length: 256 }, (_, value) => {
+  let checksum = value;
+  for (let bit = 0; bit < 8; bit += 1) {
+    checksum = (checksum & 1) === 1 ? (checksum >>> 1) ^ 0xedb88320 : checksum >>> 1;
+  }
+  return checksum >>> 0;
+});
+
+function crc32(value: Buffer): number {
+  let checksum = 0xffffffff;
+  for (const byte of value) {
+    const tableIndex = (checksum ^ byte) & 0xff;
+    checksum = (checksum >>> 8) ^ (crc32Table[tableIndex] ?? 0);
+  }
+  return (checksum ^ 0xffffffff) >>> 0;
+}
+
+// Builds small, deterministic ZIP metadata fixtures, including deliberately hostile
+// size/compression declarations. Data streams are valid whenever a test reads them.
+function createZipFixture(entries: readonly ZipFixtureEntry[]): Buffer {
+  const localRecords: Buffer[] = [];
+  const centralRecords: Buffer[] = [];
+  let localOffset = 0;
+
+  for (const entry of entries) {
+    const filename = Buffer.from(entry.filename, "utf8");
+    const uncompressedData = entry.uncompressedData ?? Buffer.alloc(0);
+    const compressedData = entry.compressedData ?? uncompressedData;
+    const compressionMethod = entry.compressionMethod ?? 0;
+    const checksum = crc32(uncompressedData);
+    const compressedSize = entry.declaredCompressedSize ?? compressedData.length;
+    const uncompressedSize = entry.declaredUncompressedSize ?? uncompressedData.length;
+
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(0, 6);
+    localHeader.writeUInt16LE(compressionMethod, 8);
+    localHeader.writeUInt16LE(0, 10);
+    localHeader.writeUInt16LE(0, 12);
+    localHeader.writeUInt32LE(checksum, 14);
+    localHeader.writeUInt32LE(compressedSize, 18);
+    localHeader.writeUInt32LE(uncompressedSize, 22);
+    localHeader.writeUInt16LE(filename.length, 26);
+    localHeader.writeUInt16LE(0, 28);
+    const localRecord = Buffer.concat([localHeader, filename, compressedData]);
+    localRecords.push(localRecord);
+
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(0x0314, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(0, 8);
+    centralHeader.writeUInt16LE(compressionMethod, 10);
+    centralHeader.writeUInt16LE(0, 12);
+    centralHeader.writeUInt16LE(0, 14);
+    centralHeader.writeUInt32LE(checksum, 16);
+    centralHeader.writeUInt32LE(compressedSize, 20);
+    centralHeader.writeUInt32LE(uncompressedSize, 24);
+    centralHeader.writeUInt16LE(filename.length, 28);
+    centralHeader.writeUInt16LE(0, 30);
+    centralHeader.writeUInt16LE(0, 32);
+    centralHeader.writeUInt16LE(0, 34);
+    centralHeader.writeUInt16LE(0, 36);
+    centralHeader.writeUInt32LE(0, 38);
+    centralHeader.writeUInt32LE(localOffset, 42);
+    centralRecords.push(Buffer.concat([centralHeader, filename]));
+    localOffset += localRecord.length;
+  }
+
+  const centralDirectory = Buffer.concat(centralRecords);
+  const endOfCentralDirectory = Buffer.alloc(22);
+  endOfCentralDirectory.writeUInt32LE(0x06054b50, 0);
+  endOfCentralDirectory.writeUInt16LE(0, 4);
+  endOfCentralDirectory.writeUInt16LE(0, 6);
+  endOfCentralDirectory.writeUInt16LE(entries.length, 8);
+  endOfCentralDirectory.writeUInt16LE(entries.length, 10);
+  endOfCentralDirectory.writeUInt32LE(centralDirectory.length, 12);
+  endOfCentralDirectory.writeUInt32LE(localOffset, 16);
+  endOfCentralDirectory.writeUInt16LE(0, 20);
+
+  return Buffer.concat([...localRecords, centralDirectory, endOfCentralDirectory]);
 }
 
 describe("WhatsApp text export parser", () => {
@@ -159,5 +256,108 @@ describe("WhatsApp ZIP export parser", () => {
     await expect(
       parseWhatsAppExportBuffer(Buffer.from([0xff, 0xfe, 0xfd]), "export.txt"),
     ).rejects.toMatchObject({ code: "EXPORT_ENCODING_INVALID" });
+  });
+
+  it("rejects absolute and malformed ZIP entry names", async () => {
+    await Promise.all(
+      ["/absolute.bin", "bad\u0000name.bin"].map(async (filename) => {
+        const archive = createZipFixture([{ filename, uncompressedData: Buffer.from("x") }]);
+        await expect(parseWhatsAppExportBuffer(archive, "export.zip")).rejects.toMatchObject({
+          code: "ZIP_UNSAFE_PATH",
+        });
+      }),
+    );
+  });
+
+  it("rejects case-insensitive duplicate entry paths", async () => {
+    const archive = createZipFixture([
+      { filename: "Chat.txt", uncompressedData: Buffer.from("31/12/2025, 10:00 - Ada: hello") },
+      { filename: "chat.TXT", uncompressedData: Buffer.from("31/12/2025, 10:01 - Ada: duplicate") },
+    ]);
+    await expect(parseWhatsAppExportBuffer(archive, "export.zip")).rejects.toMatchObject({
+      code: "ZIP_DUPLICATE_PATH",
+    });
+  });
+
+  it("rejects unsupported ZIP compression methods", async () => {
+    const archive = createZipFixture([
+      {
+        filename: "chat.txt",
+        uncompressedData: Buffer.from("31/12/2025, 10:00 - Ada: hello"),
+        compressionMethod: 12,
+      },
+    ]);
+    await expect(parseWhatsAppExportBuffer(archive, "export.zip")).rejects.toMatchObject({
+      code: "ZIP_COMPRESSION_UNSUPPORTED",
+    });
+  });
+
+  it("rejects an oversized entry before opening its data stream", async () => {
+    const archive = createZipFixture([
+      {
+        filename: "oversized.bin",
+        compressedData: Buffer.from([0]),
+        declaredCompressedSize: 1,
+        declaredUncompressedSize: WHATSAPP_IMPORT_LIMITS.entryBytes + 1,
+        compressionMethod: 8,
+      },
+    ]);
+    await expect(parseWhatsAppExportBuffer(archive, "export.zip")).rejects.toMatchObject({
+      code: "ZIP_ENTRY_TOO_LARGE",
+    });
+  });
+
+  it("rejects an excessive ZIP compression ratio before opening its data stream", async () => {
+    const archive = createZipFixture([
+      {
+        filename: "compressed.bin",
+        uncompressedData: Buffer.alloc(1_001, 0x41),
+        compressedData: Buffer.from([0]),
+        declaredCompressedSize: 1,
+        declaredUncompressedSize: 1_001,
+        compressionMethod: 8,
+      },
+    ]);
+    await expect(parseWhatsAppExportBuffer(archive, "export.zip")).rejects.toMatchObject({
+      code: "ZIP_COMPRESSION_RATIO",
+    });
+  });
+
+  it("rejects excessive aggregate expansion while keeping each entry within its limit", async () => {
+    const pattern = Buffer.alloc(24 * 1024);
+    let state = 0x12345678;
+    for (let index = 0; index < pattern.length; index += 1) {
+      state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+      pattern[index] = state >>> 24;
+    }
+    const uncompressedData = Buffer.alloc(13 * 1024 * 1024);
+    for (let offset = 0; offset < uncompressedData.length; offset += pattern.length) {
+      pattern.copy(uncompressedData, offset, 0, Math.min(pattern.length, uncompressedData.length - offset));
+    }
+    const compressedData = deflateRawSync(uncompressedData);
+    expect(uncompressedData.length / compressedData.length).toBeLessThanOrEqual(
+      WHATSAPP_IMPORT_LIMITS.compressionRatio,
+    );
+    const entries = Array.from({ length: 5 }, (_, index) => ({
+      filename: `media-${index}.bin`,
+      uncompressedData,
+      compressedData,
+      compressionMethod: 8,
+    }));
+    const archive = createZipFixture(entries);
+    expect(archive.length).toBeLessThan(WHATSAPP_IMPORT_LIMITS.archiveBytes);
+    await expect(parseWhatsAppExportBuffer(archive, "export.zip")).rejects.toMatchObject({
+      code: "ZIP_EXPANDED_LIMIT",
+    });
+  });
+
+  it("rejects archives that exceed the entry-count limit", async () => {
+    const entries = Array.from({ length: WHATSAPP_IMPORT_LIMITS.entries + 1 }, (_, index) => ({
+      filename: `directory-${index.toString().padStart(3, "0")}/`,
+    }));
+    const archive = createZipFixture(entries);
+    await expect(parseWhatsAppExportBuffer(archive, "export.zip")).rejects.toMatchObject({
+      code: "ZIP_ENTRY_LIMIT",
+    });
   });
 });
