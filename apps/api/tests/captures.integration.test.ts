@@ -409,7 +409,10 @@ describe("POST /api/imports/whatsapp/commit", () => {
   }
 
   it("round-trips the conversation identity migration without changing a unique imported archive", async () => {
-    const exportBytes = Buffer.from("31/12/2025, 10:00 - Alex: Migration identity round trip.\n", "utf8");
+    const exportBytes = Buffer.from(
+      "31/12/2025, 10:00 - Alex: Migration identity round trip https://example.com/migration\n",
+      "utf8",
+    );
     const idempotencyKey = "whatsapp-identity-migration-round-trip";
     const imported = await request(app)
       .post("/api/imports/whatsapp/commit")
@@ -448,14 +451,19 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .where("integration", "=", "whatsapp_export")
       .orderBy("external_message_id")
       .execute();
-    expect(legacySources).toHaveLength(2);
+    expect(legacySources).toHaveLength(3);
     expect(legacySources.map((source) => source.external_message_id)).toEqual(
-      expect.arrayContaining([`batch:${rawHash}`, `${rawHash}:message:0`]),
+      expect.arrayContaining([
+        `batch:${rawHash}`,
+        `${rawHash}:message:0`,
+        `${rawHash}:message:0:link:0`,
+      ]),
     );
     expect(legacySources.map((source) => source.idempotency_key)).toEqual(
       expect.arrayContaining([
         createHash("sha256").update(`whatsapp-export:${rawHash}:container`).digest("hex"),
         createHash("sha256").update(`whatsapp-export:${rawHash}:message:0`).digest("hex"),
+        createHash("sha256").update(`whatsapp-export:${rawHash}:message:0:link:0`).digest("hex"),
       ]),
     );
     expect(
@@ -483,14 +491,19 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .where("integration", "=", "whatsapp_export")
       .orderBy("external_message_id")
       .execute();
-    expect(migratedSources).toHaveLength(2);
+    expect(migratedSources).toHaveLength(3);
     expect(migratedSources.map((source) => source.external_message_id)).toEqual(
-      expect.arrayContaining([`batch:${identityHash}`, `${identityHash}:message:0`]),
+      expect.arrayContaining([
+        `batch:${identityHash}`,
+        `${identityHash}:message:0`,
+        `${identityHash}:message:0:link:0`,
+      ]),
     );
     expect(migratedSources.map((source) => source.idempotency_key)).toEqual(
       expect.arrayContaining([
         createHash("sha256").update(`whatsapp-export:${identityHash}:container`).digest("hex"),
         createHash("sha256").update(`whatsapp-export:${identityHash}:message:0`).digest("hex"),
+        createHash("sha256").update(`whatsapp-export:${identityHash}:message:0:link:0`).digest("hex"),
       ]),
     );
 
