@@ -120,10 +120,10 @@ interface ArchiveContents {
   attachments: ZipAttachment[];
 }
 
-const DATE_PATTERN = "(\\d{1,4}[./-]\\d{1,2}[./-]\\d{2,4})";
-const TIME_PATTERN = "(\\d{1,2}:\\d{2}(?::\\d{2})?(?:[\\s\\u00a0\\u202f]*[AP]\\. ?M\\.?)?)".replace("\\. ?", "\\.?");
-const BRACKETED_HEADER = new RegExp("^\\[" + DATE_PATTERN + ",\\s*" + TIME_PATTERN + "\\]\\s?(.*)$", "i");
-const DASH_HEADER = new RegExp("^" + DATE_PATTERN + ",\\s*" + TIME_PATTERN + "\\s+-\\s+(.*)$", "i");
+const BRACKETED_HEADER =
+  /^\\[(\\d{1,4}[./-]\\d{1,2}[./-]\\d{2,4}),\\s*(\\d{1,2}:\\d{2}(?::\\d{2})?(?:[\\s\\u00a0\\u202f]*[AP]\\.?M\\.?)?)\\]\\s?(.*)$/i;
+const DASH_HEADER =
+  /^(\\d{1,4}[./-]\\d{1,2}[./-]\\d{2,4}),\\s*(\\d{1,2}:\\d{2}(?::\\d{2})?(?:[\\s\\u00a0\\u202f]*[AP]\\.?M\\.?)?)\\s+-\\s+(.*)$/i;
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/giu;
 const ATTACHED_TAG_PATTERN = /<attached:\s*([^>\r\n]+)>/giu;
 const FILE_ATTACHED_PATTERN =
@@ -541,7 +541,11 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
         "The ZIP contains multiple .txt files; choose one chat export per import.",
       );
     }
-    return { text: textEntries[0]!.bytes, textFilename: textEntries[0]!.filename, attachments };
+    const textEntry = textEntries[0];
+    if (!textEntry) {
+      throw new WhatsAppExportParseError("ZIP_TEXT_NOT_FOUND", "The ZIP must contain one WhatsApp .txt export.");
+    }
+    return { text: textEntry.bytes, textFilename: textEntry.filename, attachments };
   } catch (error) {
     if (error instanceof WhatsAppExportParseError) throw error;
     throw new WhatsAppExportParseError("ZIP_INVALID", "The ZIP could not be safely read.");
@@ -576,7 +580,7 @@ function matchAttachments(
       ...attachment,
       byteSize: attachment.bytes.length,
       association,
-      matchedMessageSequence: association === "matched" ? candidateMessageSequences[0]! : null,
+      matchedMessageSequence: association === "matched" ? (candidateMessageSequences[0] ?? null) : null,
       candidateMessageSequences,
     };
   });
