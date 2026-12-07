@@ -65,15 +65,15 @@
 
 **Interface:** parser input is a staged export file plus explicit attachment inputs and bounded parse options; output is a read-only preview containing conversation label, ordered source-message candidates, source timestamp/raw timestamp, display-only sender label, raw text, URL list, attachment references, warnings and fingerprint. No database writes or network requests occur during parsing.
 
-- [ ] Write fixture-driven failing tests for Android/iOS export headers and message forms, Unicode/emoji, multiline content, locale/time variants, system messages, deleted/edited placeholders, zero/multiple links and attachment names.
-- [ ] Write security tests for absolute paths, traversal, symlinks, duplicate conflicting names, unsupported compression, malformed names, oversized entries, aggregate expansion, compression ratio and archive timeout.
-- [ ] Verify the parser tests fail for missing parser behavior.
-- [ ] Implement streaming ZIP entry iteration with strict counters and a narrow allowlist of accepted file forms.
-- [ ] Implement deterministic text parsing that retains the original line content, message order and raw timestamp string.
-- [ ] Extract URLs in original appearance order; preserve exact submitted URL and separately derive normalized identity.
-- [ ] Return explicit warnings for unknown format, timezone ambiguity, missing media and uncertain attachment-to-message association.
-- [ ] Run the parser unit/fixture suite and Biome checks.
-- [ ] Review the diff for unbounded buffering, path construction from user filenames, network use and silent timestamp assumptions.
+- [x] Write fixture-driven failing tests for Android/iOS export headers and message forms, Unicode/emoji, multiline content, locale/time variants, system messages, deleted/edited placeholders, zero/multiple links and attachment names.
+- [x] Write security tests for absolute paths, traversal, symlinks, duplicate conflicting names, unsupported compression, malformed names, oversized entries, aggregate expansion, compression ratio and archive timeout.
+- [x] Verify the parser tests fail for missing parser behavior; the first tests-first exact-head run exposed the iOS U+200E header-detection gap before the parser correction.
+- [x] Implement streaming ZIP entry iteration with strict byte, entry, expansion, ratio, path-depth and monotonic-time limits; accept only the supported text/media forms.
+- [x] Implement deterministic text parsing that retains message body lines, message order and raw timestamp text while excluding only the final file-line terminator from the last message body; retain the complete original export text in the batch.
+- [x] Extract URLs in original appearance order; preserve exact submitted URL and separately derive normalized identity.
+- [x] Return explicit warnings for timezone ambiguity, missing media and uncertain attachment-to-message association; reject unsupported/empty formats with stable parser error codes.
+- [x] Run the parser unit/fixture suite and Biome checks; exact-head CI [47843499301](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47843499301) passed all 104 tests and all four required CI jobs.
+- [x] Review the diff for unbounded buffering, path construction from user filenames, network use and silent timestamp assumptions; parsing is bounded, ZIP entries are never extracted to disk, URLs are never fetched, and ambiguous timestamps remain uncertain.
 
 ## Task 2: Persist import batches and source-message bundles (#53)
 
@@ -95,7 +95,7 @@
 - [x] Reuse the existing AssetStore for originals; publish attachment bytes only after archive validation and successful staged writes.
 - [x] Ensure a failed commit cannot leave partially visible source-message bundles: a MariaDB integration test forces a later attachment-stage failure, verifies retryable batch content is hidden from Inbox/detail/search, then retries idempotently and verifies visibility returns without duplicating an already-stored attachment.
 - [x] Build a compact import preview with message/link/media counts, date range, duplicate count and warnings.
-- [x] Run API integration tests, shared contract typecheck, API/web builds, Biome and the relevant Docker smoke; exact-head CI [47841769864](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47841769864) passed all four required jobs and 102/102 tests.
+- [x] Run API integration tests, shared contract typecheck, API/web builds, Biome and the relevant Docker smoke; exact-head CI [47843499301](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47843499301) passed all four required jobs and 104/104 tests across five files.
 - [ ] Review generated SQL, indexes, locks, transaction scope and data migration rollback.
 
 ## Task 3: Extend the visual Timeline (#42)
