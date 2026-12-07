@@ -10,19 +10,19 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — the WhatsApp-first roadmap/specification and tickets are committed on PR #56's updated branch. Only new exact-head CI and GitHub squash auto-merge remain.
-- **Scope:** PR #56 planning/documentation only: `docs/OPEN_SOURCE_ADOPTION.md`, `docs/ROADMAP.md`, ADR 0017, the WhatsApp implementation plan/specification, and this checkpoint. No importer implementation has started.
-- **Branch / PR:** `docs/whatsapp-first-content-library-roadmap-2026-12-07` / [PR #56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), OPEN / READY. The updated branch uses current main `8bdd51359e478578cbf8a65e32ad439e4ac5517a` as first parent and prior plan head `697689da6bf4b2926d4a4e630fbaad1e247ba27b` as second parent; inspect the live branch ref for the new merge SHA.
-- **Last verified main:** `8bdd51359e478578cbf8a65e32ad439e4ac5517a` includes PR #46 (#40) and PR #58 (owner review policy).
-- **Prior evidence:** PR #56's original head `697689da6bf4b2926d4a4e630fbaad1e247ba27b` passed all four required jobs in [run 47722079893](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47722079893). This is historical evidence; the new merge/checkpoint head needs its own checks.
-- **In-flight operation:** none. Branch reconciliation and plan-policy corrections are committed; after exact-head CI starts without failures, enable/verify squash auto-merge.
-- **Next action:** confirm PR #56's exact-head CI and merge outcome. Then implement issue #53 as the first WhatsApp import vertical slice. Preserve originals as attachments where #41 inline previews are not accepted; do not wait for #37 browser infrastructure for parser/API work.
+- **Agent execution:** RUNNING — reconcile and integrate the existing #41 safe-media implementation on PR #47 with current main. Do not duplicate its media worker, decoder, derivative metadata, slideshow or video-range functionality.
+- **Scope:** preserve main's current Trash/Undo/Restore changes while carrying forward PR #47's verified isolated media-processing implementation.
+- **Branch / PR:** `feature/41-safe-local-media` / [PR #47](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/47), OPEN / DRAFT. Prior branch head `d9e6dc54ec36da38d4c3429fc38003ecd15a5c5d`; merge base `ef86dbafcb69856390f28d048916de4310a5df0e`; current main `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`.
+- **Previous verification:** PR #47's implementation head passed CI [#47744614580](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47744614580) and infrastructure proof [#47744614668](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47744614668). These checks predate this main reconciliation; rerun on the merged tree.
+- **Migration sequence:** #41 retains migration `010_asset_media.ts`; reconcile #39's colliding `010_processing_jobs.ts` as `011_processing_jobs.ts`; preserve #53's `012_whatsapp_conversation_identity.ts`.
+- **In-flight operation:** the affected shared-file blobs are prepared; next create a two-parent merge commit with main as first parent and the #41 branch as second parent. The merge tree combines main's Trash changes with the media additions.
+- **Next action:** assemble and inspect the merged tree, run exact-head CI, and keep #47 draft until the reconciled head passes required checks and its issue acceptance gates are complete.
 
 ## Repository snapshot
 
 - **Snapshot date:** 2026-12-07.
 - **Default branch:** `main`.
-- **Observed main head:** `8bdd51359e478578cbf8a65e32ad439e4ac5517a`.
+- **Observed main head:** `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`.
 - **Merged foundation:** PRs #49, #50, #51, #46 and #58 are merged. #46 delivered recoverable removal; #58 made human review optional and refreshed the continuity protocol.
 - **Canonical main roadmap until PR #56 merges:** Priority 0 — Visual-first Personal Library. PR #56 proposes promotion to a WhatsApp-first visual library and is being reconciled here.
 - **Repository boundary:** this checkpoint belongs only to PIE, not Folio / Local Design Library.
