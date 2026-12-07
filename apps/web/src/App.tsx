@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { CreateCaptureInput } from "@pie/contracts/capture";
 import CreatorWorkspace from "./CreatorWorkspace";
+import TrashWorkspace from "./TrashWorkspace";
 import type { ContentAssetDto, ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
 import {
   checkReadiness,
@@ -10,6 +11,8 @@ import {
   extractWebPage,
   getContentDetail,
   getInbox,
+  removeCapture,
+  restoreCapture,
   uploadContentAsset,
   verifyContentAsset,
 } from "./lib/api";
@@ -90,7 +93,7 @@ function platformLabel(platform: string): string {
 }
 
 export default function App() {
-  const [activeWorkspace, setActiveWorkspace] = useState<"inbox" | "creators">("inbox");
+  const [activeWorkspace, setActiveWorkspace] = useState<"inbox" | "creators" | "trash">("inbox");
   const [items, setItems] = useState<ContentItemDto[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [inboxState, setInboxState] = useState<InboxState>("loading");
@@ -111,6 +114,8 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [captureOpen, setCaptureOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [undoContentId, setUndoContentId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const captureTriggerRef = useRef<HTMLButtonElement>(null);
   const wasCaptureOpenRef = useRef(false);
 
@@ -262,7 +267,40 @@ export default function App() {
     setNotice("Article text and extraction provenance were saved locally.");
   }, [loadDetail, selectedId]);
 
+  const handleRemoveCapture = useCallback(
+    async (id: string) => {
+      setRemovingId(id);
+      try {
+        await removeCapture(id);
+        setItems((current) => current.filter((item) => item.id !== id));
+        setTotalItems((current) => Math.max(0, current - 1));
+        if (selectedId === id) setSelectedId(null);
+        setUndoContentId(id);
+        setNotice("Moved to Trash. Its source history and local files are preserved.");
+      } catch (error) {
+        setUndoContentId(null);
+        setNotice(error instanceof Error ? error.message : "The capture could not be moved to Trash.");
+      } finally {
+        setRemovingId(null);
+      }
+    },
+    [selectedId],
+  );
+
+  const handleUndoRemoval = useCallback(async () => {
+    if (!undoContentId) return;
+    try {
+      await restoreCapture(undoContentId);
+      setUndoContentId(null);
+      refreshInbox();
+      setNotice("Capture restored to your Inbox.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The capture could not be restored.");
+    }
+  }, [refreshInbox, undoContentId]);
+
   const handleCaptureCreated = useCallback((item: ContentItemDto, duplicate: boolean) => {
+    setUndoContentId(null);
     setSearch("");
     setFilter("all");
     setItems((current) => [item, ...current.filter((existing) => existing.id !== item.id)].slice(0, 50));
@@ -317,6 +355,21 @@ export default function App() {
             </span>
             <span>Creators</span>
           </button>
+          <button
+            className={`nav-item${activeWorkspace === "trash" ? " active" : ""}`}
+            type="button"
+            aria-current={activeWorkspace === "trash" ? "page" : undefined}
+            onClick={() => {
+              setSelectedId(null);
+              setUndoContentId(null);
+              setActiveWorkspace("trash");
+            }}
+          >
+            <span className="nav-icon" aria-hidden="true">
+              ♲
+            </span>
+            <span>Trash</span>
+          </button>
         </nav>
 
         <div className="sidebar-footer">
@@ -338,7 +391,9 @@ export default function App() {
         <header className="topbar">
           <div className="breadcrumbs">
             Workspace <span aria-hidden="true">/</span>{" "}
-            <strong>{activeWorkspace === "inbox" ? "Inbox" : "Creators"}</strong>
+            <strong>
+              {activeWorkspace === "inbox" ? "Inbox" : activeWorkspace === "trash" ? "Trash" : "Creators"}
+            </strong>
           </div>
           <div className="topbar-right">
             <span className="local-pill">
@@ -353,6 +408,8 @@ export default function App() {
         <div className="content-wrap">
           {activeWorkspace === "creators" ? (
             <CreatorWorkspace />
+          ) : activeWorkspace === "trash" ? (
+            <TrashWorkspace onRestored={refreshInbox} />
           ) : (
             <>
               <section className="page-heading">
@@ -377,7 +434,19 @@ export default function App() {
               {notice ? (
                 <div className="notice" role="status">
                   <span>{notice}</span>
-                  <button type="button" aria-label="Dismiss notification" onClick={() => setNotice("")}>
+                  {undoContentId ? (
+                    <button className="notice-action" type="button" onClick={() => void handleUndoRemoval()}>
+                      Undo
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    aria-label="Dismiss notification"
+                    onClick={() => {
+                      setNotice("");
+                      setUndoContentId(null);
+                    }}
+                  >
                     ×
                   </button>
                 </div>
@@ -509,31 +578,42 @@ export default function App() {
                     ) : (
                       <div className="capture-list">
                         {items.map((item) => (
-                          <button
-                            className={`capture-row${selectedId === item.id ? " active" : ""}`}
-                            type="button"
-                            key={item.id}
-                            aria-pressed={selectedId === item.id}
-                            onClick={() => setSelectedId(item.id)}
-                          >
-                            <span className={`capture-type-icon ${item.kind}`} aria-hidden="true">
-                              {item.kind === "link" ? "↗" : item.kind === "text" ? "T" : "·"}
-                            </span>
-                            <span className="capture-row-content">
-                              <span className="capture-row-meta">
-                                <span className="kind-label">{kindLabel(item.kind)}</span>
-                                <span className={`status-label status-${item.status}`}>
-                                  {statusLabel(item.status)}
-                                </span>
-                                <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+                          <div className="capture-row-wrap" key={item.id}>
+                            <button
+                              className={`capture-row${selectedId === item.id ? " active" : ""}`}
+                              type="button"
+                              aria-pressed={selectedId === item.id}
+                              onClick={() => setSelectedId(item.id)}
+                            >
+                              <span className={`capture-type-icon ${item.kind}`} aria-hidden="true">
+                                {item.kind === "link" ? "↗" : item.kind === "text" ? "T" : "·"}
                               </span>
-                              <span className="capture-row-title">{item.title}</span>
-                              <span className="capture-row-preview">{previewText(item)}</span>
-                            </span>
-                            <span className="row-chevron" aria-hidden="true">
-                              ›
-                            </span>
-                          </button>
+                              <span className="capture-row-content">
+                                <span className="capture-row-meta">
+                                  <span className="kind-label">{kindLabel(item.kind)}</span>
+                                  <span className={`status-label status-${item.status}`}>
+                                    {statusLabel(item.status)}
+                                  </span>
+                                  <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
+                                </span>
+                                <span className="capture-row-title">{item.title}</span>
+                                <span className="capture-row-preview">{previewText(item)}</span>
+                              </span>
+                              <span className="row-chevron" aria-hidden="true">
+                                ›
+                              </span>
+                            </button>
+                            <button
+                              className="capture-remove-button"
+                              type="button"
+                              aria-label={`Move ${item.title} to Trash`}
+                              title="Move to Trash"
+                              disabled={removingId === item.id}
+                              onClick={() => void handleRemoveCapture(item.id)}
+                            >
+                              {removingId === item.id ? "…" : "×"}
+                            </button>
+                          </div>
                         ))}
                       </div>
                     )}
@@ -598,6 +678,8 @@ export default function App() {
                       onBack={() => setSelectedId(null)}
                       onAssetUploaded={handleAssetUploaded}
                       onWebExtracted={handleWebExtraction}
+                      onRemove={() => void handleRemoveCapture(detail.item.id)}
+                      removing={removingId === detail.item.id}
                     />
                   ) : (
                     <div className="detail-empty">
@@ -630,11 +712,15 @@ function ContentDetail({
   onBack,
   onAssetUploaded,
   onWebExtracted,
+  onRemove,
+  removing,
 }: {
   detail: ContentDetailDto;
   onBack: () => void;
   onAssetUploaded: (duplicate: boolean) => void;
   onWebExtracted: () => void;
+  onRemove: () => void;
+  removing: boolean;
 }) {
   const item = detail.item;
   const [uploading, setUploading] = useState(false);
@@ -694,7 +780,12 @@ function ContentDetail({
         <button className="back-button" type="button" onClick={onBack}>
           ← Back to inbox
         </button>
-        <span className="detail-id">Saved item</span>
+        <div className="detail-toolbar-actions">
+          <span className="detail-id">Saved item</span>
+          <button className="danger-text-button" type="button" onClick={onRemove} disabled={removing}>
+            {removing ? "Moving…" : "Move to Trash"}
+          </button>
+        </div>
       </div>
 
       <div className="detail-tags">

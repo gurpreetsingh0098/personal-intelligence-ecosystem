@@ -263,6 +263,66 @@ export interface InboxResult {
   total: number;
 }
 
+export async function softDeleteContent(db: Kysely<DatabaseSchema>, id: string): Promise<boolean> {
+  const existing = await db
+    .selectFrom("content_items")
+    .select(["id", "deleted_at"])
+    .where("id", "=", id)
+    .executeTakeFirst();
+
+  if (!existing) return false;
+  if (existing.deleted_at) return true;
+
+  const now = new Date();
+  await db
+    .updateTable("content_items")
+    .set({ deleted_at: now, updated_at: now })
+    .where("id", "=", id)
+    .where("deleted_at", "is", null)
+    .execute();
+
+  return true;
+}
+
+export async function restoreContent(db: Kysely<DatabaseSchema>, id: string): Promise<boolean> {
+  const existing = await db.selectFrom("content_items").select("id").where("id", "=", id).executeTakeFirst();
+
+  if (!existing) return false;
+
+  await db
+    .updateTable("content_items")
+    .set({ deleted_at: null, updated_at: new Date() })
+    .where("id", "=", id)
+    .where("deleted_at", "is not", null)
+    .execute();
+
+  return true;
+}
+
+export async function getTrash(
+  db: Kysely<DatabaseSchema>,
+  options: { limit?: number; offset?: number } = {},
+): Promise<InboxResult> {
+  const limit = options.limit ?? 50;
+  const offset = options.offset ?? 0;
+  const count = await db
+    .selectFrom("content_items")
+    .select(({ fn }) => fn.countAll<number>().as("total"))
+    .where("deleted_at", "is not", null)
+    .executeTakeFirstOrThrow();
+  const rows = await db
+    .selectFrom("content_items")
+    .selectAll()
+    .where("deleted_at", "is not", null)
+    .orderBy("deleted_at", "desc")
+    .orderBy("id", "desc")
+    .limit(limit)
+    .offset(offset)
+    .execute();
+
+  return { items: rows.map(toDto), total: Number(count.total) };
+}
+
 function buildFullTextExpression(query: string): string {
   const tokens =
     query
