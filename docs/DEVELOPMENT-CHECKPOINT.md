@@ -6,13 +6,13 @@
 
 - **Decision:** human code reviews and approvals are optional feedback, not mandatory development or merge gates. Do not request reviewers or wait for unsolicited approval. The implementation agent performs the full diff/spec/security review and owns test/CI evidence. The repository owner may provide input whenever they choose; incorporate it when supplied.
 - **Protection remains:** active `Protect main` ruleset ID `28405301` continues to require PRs, resolved review threads, all four required CI contexts, and no deletion/non-fast-forward updates. Its `required_approving_review_count` is already **0**. No ruleset, permission or bypass setting was changed.
-- **Governance:** issue [#36](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/36), which proposed mandatory independent review, is superseded by the owner's decision and is being closed as not planned. This is not an authorization to bypass any configured GitHub protection.
+- **Governance:** issue [#36](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/36), which proposed mandatory independent review, was closed as **not planned** on 2026-12-07 following the owner's explicit decision. This is not an authorization to bypass any configured GitHub protection.
 
 ## Active task guard
 
 - **Agent execution:** WAITING — EXTERNAL — the policy alignment is committed on `docs/optional-human-review-2026-12`; exact-head GitHub checks are the remaining merge condition. No agent write operation is in flight after the PR is opened.
 - **Scope:** `AGENTS.md`, `.development/chatgpt/PROJECT-INSTRUCTIONS.md`, `docs/DEVELOPMENT-CONTINUITY.md`, `docs/DEVELOPMENT_TOOLKIT.md`, `docs/ROADMAP.md` and this checkpoint.
-- **Branch:** `docs/optional-human-review-2026-12`; the base is `main` at `ef86dbafcb69856390f28d048916de4310a5df0e`. PR number is added here after creation.
+- **Branch / PR:** `docs/optional-human-review-2026-12` / [PR #58](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/58), OPEN / READY FOR REVIEW; head `96bc0b65655553479c64aae03e02451c94f5dae9`, base `ef86dbafcb69856390f28d048916de4310a5df0e`.
 - **In-flight operation:** none. The policy change uses the existing zero-approval ruleset; no human review is requested.
 - **Next action:** open/verify the documentation PR, let exact-head CI run and enable GitHub auto-merge once the required checks have started without failures. GitHub must enforce all existing protections.
 
