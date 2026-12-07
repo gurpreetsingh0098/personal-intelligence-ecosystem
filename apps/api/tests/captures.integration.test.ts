@@ -409,7 +409,7 @@ describe("POST /api/imports/whatsapp/commit", () => {
   }
 
   it("round-trips the conversation identity migration without changing a unique imported archive", async () => {
-    const exportBytes = Buffer.from("31/12/2025, 10:00 - Alex: Migration identity round trip.\\n", "utf8");
+    const exportBytes = Buffer.from("31/12/2025, 10:00 - Alex: Migration identity round trip.\n", "utf8");
     const idempotencyKey = "whatsapp-identity-migration-round-trip";
     const imported = await request(app)
       .post("/api/imports/whatsapp/commit")
@@ -448,14 +448,16 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .where("integration", "=", "whatsapp_export")
       .orderBy("external_message_id")
       .execute();
-    expect(legacySources.map((source) => source.external_message_id)).toEqual([
-      `batch:${rawHash}`,
-      `${rawHash}:message:0`,
-    ]);
-    expect(legacySources.map((source) => source.idempotency_key)).toEqual([
-      createHash("sha256").update(`whatsapp-export:${rawHash}:container`).digest("hex"),
-      createHash("sha256").update(`whatsapp-export:${rawHash}:message:0`).digest("hex"),
-    ]);
+    expect(legacySources).toHaveLength(2);
+    expect(legacySources.map((source) => source.external_message_id)).toEqual(
+      expect.arrayContaining([`batch:${rawHash}`, `${rawHash}:message:0`]),
+    );
+    expect(legacySources.map((source) => source.idempotency_key)).toEqual(
+      expect.arrayContaining([
+        createHash("sha256").update(`whatsapp-export:${rawHash}:container`).digest("hex"),
+        createHash("sha256").update(`whatsapp-export:${rawHash}:message:0`).digest("hex"),
+      ]),
+    );
     expect(legacySources.find((source) => source.external_message_id === `batch:${rawHash}`)?.request_hash).toBe(
       rawHash,
     );
@@ -481,14 +483,16 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .where("integration", "=", "whatsapp_export")
       .orderBy("external_message_id")
       .execute();
-    expect(migratedSources.map((source) => source.external_message_id)).toEqual([
-      `batch:${identityHash}`,
-      `${identityHash}:message:0`,
-    ]);
-    expect(migratedSources.map((source) => source.idempotency_key)).toEqual([
-      createHash("sha256").update(`whatsapp-export:${identityHash}:container`).digest("hex"),
-      createHash("sha256").update(`whatsapp-export:${identityHash}:message:0`).digest("hex"),
-    ]);
+    expect(migratedSources).toHaveLength(2);
+    expect(migratedSources.map((source) => source.external_message_id)).toEqual(
+      expect.arrayContaining([`batch:${identityHash}`, `${identityHash}:message:0`]),
+    );
+    expect(migratedSources.map((source) => source.idempotency_key)).toEqual(
+      expect.arrayContaining([
+        createHash("sha256").update(`whatsapp-export:${identityHash}:container`).digest("hex"),
+        createHash("sha256").update(`whatsapp-export:${identityHash}:message:0`).digest("hex"),
+      ]),
+    );
 
     const retry = await request(app)
       .post("/api/imports/whatsapp/commit")
@@ -501,7 +505,7 @@ describe("POST /api/imports/whatsapp/commit", () => {
   });
 
   it("keeps identical raw export bytes separate across conversation labels and blocks a lossy downgrade", async () => {
-    const exportBytes = Buffer.from("31/12/2025, 10:00 - Alex: Identical bytes, distinct conversations.\\n", "utf8");
+    const exportBytes = Buffer.from("31/12/2025, 10:00 - Alex: Identical bytes, distinct conversations.\n", "utf8");
     const product = await request(app)
       .post("/api/imports/whatsapp/commit")
       .set("Content-Type", "application/octet-stream")
@@ -542,12 +546,14 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .execute();
     expect(sourceRows).toHaveLength(4);
     expect(new Set(sourceRows.map((source) => source.idempotency_key)).size).toBe(4);
-    expect(sourceRows.map((source) => source.external_message_id).sort()).toEqual([
-      `batch:${designIdentity}`,
-      `batch:${productIdentity}`,
-      `${designIdentity}:message:0`,
-      `${productIdentity}:message:0`,
-    ]);
+    expect(sourceRows.map((source) => source.external_message_id)).toEqual(
+      expect.arrayContaining([
+        `batch:${designIdentity}`,
+        `batch:${productIdentity}`,
+        `${designIdentity}:message:0`,
+        `${productIdentity}:message:0`,
+      ]),
+    );
 
     await expect(rollbackWhatsAppIdentityMigration(db)).rejects.toThrow(
       "Cannot safely downgrade WhatsApp conversation identity while identical raw archive bytes exist under different conversation labels.",

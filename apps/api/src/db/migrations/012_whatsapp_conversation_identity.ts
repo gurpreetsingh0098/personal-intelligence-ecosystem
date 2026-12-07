@@ -72,22 +72,32 @@ export async function up(db: Kysely<DatabaseSchema>): Promise<void> {
 
   await sql`
     UPDATE source_records AS records
-    INNER JOIN whatsapp_source_messages AS messages ON messages.batch_id IS NOT NULL
-    INNER JOIN whatsapp_import_batches AS batches ON batches.id = messages.batch_id
-    INNER JOIN whatsapp_source_message_links AS links
-      ON links.source_message_id = messages.id
-      AND records.external_message_id = CONCAT(
-        batches.source_sha256, ':message:', messages.sequence_no, ':link:', links.position
+    INNER JOIN (
+      SELECT
+        batches.source_sha256,
+        batches.source_identity_sha256,
+        messages.sequence_no,
+        links.position
+      FROM whatsapp_source_message_links AS links
+      INNER JOIN whatsapp_source_messages AS messages ON messages.id = links.source_message_id
+      INNER JOIN whatsapp_import_batches AS batches ON batches.id = messages.batch_id
+    ) AS link_identities
+      ON records.external_message_id = CONCAT(
+        link_identities.source_sha256,
+        ':message:', link_identities.sequence_no,
+        ':link:', link_identities.position
       )
     SET
       records.external_message_id = CONCAT(
-        batches.source_identity_sha256, ':message:', messages.sequence_no, ':link:', links.position
+        link_identities.source_identity_sha256,
+        ':message:', link_identities.sequence_no,
+        ':link:', link_identities.position
       ),
       records.idempotency_key = LOWER(
         SHA2(
           CONCAT(
-            'whatsapp-export:', batches.source_identity_sha256,
-            ':message:', messages.sequence_no, ':link:', links.position
+            'whatsapp-export:', link_identities.source_identity_sha256,
+            ':message:', link_identities.sequence_no, ':link:', link_identities.position
           ),
           256
         )
@@ -169,22 +179,32 @@ export async function down(db: Kysely<DatabaseSchema>): Promise<void> {
 
   await sql`
     UPDATE source_records AS records
-    INNER JOIN whatsapp_source_messages AS messages ON messages.batch_id IS NOT NULL
-    INNER JOIN whatsapp_import_batches AS batches ON batches.id = messages.batch_id
-    INNER JOIN whatsapp_source_message_links AS links
-      ON links.source_message_id = messages.id
-      AND records.external_message_id = CONCAT(
-        batches.source_identity_sha256, ':message:', messages.sequence_no, ':link:', links.position
+    INNER JOIN (
+      SELECT
+        batches.source_sha256,
+        batches.source_identity_sha256,
+        messages.sequence_no,
+        links.position
+      FROM whatsapp_source_message_links AS links
+      INNER JOIN whatsapp_source_messages AS messages ON messages.id = links.source_message_id
+      INNER JOIN whatsapp_import_batches AS batches ON batches.id = messages.batch_id
+    ) AS link_identities
+      ON records.external_message_id = CONCAT(
+        link_identities.source_identity_sha256,
+        ':message:', link_identities.sequence_no,
+        ':link:', link_identities.position
       )
     SET
       records.external_message_id = CONCAT(
-        batches.source_sha256, ':message:', messages.sequence_no, ':link:', links.position
+        link_identities.source_sha256,
+        ':message:', link_identities.sequence_no,
+        ':link:', link_identities.position
       ),
       records.idempotency_key = LOWER(
         SHA2(
           CONCAT(
-            'whatsapp-export:', batches.source_sha256,
-            ':message:', messages.sequence_no, ':link:', links.position
+            'whatsapp-export:', link_identities.source_sha256,
+            ':message:', link_identities.sequence_no, ':link:', link_identities.position
           ),
           256
         )
