@@ -1,0 +1,43 @@
+name: Generate WhatsApp web archive lockfile
+
+on:
+  push:
+    branches:
+      - feature/53-whatsapp-export-import
+    paths:
+      - apps/web/package.json
+      - .github/workflows/generate-whatsapp-lockfile.yml
+
+permissions:
+  contents: write
+
+jobs:
+  generate-lockfile:
+    if: github.ref == 'refs/heads/feature/53-whatsapp-export-import'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Generate the workspace lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Commit generated lockfile
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "Lockfile is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore(deps): generate fflate workspace lockfile"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
