@@ -55,3 +55,13 @@
 - **PENDING / BLOCKED / UNKNOWN:** use when evidence is missing, a required dependency is unavailable, or status cannot be confirmed.
 
 Never describe a commit as CI-passing without exact-head evidence. Never claim local Docker, browser, Windows host or device checks unless actually executed.
+
+## Mobile phone-share capture — 2026-12-07
+
+- **Agent execution:** RUNNING — implementing the local PWA share target and the iPhone Shortcut-compatible capture endpoint as a focused slice of #55.
+- **Scope:** existing capture API and provenance, Android installed-PWA share reception, iPhone Shortcut setup guidance, API integration tests. No WhatsApp account automation, business webhook, native app, new runtime dependency or file-upload path.
+- **Branch:** `feature/55-mobile-share-capture`, based on `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4`.
+- **PR:** not created yet.
+- **Last verified commit:** base `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4`; no feature code has been written.
+- **In-flight operation:** none.
+- **Next action:** implement the share request contract and idempotent capture service, then wire the PWA/Shortcut clients and verify CI on the exact PR head.
