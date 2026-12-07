@@ -426,10 +426,16 @@ function validateArchivePath(filename: string): string {
 }
 
 function isSymlink(entry: Entry): boolean {
+  const windowsReparsePoint = (entry.externalFileAttributes & 0x400) !== 0;
+  if (windowsReparsePoint) return true;
+
   const operatingSystem = (entry.versionMadeBy >>> 8) & 0xff;
   if (operatingSystem !== 3 && operatingSystem !== 19) return false;
+
   const unixMode = (entry.externalFileAttributes >>> 16) & 0xffff;
-  return (unixMode & 0o170000) === 0o120000;
+  const fileType = unixMode & 0o170000;
+  return fileType === 0o120000 ||
+    (fileType !== 0 && fileType !== 0o100000 && fileType !== 0o040000);
 }
 
 async function readEntryBytes(zipFile: ZipFile, entry: Entry, maximumBytes: number): Promise<Buffer> {
