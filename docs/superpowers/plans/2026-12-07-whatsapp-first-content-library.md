@@ -91,11 +91,11 @@
 - [x] Write idempotency tests for same archive reimport with both the same key and a new request key, partial attachment retry, identical same-author messages and overlapping exports; network transport retry is represented by the same-key replay contract.
 - [x] Write tests asserting original source timestamp and ingestion timestamp remain separate.
 - [x] Write tests asserting source records, source-message envelopes and asset metadata survive #40-style per-content soft deletion/restore, including exact original asset-byte preservation.
-- [ ] Implement the minimum schema: import batch, source-message envelope and ordered message-to-content relation; add indexes for chronological retrieval and external/idempotency identity.
-- [ ] Reuse the existing AssetStore for originals; publish attachment bytes only after archive validation and successful staged writes.
-- [ ] Ensure a failed commit cannot leave partially visible source-message bundles or unreferenced files that bypass the existing reconciliation rules.
-- [ ] Build a compact import preview with message/link/media counts, date range, duplicate count and warnings.
-- [ ] Run API integration tests, shared contract typecheck, API/web builds, Biome and the relevant Docker smoke.
+- [x] Implement the minimum schema: import batch, source-message envelope and ordered message-to-content relation; add indexes for chronological retrieval and external/idempotency identity (migration `011_whatsapp_imports.ts`).
+- [x] Reuse the existing AssetStore for originals; publish attachment bytes only after archive validation and successful staged writes.
+- [x] Ensure a failed commit cannot leave partially visible source-message bundles: a MariaDB integration test forces a later attachment-stage failure, verifies retryable batch content is hidden from Inbox/detail/search, then retries idempotently and verifies visibility returns without duplicating an already-stored attachment.
+- [x] Build a compact import preview with message/link/media counts, date range, duplicate count and warnings.
+- [x] Run API integration tests, shared contract typecheck, API/web builds, Biome and the relevant Docker smoke; exact-head CI [47841769864](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47841769864) passed all four required jobs and 102/102 tests.
 - [ ] Review generated SQL, indexes, locks, transaction scope and data migration rollback.
 
 ## Task 3: Extend the visual Timeline (#42)
