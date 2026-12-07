@@ -121,9 +121,9 @@ interface ArchiveContents {
 }
 
 const BRACKETED_HEADER =
-  /^\[(\d{1,4}[./-]\d{1,2}[./-]\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?(?:[\s\u00a0\u202f]*[AP]\.?M\.?)?)\]\s?(.*)$/i;
+  /^\[(\d{1,4}[./-]\d{1,2}[./-]\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?)\]\s?(.*)$/i;
 const DASH_HEADER =
-  /^(\d{1,4}[./-]\d{1,2}[./-]\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?(?:[\s\u00a0\u202f]*[AP]\.?M\.?)?)\s+-\s+(.*)$/i;
+  /^(\d{1,4}[./-]\d{1,2}[./-]\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?)\s+-\s+(.*)$/i;
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/giu;
 const ATTACHED_TAG_PATTERN = /<attached:\s*([^>\r\n]+)>/giu;
 const FILE_ATTACHED_PATTERN =
@@ -148,7 +148,7 @@ function twoDigitYear(value: number): number {
 function parseTimestamp(datePart: string, timePart: string): TimestampResult {
   const dateMatch = /^(\d{1,4})[./-](\d{1,2})[./-](\d{2,4})$/.exec(datePart);
   const normalizedTime = timePart.replace(/[\u00a0\u202f]/g, " ").trim();
-  const timeMatch = /^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AP])\.?M\.?)?$/i.exec(normalizedTime);
+  const timeMatch = /^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AP])M)?$/i.exec(normalizedTime);
   if (!dateMatch || !timeMatch) return { value: null, confidence: "invalid" };
 
   const partA = Number(dateMatch[1]);
@@ -220,7 +220,7 @@ function parseTimestamp(datePart: string, timePart: string): TimestampResult {
   }
 
   return {
-    value: year + "-" + monthValue + "-" + dayValue + "T" + hourValue + ":" + minuteValue + ":" + secondValue,
+    value: `${year}-${monthValue}-${dayValue}T${hourValue}:${minuteValue}:${secondValue}`,
     confidence: "unambiguous-local",
   };
 }
@@ -235,7 +235,7 @@ function readHeader(line: string): MessageHeader | null {
   const rest = match[3];
   if (!datePart || !timePart || rest === undefined) return null;
   return {
-    rawTimestamp: datePart + ", " + timePart,
+    rawTimestamp: `${datePart}, ${timePart}`,
     rest,
     timestamp: parseTimestamp(datePart, timePart),
   };
@@ -337,7 +337,7 @@ function buildMessages(rawText: string): {
     if (!current) return;
     const sequence = messages.length;
     const fingerprint = sha256(
-      String(sequence) + "\0" + current.rawTimestamp + "\0" + (current.senderLabel ?? "") + "\0" + current.rawText,
+      `${sequence}\\0${current.rawTimestamp}\\0${current.senderLabel ?? ""}\\0${current.rawText}`,
     );
     messages.push({
       sequence,
@@ -367,7 +367,7 @@ function buildMessages(rawText: string): {
         rawText: sender.rawText,
       };
     } else if (current) {
-      current.rawText += "\n" + line;
+      current.rawText += `\\n${line}`;
     } else if (line.length > 0) {
       preambleLines += 1;
     }
@@ -378,7 +378,7 @@ function buildMessages(rawText: string): {
   let duplicateMessageCount = 0;
   for (const message of messages) {
     const signature =
-      (message.rawTimestamp ?? "") + "\0" + (message.senderLabel ?? "") + "\0" + message.rawText;
+      `${message.rawTimestamp ?? ""}\\0${message.senderLabel ?? ""}\\0${message.rawText}`;
     if (signatures.has(signature)) duplicateMessageCount += 1;
     else signatures.add(signature);
   }
@@ -407,7 +407,10 @@ function validateArchivePath(filename: string): string {
     normalized.includes("\\") ||
     normalized.includes(":") ||
     normalized.includes("\0") ||
-    /[\u0000-\u001f\u007f]/u.test(normalized) ||
+    Array.from(normalized).some((character) => {
+      const codePoint = character.codePointAt(0) ?? 0;
+      return codePoint <= 0x1f || (codePoint >= 0x7f && codePoint <= 0x9f);
+    }) ||
     segments.some((segment) =>
       segment.length === 0 ||
       segment === "." ||
