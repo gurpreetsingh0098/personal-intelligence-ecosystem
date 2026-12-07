@@ -1,11 +1,13 @@
 ## Active task guard
 
-- **Agent execution:** RUNNING — P0 WhatsApp export importer (#53), continuing on existing PR #59.
-- **Scope:** first read-only binary archive preview API and its shared response contract; durable import commit and batch/message persistence remain later #53 slices.
-- **Branch / PR:** `feature/53-whatsapp-export-import` / [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), OPEN / DRAFT.
-- **Last exact head:** `29b999c8d8c21f7bdc8bd383c20cc7b9f4b0b7b1`. In [run 47756309328](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47756309328), Python/Ruff, Windows asset-store and Docker Compose including paired DB/asset backup-restore passed. TypeScript lint passed after replacing the control-range regex; the subsequent formatter check failed on three layout-only differences in `apps/api/src/app.ts`, `apps/api/src/routes/whatsapp-imports.ts` and `apps/api/tests/captures.integration.test.ts`.
-- **In-flight correction:** apply the exact Biome formatting for the status guard, unsupported-media response object and three database-count queries. No behavior change, check suppression or product test change is intended.
-- **Next action:** rerun all four required CI jobs on the formatted exact head; diagnose any later typecheck, build or MariaDB test failures from actual logs before proceeding to the durable import commit slice.
+- Agent execution: RUNNING — P0 WhatsApp export importer (#53), continuing on existing PR #59.
+- Scope: first durable commit slice: import batch, source-message envelopes, ordered message-to-content links, message provenance and local attachment publication through the existing AssetStore.
+- Branch / PR: feature/53-whatsapp-export-import / PR #59, OPEN / DRAFT.
+- Verified preview head: c3b417488555756108d618ac034fe4d8abd08ba2; all four required jobs passed in run 47756611440 (TypeScript/MariaDB, Python/Ruff, Windows asset store, Docker Compose including paired backup/restore).
+- Persistence design: unique archive SHA-256 and request-idempotency mappings; raw export text and source message metadata retained; source-message time is stored as a local wall-clock DATETIME with raw timestamp and confidence separately from ingestion time; URL occurrences retain exact submitted URL, source order and text offset; imported media remains inert application/octet-stream originals.
+- Attachment association: matched media belongs to the matched message content item; ambiguous/unmatched media belongs to the export container and is never guessed. Asset writes use uploadContentAsset and its existing per-digest MariaDB lock. A mid-upload failure leaves a retryable batch; repeated commits resume missing attachment associations without recreating messages, sources, links or assets. No manual unlink is performed.
+- In-flight operation: implement migration 010, Kysely types, commit service/route and MariaDB integration tests for chronology, provenance, ordered links, safe attachments, idempotent retry and conflict behavior.
+- Next action: inspect full diff and exact-head CI, fix failures from actual logs. Keep PR #59 draft until #53's import UI and full acceptance criteria are completed. Do not wait for #37 for domain/API work.
 
 
 ## Repository snapshot

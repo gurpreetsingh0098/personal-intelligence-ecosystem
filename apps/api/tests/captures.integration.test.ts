@@ -134,6 +134,11 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.deleteFrom("whatsapp_import_attachments").execute();
+  await db.deleteFrom("whatsapp_source_message_links").execute();
+  await db.deleteFrom("whatsapp_source_messages").execute();
+  await db.deleteFrom("whatsapp_import_requests").execute();
+  await db.deleteFrom("whatsapp_import_batches").execute();
   await db.deleteFrom("creator_collection_members").execute();
   await db.deleteFrom("creator_collections").execute();
   await db.deleteFrom("content_creator_attributions").execute();
@@ -348,6 +353,144 @@ describe("POST /api/imports/whatsapp/preview", () => {
       .expect(400);
 
     expect(response.body.error.code).toBe("ZIP_INVALID");
+  });
+});
+
+describe("POST /api/imports/whatsapp/commit", () => {
+  async function persistedCounts() {
+    const [content, sources, assets, batches, messages, links, attachments, requests] = await Promise.all([
+      db.selectFrom("content_items").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db.selectFrom("source_records").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db.selectFrom("assets").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db.selectFrom("whatsapp_import_batches").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db.selectFrom("whatsapp_source_messages").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db.selectFrom("whatsapp_source_message_links").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db.selectFrom("whatsapp_import_attachments").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db.selectFrom("whatsapp_import_requests").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+    ]);
+    return {
+      content: Number(content.total), sources: Number(sources.total), assets: Number(assets.total),
+      batches: Number(batches.total), messages: Number(messages.total), links: Number(links.total),
+      attachments: Number(attachments.total), requests: Number(requests.total),
+    };
+  }
+
+  it("commits message bundles, ordered links and inert attachments, then retries idempotently", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/valid-export.zip", import.meta.url));
+    const response = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .set("Idempotency-Key", "whatsapp-export-fixture-001")
+      .send(archive)
+      .expect(201);
+
+    expect(response.body).toMatchObject({
+      duplicate: false, status: "complete", conversationLabel: "Product Team",
+      messageCount: 3, urlCount: 2, attachmentCount: 2,
+    });
+    const batchId = response.body.batchId as string;
+    const containerContentId = response.body.containerContentId as string;
+    const batch = await db.selectFrom("whatsapp_import_batches").selectAll()
+      .where("id", "=", batchId).executeTakeFirstOrThrow();
+    expect(batch.status).toBe("complete");
+    expect(batch.raw_export_text).toContain("Alex");
+    expect(batch.source_sha256).toBe(createHash("sha256").update(archive).digest("hex"));
+
+    const messages = await db.selectFrom("whatsapp_source_messages").selectAll()
+      .where("batch_id", "=", batchId).orderBy("sequence_no").execute();
+    expect(messages).toHaveLength(3);
+    expect(messages.map((message) => message.sequence_no)).toEqual([0, 1, 2]);
+    expect(messages[0]?.sender_label).toBe("Alex");
+    expect(messages[0]?.source_message_at).not.toBeNull();
+    expect(messages[0]?.raw_timestamp).toBeTruthy();
+    expect(messages[0]?.ingested_at).toBeTruthy();
+
+    const links = await db.selectFrom("whatsapp_source_message_links")
+      .innerJoin("whatsapp_source_messages", "whatsapp_source_messages.id", "whatsapp_source_message_links.source_message_id")
+      .select([
+        "whatsapp_source_messages.sequence_no",
+        "whatsapp_source_message_links.position",
+        "whatsapp_source_message_links.submitted_url",
+        "whatsapp_source_message_links.text_offset",
+      ])
+      .where("whatsapp_source_messages.batch_id", "=", batchId)
+      .orderBy("whatsapp_source_messages.sequence_no")
+      .orderBy("whatsapp_source_message_links.position")
+      .execute();
+    expect(links).toHaveLength(2);
+    expect(links.map((link) => link.position)).toEqual([0, 0]);
+    expect(links.every((link) => link.submitted_url.startsWith("https://"))).toBe(true);
+
+    const attachments = await db.selectFrom("whatsapp_import_attachments")
+      .innerJoin("assets", "assets.id", "whatsapp_import_attachments.asset_id")
+      .select([
+        "whatsapp_import_attachments.attachment_index",
+        "whatsapp_import_attachments.filename",
+        "whatsapp_import_attachments.association",
+        "whatsapp_import_attachments.source_message_id",
+        "assets.content_id",
+        "assets.media_type",
+        "assets.role",
+      ])
+      .where("whatsapp_import_attachments.batch_id", "=", batchId)
+      .orderBy("whatsapp_import_attachments.attachment_index")
+      .execute();
+    expect(attachments).toHaveLength(2);
+    const matched = attachments.find((attachment) => attachment.association === "matched");
+    const unmatched = attachments.find((attachment) => attachment.association === "unmatched");
+    expect(matched?.source_message_id).not.toBeNull();
+    const matchedMessage = messages.find((message) => message.id === matched?.source_message_id);
+    expect(matched?.content_id).toBe(matchedMessage?.content_id);
+    expect(unmatched?.source_message_id).toBeNull();
+    expect(unmatched?.content_id).toBe(containerContentId);
+    expect(attachments.every((attachment) => attachment.media_type === "application/octet-stream")).toBe(true);
+    expect(attachments.every((attachment) => attachment.role === "original")).toBe(true);
+
+    const beforeRetry = await persistedCounts();
+    const retry = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .set("Idempotency-Key", "whatsapp-export-fixture-001")
+      .send(archive)
+      .expect(200);
+    expect(retry.body).toMatchObject({ batchId, containerContentId, duplicate: true, status: "complete" });
+    expect(await persistedCounts()).toEqual(beforeRetry);
+  });
+
+  it("rejects reuse of an idempotency key with different export bytes without mutating the library", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/valid-export.zip", import.meta.url));
+    await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .set("Idempotency-Key", "whatsapp-export-conflict")
+      .send(archive)
+      .expect(201);
+    const before = await persistedCounts();
+    const otherExport = Buffer.from("31/12/2025, 10:00 - Alice: This is a different export.\n", "utf8");
+    const conflict = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "different.txt")
+      .set("Idempotency-Key", "whatsapp-export-conflict")
+      .send(otherExport)
+      .expect(409);
+    expect(conflict.body.error.code).toBe("IDEMPOTENCY_CONFLICT");
+    expect(await persistedCounts()).toEqual(before);
+  });
+
+  it("rejects malformed archive data before creating an import batch", async () => {
+    const before = await persistedCounts();
+    const malformed = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "broken.zip")
+      .send(Buffer.from("not a ZIP archive"))
+      .expect(400);
+    expect(malformed.body.error.code).toBe("ZIP_INVALID");
+    expect(await persistedCounts()).toEqual(before);
   });
 });
 

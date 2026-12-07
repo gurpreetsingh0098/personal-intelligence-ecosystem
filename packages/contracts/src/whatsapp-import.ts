@@ -68,3 +68,18 @@ export const whatsappImportPreviewResponseSchema = z.object({
 
 export type WhatsAppImportPreviewDto = z.infer<typeof whatsappImportPreviewSchema>;
 export type WhatsAppImportPreviewResponseDto = z.infer<typeof whatsappImportPreviewResponseSchema>;
+
+export const whatsappImportCommitResponseSchema = z.object({
+  batchId: z.uuid(),
+  containerContentId: z.uuid(),
+  duplicate: z.boolean(),
+  status: z.literal("complete"),
+  conversationLabel: z.string().max(160).nullable(),
+  messageCount: z.number().int().nonnegative(),
+  urlCount: z.number().int().nonnegative(),
+  attachmentCount: z.number().int().nonnegative(),
+  duplicateMessageCount: z.number().int().nonnegative(),
+  createdAt: z.iso.datetime(),
+});
+
+export type WhatsAppImportCommitResponseDto = z.infer<typeof whatsappImportCommitResponseSchema>;

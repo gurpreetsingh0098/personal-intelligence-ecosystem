@@ -24,16 +24,14 @@ export interface AppDependencies {
 
 export function createApp(dependencies: AppDependencies) {
   const app = express();
+  const assetStorage = dependencies.assetStorage ?? new LocalAssetStore("../../.data/assets");
+  const assetMaxBytes = dependencies.assetMaxBytes ?? 512 * 1024 * 1024;
 
   app.disable("x-powered-by");
   app.use(cors({ origin: dependencies.webOrigin }));
   app.use(
     "/api",
-    createAssetsRouter(
-      dependencies.db,
-      dependencies.assetStorage ?? new LocalAssetStore("../../.data/assets"),
-      dependencies.assetMaxBytes ?? 512 * 1024 * 1024,
-    ),
+    createAssetsRouter(dependencies.db, assetStorage, assetMaxBytes),
   );
   app.use(express.json({ limit: "256kb" }));
 
@@ -56,7 +54,7 @@ export function createApp(dependencies: AppDependencies) {
   app.use("/api/captures", createCapturesRouter(dependencies.db));
   app.use("/api/inbox", createInboxRouter(dependencies.db, dependencies.webExtractor));
   app.use("/api/trash", createTrashRouter(dependencies.db));
-  app.use("/api/imports/whatsapp", createWhatsAppImportsRouter());
+  app.use("/api/imports/whatsapp", createWhatsAppImportsRouter(dependencies.db, assetStorage, assetMaxBytes));
 
   app.use((_request, response) => {
     response.status(404).json({

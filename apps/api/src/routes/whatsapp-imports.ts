@@ -1,6 +1,10 @@
 import express, { Router } from "express";
 import type { Request, Response } from "express";
-import { whatsappImportPreviewResponseSchema } from "@pie/contracts/whatsapp-import";
+import { whatsappImportCommitResponseSchema, whatsappImportPreviewResponseSchema } from "@pie/contracts/whatsapp-import";
+import type { Kysely } from "kysely";
+import type { DatabaseSchema } from "../db/types.js";
+import { commitWhatsAppImport, WhatsAppImportIdempotencyConflictError } from "../services/whatsapp-import-service.js";
+import type { AssetStorage } from "../services/asset-store.js";
 import {
   parseWhatsAppExportBuffer,
   WHATSAPP_IMPORT_LIMITS,
@@ -53,7 +57,13 @@ function sendParseError(response: Response, error: WhatsAppExportParseError): vo
   });
 }
 
-export function createWhatsAppImportsRouter(): Router {
+const idempotencyKeySchema = z.string().trim().min(1).max(256);
+
+export function createWhatsAppImportsRouter(
+  db: Kysely<DatabaseSchema>,
+  storage: AssetStorage,
+  assetMaxBytes: number,
+): Router {
   const router = Router();
 
   router.post(
@@ -118,6 +128,68 @@ export function createWhatsAppImportsRouter(): Router {
       } catch (error) {
         if (error instanceof WhatsAppExportParseError) {
           sendParseError(response, error);
+          return;
+        }
+        throw error;
+      }
+    },
+  );
+
+  router.post(
+    "/commit",
+    express.raw({
+      type: "application/octet-stream",
+      limit: WHATSAPP_IMPORT_LIMITS.archiveBytes,
+    }),
+    async (request: Request, response: Response) => {
+      const filename = parseImportFilename(request.header("X-File-Name"));
+      if (filename === null) {
+        response.status(400).json({
+          error: { code: "INVALID_FILE_NAME", message: "X-File-Name must be a .txt or .zip filename." },
+        });
+        return;
+      }
+
+      if (!Buffer.isBuffer(request.body)) {
+        response.status(415).json({
+          error: {
+            code: "UNSUPPORTED_MEDIA_TYPE",
+            message: "Upload the export as application/octet-stream.",
+          },
+        });
+        return;
+      }
+
+      const rawIdempotencyKey = request.header("Idempotency-Key");
+      let idempotencyKey: string | undefined;
+      if (rawIdempotencyKey !== undefined) {
+        const parsedKey = idempotencyKeySchema.safeParse(rawIdempotencyKey);
+        if (!parsedKey.success) {
+          response.status(400).json({
+            error: {
+              code: "INVALID_IDEMPOTENCY_KEY",
+              message: "Idempotency-Key must contain 1–256 characters.",
+            },
+          });
+          return;
+        }
+        idempotencyKey = parsedKey.data;
+      }
+
+      try {
+        const parsed = await parseWhatsAppExportBuffer(request.body, filename);
+        const result = await commitWhatsAppImport(db, storage, assetMaxBytes, parsed, idempotencyKey, filename);
+        const validated = whatsappImportCommitResponseSchema.parse(result);
+        response.status(result.duplicate ? 200 : 201).json(validated);
+      } catch (error) {
+        if (error instanceof WhatsAppExportParseError) {
+          sendParseError(response, error);
+          return;
+        }
+        if (error instanceof WhatsAppImportIdempotencyConflictError) {
+          response.status(409).json({
+            error: { code: "IDEMPOTENCY_CONFLICT", message: error.message },
+          });
           return;
         }
         throw error;
