@@ -513,7 +513,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .heading-import span { font-size: 16px; line-height: 1; }
 .whatsapp-import-dialog { width: min(100%, 720px); max-height: min(88vh, 900px); overflow-y: auto; overscroll-behavior: contain; }
 .whatsapp-import-intro { margin: -7px 0 18px; color: #7e8994; font-size: 11px; line-height: 1.65; }
-.whatsapp-dropzone { position: relative; display: grid; justify-items: center; gap: 8px; padding: 24px 18px; border: 1px dashed #cfd4e1; border-radius: 12px; color: #48525f; background: #fafbfe; text-align: center; transition: border-color .15s ease, background .15s ease; }
+.whatsapp-dropzone { min-inline-size: 0; margin: 0; position: relative; display: grid; justify-items: center; gap: 8px; padding: 24px 18px; border: 1px dashed #cfd4e1; border-radius: 12px; color: #48525f; background: #fafbfe; text-align: center; transition: border-color .15s ease, background .15s ease; }
 .whatsapp-dropzone.is-dragging { border-color: var(--accent); background: #f3f2ff; }
 .whatsapp-dropzone-icon { display: grid; width: 39px; height: 39px; place-items: center; border-radius: 12px; color: var(--accent); background: #eeedff; font-size: 23px; }
 .whatsapp-dropzone strong { font-size: 12px; font-weight: 650; }
