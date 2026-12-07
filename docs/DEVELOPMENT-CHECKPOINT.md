@@ -1,20 +1,12 @@
-# Development Checkpoint — Personal Intelligence Ecosystem
-
-> Recovery pointer. Reconcile this snapshot against live GitHub before resuming; the canonical roadmap, issue criteria and exact-head Actions evidence remain authoritative.
-
-## Owner workflow decision — 2026-12-07
-
-- **Decision:** human code reviews and approvals are optional feedback, not mandatory development or merge gates. Do not request reviewers or wait for unsolicited approval. The implementation agent performs the full diff/spec/security review and owns test/CI evidence. The repository owner may provide input whenever they choose; incorporate it when supplied.
-- **Protection remains:** active `Protect main` ruleset ID `28405301` continues to require PRs, resolved review threads, all four required CI contexts, and no deletion/non-fast-forward updates. Its `required_approving_review_count` is already **0**. No ruleset, permission or bypass setting was changed.
-- **Governance:** issue [#36](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/36), which proposed mandatory independent review, was closed as **not planned** on 2026-12-07 following the owner's explicit decision. This is not an authorization to bypass any configured GitHub protection.
-
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — the policy alignment is committed on `docs/optional-human-review-2026-12`; exact-head GitHub checks are the remaining merge condition. No agent write operation is in flight after the PR is opened.
-- **Scope:** `AGENTS.md`, `.development/chatgpt/PROJECT-INSTRUCTIONS.md`, `docs/DEVELOPMENT-CONTINUITY.md`, `docs/DEVELOPMENT_TOOLKIT.md`, `docs/ROADMAP.md` and this checkpoint.
-- **Branch / PR:** `docs/optional-human-review-2026-12` / [PR #58](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/58), OPEN / READY FOR REVIEW; head `96bc0b65655553479c64aae03e02451c94f5dae9`, base `ef86dbafcb69856390f28d048916de4310a5df0e`.
-- **In-flight operation:** none. The policy change uses the existing zero-approval ruleset; no human review is requested.
-- **Next action:** open/verify the documentation PR, let exact-head CI run and enable GitHub auto-merge once the required checks have started without failures. GitHub must enforce all existing protections.
+- **Agent execution:** RUNNING — reconciling the existing P0 recoverable-removal implementation; no new feature is being duplicated.
+- **Scope:** PR #46 code paths only — API capture lifecycle, Trash route, web Inbox/Trash UI, shared content contract and their integration tests. This is path-disjoint from PR #58's documentation-only policy change.
+- **Branch / PR:** `feature/40-recoverable-trash-undo` / [PR #46](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/46), OPEN / DRAFT.
+- **Last verified commit:** `7ad099d59ea8a7c590a7c12e61037fcea443dc95`; its four required CI jobs passed in run [46958216231](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46958216231). That evidence is stale for the current base.
+- **Reconciliation evidence:** the feature branch is 3 commits ahead and 8 behind current `main` (`ef86dbafcb69856390f28d048916de4310a5df0e)); the intervening main changes are limited to documentation paths and do not overlap the 10 PR #46 code paths. Preserve both histories in a two-parent merge commit and rerun exact-head CI.
+- **In-flight operation:** prepare a merge of current `main` into the existing PR #46 branch without force-pushing or dropping feature commits.
+- **Next action:** verify the merged tree and full PR diff, mark #46 ready only after agent-side acceptance, then let exact-head CI run and enable GitHub auto-merge. Human approval is not a gate. Record the resulting external wait or completion here.
 
 ## Repository snapshot
 
