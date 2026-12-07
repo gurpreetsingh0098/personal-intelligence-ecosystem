@@ -1,13 +1,13 @@
 ## Active task guard
 
-- Agent execution: RUNNING — P0 WhatsApp export importer (#53), continuing on existing PR #59.
-- Scope: first durable commit slice: import batch, source-message envelopes, ordered message-to-content links, per-message provenance and retryable local attachment publication through the existing AssetStore.
-- Branch / PR: feature/53-whatsapp-export-import / PR #59, OPEN / DRAFT.
-- Migration number: `011_whatsapp_imports.ts`; `010` is reserved for PR #47's `asset_media` migration.
-- Last exact head: `7eb730ecd2e7e681a5315d5f52414bcb63098dc3`. Run [47759043676](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47759043676) passed Python/Ruff, Windows asset-store and Docker Compose (including migration/startup and paired DB/asset backup-restore). TypeScript lint, format, typecheck and build passed; the MariaDB API suite failed only the new assertion that expected two link positions [0,0] instead of the parser's correct [0,1] for two URLs in the same message.
-- In-flight correction: assert link positions [0,1] and verify both rows reference the same source message sequence. The parser correctly numbers URL occurrences within each message.
-- Next action: rerun all four required jobs on the corrected exact head; then inspect any remaining persistence behavior failures from actual logs. Keep PR #59 draft until the user-facing import workflow and all #53 acceptance criteria are complete.
-
+- **Agent execution:** RUNNING — continue the P0 WhatsApp export importer (#53) on the existing PR; no parallel implementation.
+- **Scope:** finish the user-facing export-import workflow on PR #59: read-only preview, date/message/link/attachment summary and warnings, explicit idempotent commit, and Inbox refresh. Preserve the existing API/parser/persistence work and do not implement Timeline or AI here.
+- **Branch / PR:** `feature/53-whatsapp-export-import` / [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), OPEN / DRAFT.
+- **Last verified head:** `448d94a01bc904c47c8b39e9515b2711c56369b6`, based on current main `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf` (0 commits behind).
+- **Exact-head CI:** all four required jobs passed on `448d94a01bc904c47c8b39e9515b2711c56369b6` in [run 47759358412](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47759358412): API/web lint+format+typecheck+build+MariaDB integration tests, Windows AssetStore regression, Python/Ruff tests, and Docker Compose build/readiness/migrations/paired DB+asset backup-restore.
+- **Completed within #53:** bounded ZIP/text parser, metadata-only preview endpoint, migration 011, batch/source-message/link/attachment persistence, AssetStore publication and same-archive/idempotency conflict coverage. The link-position assertion was corrected to [0,1] for two links in one source message and is green on the exact head.
+- **In-flight operation:** none. The previous failed test correction is committed and its exact-head CI completed successfully; this is continuation of the same active #53 task, not a new branch/task.
+- **Next action:** implement the import dialog and client API methods using the existing preview/commit contracts; add UI styles and tests where repository infrastructure supports them, run exact-head CI, update PR/checkpoint and keep the PR draft until all #53 acceptance criteria are met.
 
 ## Repository snapshot
 
