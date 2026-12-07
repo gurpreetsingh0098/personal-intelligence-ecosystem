@@ -772,12 +772,7 @@ describe("POST /api/imports/whatsapp/commit", () => {
         .execute(),
     ).toEqual(attachmentsBefore);
     expect(
-      await db
-        .selectFrom("assets")
-        .selectAll()
-        .where("content_id", "in", contentIds)
-        .orderBy("id")
-        .execute(),
+      await db.selectFrom("assets").selectAll().where("content_id", "in", contentIds).orderBy("id").execute(),
     ).toEqual(assetsBefore);
 
     for (const asset of assetsBefore) {
@@ -835,12 +830,7 @@ describe("POST /api/imports/whatsapp/commit", () => {
         .execute(),
     ).toEqual(attachmentsBefore);
     expect(
-      await db
-        .selectFrom("assets")
-        .selectAll()
-        .where("content_id", "in", contentIds)
-        .orderBy("id")
-        .execute(),
+      await db.selectFrom("assets").selectAll().where("content_id", "in", contentIds).orderBy("id").execute(),
     ).toEqual(assetsBefore);
 
     const emptyTrash = await request(app).get("/api/trash?limit=100").expect(200);
