@@ -7,7 +7,7 @@ globalThis.addEventListener("activate", (event) => {
 });
 
 globalThis.addEventListener("fetch", (event) => {
-  const requestUrl = new URL(event.request.url);
+  const requestUrl = new globalThis.URL(event.request.url);
   if (
     requestUrl.origin !== globalThis.location.origin ||
     requestUrl.pathname !== "/share-target" ||
