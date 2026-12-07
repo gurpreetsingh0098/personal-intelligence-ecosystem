@@ -453,11 +453,7 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .execute();
     expect(legacySources).toHaveLength(3);
     expect(legacySources.map((source) => source.external_message_id)).toEqual(
-      expect.arrayContaining([
-        `batch:${rawHash}`,
-        `${rawHash}:message:0`,
-        `${rawHash}:message:0:link:0`,
-      ]),
+      expect.arrayContaining([`batch:${rawHash}`, `${rawHash}:message:0`, `${rawHash}:message:0:link:0`]),
     );
     expect(legacySources.map((source) => source.idempotency_key)).toEqual(
       expect.arrayContaining([
