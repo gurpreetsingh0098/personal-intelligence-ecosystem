@@ -193,6 +193,42 @@ export default function App() {
     };
   }, [refreshInbox, search]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shareStatus = params.get("share");
+    if (!shareStatus) return;
+
+    if (shareStatus === "success") {
+      const count = Number(params.get("count") ?? 0);
+      const duplicates = Number(params.get("duplicates") ?? 0);
+      const savedCount = Number.isFinite(count) ? Math.max(0, count) : 0;
+      const duplicateCount = Number.isFinite(duplicates) ? Math.max(0, duplicates) : 0;
+      setNotice(
+        savedCount === 1
+          ? duplicateCount === 1
+            ? "This shared item was already in your library."
+            : "Shared item added to your library."
+          : duplicateCount === savedCount
+            ? `All ${savedCount} shared links were already in your library.`
+            : `Saved ${savedCount - duplicateCount} of ${savedCount} shared links to your library.`,
+      );
+    } else if (shareStatus === "failed") {
+      setNotice(
+        "PIE could not receive this share. Check that your private PIE address is reachable, then share again.",
+      );
+    }
+
+    params.delete("share");
+    params.delete("count");
+    params.delete("duplicates");
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`,
+    );
+  }, []);
+
   const loadDetail = useCallback((id: string) => {
     detailRequestRef.current?.abort();
     const controller = new AbortController();

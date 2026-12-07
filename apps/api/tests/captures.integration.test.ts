@@ -243,6 +243,92 @@ describe("POST /api/captures", () => {
   });
 });
 
+describe("POST /api/captures/share", () => {
+  it("captures ordered links from a phone share and preserves shared text and provenance", async () => {
+    const payload = {
+      title: "Design references",
+      text: "First example https://example.com/one, then https://example.com/two.",
+      url: "https://example.com/one",
+    };
+
+    const response = await request(app).post("/api/captures/share").send(payload);
+
+    expect(response.status).toBe(201);
+    expect(response.body.duplicate).toBe(false);
+    expect(
+      response.body.captures.map((capture: { item: { canonicalUrl: string } }) => capture.item.canonicalUrl),
+    ).toEqual(["https://example.com/one", "https://example.com/two"]);
+
+    const sources = await db
+      .selectFrom("source_records")
+      .select(["original_url", "integration", "external_message_id", "sender_label"])
+      .orderBy("original_url", "asc")
+      .execute();
+
+    expect(sources).toHaveLength(2);
+    expect(sources.map((source) => source.original_url)).toEqual([
+      "https://example.com/one",
+      "https://example.com/two",
+    ]);
+    expect(sources.every((source) => source.integration === "mobile-share")).toBe(true);
+    expect(sources.every((source) => source.sender_label === "Shared from phone")).toBe(true);
+    expect(sources[0]?.external_message_id).toBe(sources[1]?.external_message_id);
+
+    const items = await db.selectFrom("content_items").select(["raw_text"]).execute();
+    expect(items).toHaveLength(2);
+    expect(
+      items.every(
+        (item) =>
+          item.raw_text ===
+          "Design references\nFirst example https://example.com/one, then https://example.com/two.",
+      ),
+    ).toBe(true);
+  });
+
+  it("makes phone-share retries idempotent without duplicating captures", async () => {
+    const payload = {
+      text: "Save these links https://example.com/a and https://example.com/b",
+    };
+
+    const first = await request(app).post("/api/captures/share").send(payload);
+    const retry = await request(app).post("/api/captures/share").send(payload);
+
+    expect(first.status).toBe(201);
+    expect(retry.status).toBe(200);
+    expect(retry.body.duplicate).toBe(true);
+    expect(retry.body.captures).toHaveLength(2);
+    expect(await db.selectFrom("content_items").select("id").execute()).toHaveLength(2);
+    expect(await db.selectFrom("source_records").select("id").execute()).toHaveLength(2);
+  });
+
+  it("saves text-only shares as notes and rejects empty or oversized input", async () => {
+    const note = await request(app)
+      .post("/api/captures/share")
+      .send({ title: "A note", text: "Remember this idea." });
+    const empty = await request(app).post("/api/captures/share").send({});
+    const tooMany = await request(app)
+      .post("/api/captures/share")
+      .send({
+        text: Array.from({ length: 21 }, (_, index) => `https://example.com/item-${index}`).join(" "),
+      });
+
+    expect(note.status).toBe(201);
+    expect(note.body.captures).toHaveLength(1);
+    expect(note.body.captures[0].item).toMatchObject({
+      kind: "text",
+      rawText: "A note\nRemember this idea.",
+    });
+    expect(empty.status).toBe(400);
+    expect(tooMany.status).toBe(413);
+    expect(await db.selectFrom("content_items").select("id").execute()).toHaveLength(1);
+  });
+
+  it("rejects non-HTTP share URLs", async () => {
+    const response = await request(app).post("/api/captures/share").send({ url: "file:///etc/passwd" });
+    expect(response.status).toBe(400);
+  });
+});
+
 describe("POST /api/inbox/:id/extract", () => {
   it("extracts a saved webpage and preserves extraction provenance", async () => {
     const capture = await request(app)

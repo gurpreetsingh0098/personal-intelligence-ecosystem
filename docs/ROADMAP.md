@@ -114,7 +114,7 @@
 
 - [ ] Telegram capture bot (evaluate grammY).
 - [ ] Discord bot for explicitly authorized servers/channels (evaluate discord.js).
-- [ ] WhatsApp share-to-capture and supported exports.
+- [ ] Lightweight phone-to-PIE share capture (Android installed-PWA Share Target + iPhone Shortcuts; reuses the existing capture API; no passive WhatsApp monitoring).
 - [ ] Browser extension / share target (evaluate WXT).
 - [ ] Additional platform adapters based on official API access and permitted acquisition methods.
 - [ ] Extend each authorized connector to emit stable platform creator IDs, profile snapshots and role-aware attributions through the shared creator contract.

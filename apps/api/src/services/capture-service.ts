@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { sql, type Kysely, type Selectable } from "kysely";
-import type { CreateCaptureInput } from "@pie/contracts/capture";
+import type { CreateCaptureInput, CreateShareCaptureInput } from "@pie/contracts/capture";
 import type { ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
 import type { ContentItemsTable, DatabaseSchema } from "../db/types.js";
 import { listContentCreatorAttributions } from "./creator-service.js";
@@ -249,6 +249,97 @@ export async function createCapture(
     .executeTakeFirstOrThrow();
 
   return { item: toDto(created), duplicate: false };
+}
+
+export class TooManySharedUrlsError extends Error {
+  constructor() {
+    super("A single share can contain at most 20 unique links.");
+    this.name = "TooManySharedUrlsError";
+  }
+}
+
+function extractSharedUrls(value: string | undefined): string[] {
+  if (!value) return [];
+  const matches = value.match(/https?:\/\/[^\s<>"']+/giu) ?? [];
+  return matches
+    .map((match) => match.replace(/[.,!?;:]+$/u, "").replace(/[)\]}]+$/u, ""))
+    .filter((candidate) => candidate.length > 0);
+}
+
+export interface SharedCaptureResult {
+  captures: CaptureResult[];
+  duplicate: boolean;
+}
+
+export async function createSharedCapture(
+  db: Kysely<DatabaseSchema>,
+  input: CreateShareCaptureInput,
+): Promise<SharedCaptureResult> {
+  const sharedText = [input.title, input.text].filter(Boolean).join("\n").trim();
+  const seen = new Set<string>();
+  const urls: string[] = [];
+
+  for (const value of [input.url, input.title, input.text]) {
+    for (const candidate of extractSharedUrls(value)) {
+      try {
+        const normalized = normalizeCaptureUrl(candidate);
+        if (!seen.has(normalized)) {
+          seen.add(normalized);
+          urls.push(candidate);
+        }
+      } catch {
+        // Preserve malformed URL-like text in the source note; do not fetch it.
+      }
+    }
+  }
+
+  if (urls.length > 20) throw new TooManySharedUrlsError();
+
+  const fingerprint = sha256(
+    JSON.stringify({
+      title: input.title ?? null,
+      text: input.text ?? null,
+      url: input.url ?? null,
+    }),
+  );
+  const sourceContext = {
+    integration: "mobile-share",
+    externalMessageId: fingerprint,
+    senderLabel: "Shared from phone",
+  };
+  const captures: CaptureResult[] = [];
+
+  if (urls.length > 0) {
+    for (const [index, url] of urls.entries()) {
+      captures.push(
+        await createCapture(
+          db,
+          {
+            url,
+            ...(sharedText ? { text: sharedText } : {}),
+            sourceContext,
+          },
+          `mobile-share:${fingerprint}:${index}`,
+        ),
+      );
+    }
+  } else {
+    captures.push(
+      await createCapture(
+        db,
+        {
+          text: sharedText,
+          sourceContext,
+        },
+        `mobile-share:${fingerprint}:0`,
+      ),
+    );
+  }
+
+  return {
+    captures,
+    duplicate: captures.every((capture) => capture.duplicate),
+  };
 }
 
 export interface InboxQueryOptions {
