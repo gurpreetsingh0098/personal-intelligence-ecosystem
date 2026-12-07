@@ -588,7 +588,6 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
     return { text: textEntry.bytes, textFilename: textEntry.filename, attachments };
   } catch (error) {
     if (error instanceof WhatsAppExportParseError) throw error;
-    console.error("WhatsApp ZIP parser diagnostic:", error);
     throw new WhatsAppExportParseError("ZIP_INVALID", "The ZIP could not be safely read.");
   } finally {
     zipFile.close();
