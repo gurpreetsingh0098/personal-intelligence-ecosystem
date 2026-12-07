@@ -337,7 +337,7 @@ function buildMessages(rawText: string): {
     if (!current) return;
     const sequence = messages.length;
     const fingerprint = sha256(
-      `${sequence}\\0${current.rawTimestamp}\\0${current.senderLabel ?? ""}\\0${current.rawText}`,
+      `${sequence}\0${current.rawTimestamp}\0${current.senderLabel ?? ""}\0${current.rawText}`,
     );
     messages.push({
       sequence,
@@ -367,7 +367,7 @@ function buildMessages(rawText: string): {
         rawText: sender.rawText,
       };
     } else if (current) {
-      current.rawText += `\\n${line}`;
+      current.rawText += `\n${line}`;
     } else if (line.length > 0) {
       preambleLines += 1;
     }
@@ -378,7 +378,7 @@ function buildMessages(rawText: string): {
   let duplicateMessageCount = 0;
   for (const message of messages) {
     const signature =
-      `${message.rawTimestamp ?? ""}\\0${message.senderLabel ?? ""}\\0${message.rawText}`;
+      `${message.rawTimestamp ?? ""}\0${message.senderLabel ?? ""}\0${message.rawText}`;
     if (signatures.has(signature)) duplicateMessageCount += 1;
     else signatures.add(signature);
   }
