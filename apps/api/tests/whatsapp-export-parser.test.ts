@@ -107,7 +107,10 @@ describe("WhatsApp text export parser", () => {
       code: "EXPORT_EMPTY",
     });
     await expect(
-      parseWhatsAppExportBuffer(Buffer.from("WhatsApp export with no timestamped messages.\n", "utf8"), "empty.txt"),
+      parseWhatsAppExportBuffer(
+        Buffer.from("WhatsApp export with no timestamped messages.\n", "utf8"),
+        "empty.txt",
+      ),
     ).rejects.toMatchObject({
       code: "EXPORT_EMPTY",
     });
