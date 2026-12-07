@@ -111,18 +111,18 @@ export default function WhatsAppImportDialog({
     selectFile(candidate);
   }
 
-  function handleDragOver(event: DragEvent<HTMLDivElement>) {
+  function handleDragOver(event: DragEvent<HTMLFieldSetElement>) {
     event.preventDefault();
     if (busy === "idle") setDragging(true);
   }
 
-  function handleDragLeave(event: DragEvent<HTMLDivElement>) {
+  function handleDragLeave(event: DragEvent<HTMLFieldSetElement>) {
     const nextTarget = event.relatedTarget;
     if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) return;
     setDragging(false);
   }
 
-  function handleDrop(event: DragEvent<HTMLDivElement>) {
+  function handleDrop(event: DragEvent<HTMLFieldSetElement>) {
     event.preventDefault();
     setDragging(false);
     if (busy !== "idle") return;
@@ -157,7 +157,9 @@ export default function WhatsAppImportDialog({
       const result = await commitWhatsAppExport(file, idempotencyKey);
       onImported(result);
     } catch (commitError) {
-      setError(commitError instanceof Error ? commitError.message : "The WhatsApp import could not be committed.");
+      setError(
+        commitError instanceof Error ? commitError.message : "The WhatsApp import could not be committed.",
+      );
     } finally {
       setBusy("idle");
     }
@@ -233,7 +235,9 @@ export default function WhatsAppImportDialog({
             <span className="whatsapp-file-symbol" aria-hidden="true">FILE</span>
             <div>
               <strong>{file.name}</strong>
-              <span>{formatBytes(file.size)} · {file.name.toLowerCase().endsWith(".zip") ? "ZIP archive" : "Text export"}</span>
+              <span>
+                {formatBytes(file.size)} · {file.name.toLowerCase().endsWith(".zip") ? "ZIP archive" : "Text export"}
+              </span>
             </div>
             <button
               className="dialog-close"
@@ -252,7 +256,11 @@ export default function WhatsAppImportDialog({
           </div>
         ) : null}
 
-        {error ? <p className="form-error" role="alert">{error}</p> : null}
+        {error ? (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        ) : null}
 
         {preview ? (
           <section className="whatsapp-preview" aria-label="WhatsApp export preview">
@@ -317,7 +325,9 @@ export default function WhatsAppImportDialog({
             </div>
 
             {!canImport ? (
-              <p className="form-error">This export does not contain any importable messages or attachments.</p>
+              <p className="form-error">
+                This export does not contain any importable messages or attachments.
+              </p>
             ) : null}
           </section>
         ) : null}
