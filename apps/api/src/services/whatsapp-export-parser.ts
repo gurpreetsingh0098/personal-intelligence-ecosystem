@@ -336,7 +336,8 @@ function buildMessages(rawText: string): {
   duplicateMessageCount: number;
   warnings: WhatsAppImportWarning[];
 } {
-  const normalizedText = rawText.replace(/\r\n?/g, "\n");
+  // A final line terminator closes the last file line; it is not message-body content.
+  const normalizedText = rawText.replace(/\r\n?/g, "\n").replace(/\n$/u, "");
   const messages: ParsedWhatsAppMessage[] = [];
   let preambleLines = 0;
   let current: {

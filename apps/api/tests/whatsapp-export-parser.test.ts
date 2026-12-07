@@ -184,11 +184,13 @@ describe("WhatsApp text export parser", () => {
     const text = [
       "31/12/2025, 10:00 - Ada: Save this https://example.com/item",
       "31/12/2025, 10:00 - Ada: Save this https://example.com/item",
-    ].join("\n");
+    ].join("\n") + "\n";
     const parsed = await parseWhatsAppExportBuffer(Buffer.from(text, "utf8"), "export.txt");
     expect(parsed.messages).toHaveLength(2);
     expect(parsed.messages[0]?.sequence).toBe(0);
     expect(parsed.messages[1]?.sequence).toBe(1);
+    expect(parsed.messages[0]?.rawText).toBe("Save this https://example.com/item");
+    expect(parsed.messages[1]?.rawText).toBe(parsed.messages[0]?.rawText);
     expect(parsed.messages[0]?.fingerprint).not.toBe(parsed.messages[1]?.fingerprint);
     expect(parsed.duplicateMessageCount).toBe(1);
   });
