@@ -1,4 +1,9 @@
 import type { CaptureResultDto, CreateCaptureInput } from "@pie/contracts/capture";
+import type { WhatsAppImportCommitResponseDto, WhatsAppImportPreviewResponseDto } from "@pie/contracts/whatsapp-import";
+import {
+  whatsappImportCommitResponseSchema,
+  whatsappImportPreviewResponseSchema,
+} from "@pie/contracts/whatsapp-import";
 import { captureResultSchema } from "@pie/contracts/capture";
 import type {
   CreatorCollectionDto,
@@ -340,5 +345,62 @@ export function reorderCreatorCollection(
     `/api/creator-collections/${encodeURIComponent(collectionId)}/order`,
     creatorLabelActionResponseSchema,
     { method: "PATCH", body: JSON.stringify({ creatorIds }) },
+  );
+}
+
+
+async function uploadWhatsAppExport<T>(
+  path: string,
+  file: File,
+  schema: RuntimeSchema<T>,
+  idempotencyKey?: string,
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(endpoint(path), {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/octet-stream",
+        "X-File-Name": encodeURIComponent(file.name),
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
+      body: file,
+    });
+  } catch {
+    throw new Error("The WhatsApp export could not be uploaded. Check that the application API is running.");
+  }
+
+  const payload: unknown = await response.json().catch(() => undefined);
+  if (!response.ok) {
+    throw new Error(
+      getErrorMessage(payload) ?? "The WhatsApp import request failed. Try again or check the server logs.",
+    );
+  }
+
+  try {
+    return schema.parse(payload);
+  } catch {
+    throw new Error("The API returned WhatsApp import data that does not match the shared response contract.");
+  }
+}
+
+export function previewWhatsAppExport(file: File): Promise<WhatsAppImportPreviewResponseDto> {
+  return uploadWhatsAppExport(
+    "/api/imports/whatsapp/preview",
+    file,
+    whatsappImportPreviewResponseSchema,
+  );
+}
+
+export function commitWhatsAppExport(
+  file: File,
+  idempotencyKey: string,
+): Promise<WhatsAppImportCommitResponseDto> {
+  return uploadWhatsAppExport(
+    "/api/imports/whatsapp/commit",
+    file,
+    whatsappImportCommitResponseSchema,
+    idempotencyKey,
   );
 }

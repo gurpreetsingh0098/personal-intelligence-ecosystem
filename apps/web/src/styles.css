@@ -506,3 +506,58 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .creator-collection-selection, .creator-collection-current-membership { align-items: flex-start; flex-direction: column; }
   .creator-collection-assign-form select { flex: 1 1 100%; }
 }
+
+/* WhatsApp export import */
+.heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; }
+.heading-import { min-height: 39px; }
+.heading-import span { font-size: 16px; line-height: 1; }
+.whatsapp-import-dialog { width: min(100%, 720px); max-height: min(88vh, 900px); overflow-y: auto; overscroll-behavior: contain; }
+.whatsapp-import-intro { margin: -7px 0 18px; color: #7e8994; font-size: 11px; line-height: 1.65; }
+.whatsapp-dropzone { position: relative; display: grid; justify-items: center; gap: 8px; padding: 24px 18px; border: 1px dashed #cfd4e1; border-radius: 12px; color: #48525f; background: #fafbfe; text-align: center; transition: border-color .15s ease, background .15s ease; }
+.whatsapp-dropzone.is-dragging { border-color: var(--accent); background: #f3f2ff; }
+.whatsapp-dropzone-icon { display: grid; width: 39px; height: 39px; place-items: center; border-radius: 12px; color: var(--accent); background: #eeedff; font-size: 23px; }
+.whatsapp-dropzone strong { font-size: 12px; font-weight: 650; }
+.whatsapp-dropzone small { color: #99a2ad; font-size: 9px; }
+.whatsapp-file-input { display: none; }
+.whatsapp-selected-file { display: flex; align-items: center; gap: 11px; padding: 11px 12px; margin-top: 12px; border: 1px solid #e7eaf0; border-radius: 9px; background: #fff; }
+.whatsapp-selected-file > div { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.whatsapp-selected-file strong { overflow: hidden; color: #46515e; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.whatsapp-selected-file span { color: #929ca7; font-size: 9px; }
+.whatsapp-file-symbol { display: grid; width: 35px; height: 35px; flex: 0 0 auto; place-items: center; border-radius: 8px; color: #625bc2; background: #f0efff; font-size: 8px; font-weight: 800; letter-spacing: .06em; }
+.whatsapp-preview { padding-top: 19px; margin-top: 18px; border-top: 1px solid #edf0f3; }
+.whatsapp-preview-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+.whatsapp-preview-heading h3 { margin: 5px 0 3px; color: #364150; font-size: 15px; font-weight: 650; }
+.whatsapp-preview-heading p:last-child { margin: 0; color: #8d98a4; font-size: 9px; }
+.whatsapp-preview-format { padding: 5px 8px; border-radius: 6px; color: #657080; background: #f2f4f7; font-size: 8px; font-weight: 750; letter-spacing: .08em; }
+.whatsapp-preview-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.whatsapp-preview-stats > div { display: grid; gap: 4px; padding: 11px 10px; border: 1px solid #edf0f4; border-radius: 8px; background: #fcfcfd; }
+.whatsapp-preview-stats strong { color: #394453; font-size: 17px; font-weight: 650; letter-spacing: -.03em; }
+.whatsapp-preview-stats span { color: #8e98a4; font-size: 8px; }
+.whatsapp-preview-warnings { padding: 10px 12px; margin-top: 12px; border: 1px solid #f1e4c8; border-radius: 8px; color: #806b43; background: #fffaf0; }
+.whatsapp-preview-warnings strong, .whatsapp-preview-warnings p { font-size: 9px; }
+.whatsapp-preview-warnings p { margin: 5px 0 0; }
+.whatsapp-preview-clean { color: #598168; font-size: 9px; }
+.whatsapp-attachment-preview, .whatsapp-message-preview { margin-top: 16px; }
+.whatsapp-attachment-preview h4, .whatsapp-message-preview h4 { margin: 0 0 8px; color: #536070; font-size: 10px; font-weight: 700; }
+.whatsapp-attachment-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 9px; border-top: 1px solid #f0f2f5; color: #667281; font-size: 9px; }
+.whatsapp-attachment-row span { min-width: 0; overflow-wrap: anywhere; }
+.whatsapp-attachment-row small { flex: 0 0 auto; color: #9aa3ad; font-size: 8px; }
+.whatsapp-message-preview { overflow: hidden; border: 1px solid #edf0f4; border-radius: 9px; }
+.whatsapp-message-preview h4 { padding: 10px 11px 0; }
+.whatsapp-message-row { padding: 10px 11px; border-top: 1px solid #f0f2f5; }
+.whatsapp-message-row > div { display: flex; justify-content: space-between; gap: 12px; color: #697585; font-size: 9px; }
+.whatsapp-message-row small { color: #9aa3ad; text-align: right; }
+.whatsapp-message-row p { margin: 7px 0 0; color: #546171; font-size: 9px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.whatsapp-dialog-footer { position: sticky; bottom: -24px; padding-bottom: 3px; background: #fff; }
+.primary-button:disabled, .secondary-button:disabled { opacity: .58; cursor: not-allowed; transform: none; box-shadow: none; }
+@media (max-width: 680px) {
+  .heading-actions { width: 100%; justify-content: flex-start; }
+  .heading-import, .heading-capture { min-height: 36px; flex: 1 1 auto; }
+  .whatsapp-import-dialog { max-height: 90vh; padding: 19px; }
+  .whatsapp-preview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .whatsapp-attachment-row, .whatsapp-message-row > div { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .whatsapp-message-row small { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .whatsapp-dropzone { transition: none; }
+}
