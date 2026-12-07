@@ -742,7 +742,9 @@ export default function App() {
       </section>
 
       {captureOpen ? <CaptureDialog onClose={closeCapture} onCreated={handleCaptureCreated} /> : null}
-      {whatsAppImportOpen ? <WhatsAppImportDialog onClose={closeWhatsAppImport} onImported={handleWhatsAppImported} /> : null}
+      {whatsAppImportOpen ? (
+        <WhatsAppImportDialog onClose={closeWhatsAppImport} onImported={handleWhatsAppImported} />
+      ) : null}
     </main>
   );
 }
