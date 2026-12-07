@@ -30,10 +30,11 @@ jobs:
       - name: Resolve exact workspace dependency versions
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-      - name: Verify dependency graph and locked installation
-        run: |
-          npm ls --workspace=@pie/api yauzl @types/yauzl --depth=0
-          npm ci --no-audit --no-fund
+      - name: Verify locked installation
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify pinned ZIP dependency versions
+        run: npm ls yauzl @types/yauzl --workspace=apps/api --depth=0
 
       - name: Commit generated lockfile
         run: |
