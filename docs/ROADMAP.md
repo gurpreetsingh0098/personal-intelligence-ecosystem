@@ -61,17 +61,44 @@
 
 **Creator labels slice:** user-defined labels, six bounded color tokens, creator assignment/removal, label management and label-based directory filtering are implemented on the existing MariaDB/Kysely, Express and React stack. Deleting a label removes its assignments only; it does not delete creator identities, attribution records or saved content. Saved creator collections/groupings remain separate roadmap work.
 
-## Priority 0 — Visual-first personal library (next implementation milestone)
+## Priority 0 — WhatsApp-first visual personal library (next implementation milestone)
 
 **Status:** Approved for autonomous, ticket-driven implementation. This is the next product-delivery priority after the current foundation work; it precedes Phase 2 multimodal understanding and the broader Phase 3 connector expansion. Keep the existing Docker-first runtime, local-first data ownership, provenance and reuse-first policy.
 
 **Parent specification:** [#38 — Visual media timeline, platform embeds and recoverable capture removal](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/38).
 
+**Top product objective:** deliver the WhatsApp-to-PIE capture path: source messages with multiple links and optional instructions become durable message bundles, safely processed content items and an Instagram-inspired chronological library. User input is required only to provide an export or explicitly share content / configure an optional connector; routine capture and reversible local-library actions should run without per-item decisions.
+
+**WhatsApp-first parent specification:** [#52 — WhatsApp-first capture-to-visual content library](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/52). The approved architecture and execution plan are [the product specification](superpowers/specs/2026-12-07-whatsapp-first-content-library.md), [the implementation plan](superpowers/plans/2026-12-07-whatsapp-first-content-library.md) and [ADR 0017 — WhatsApp export-first capture](decisions/0017-whatsapp-export-first-capture.md).
+
+### WhatsApp-to-library delivery order
+
+1. **WhatsApp export import — [#53](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/53) (P0).** Import user-exported chat text and optional included media. Persist source-message envelopes, source timestamp, sender display label, raw text, multiple ordered links, attachments and import provenance. Preview safely before commit; make re-import/retry idempotent.
+2. **Visual Timeline — [#42](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/42) (P0).** Extend the existing Wall/List library, grouping multiple content cards under their originating message. Sort by original source-message timestamp (newest first), not the time PIE imported or processed it; retain ingestion time separately. Use stable ordering for equal or uncertain timestamps.
+3. **Local AI interpretation — [#54](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/issues/54) (P0).** Interpret an optional message instruction as a schema-validated action plan scoped only to the message's links/attachments. Automatically run only reversible, allowlisted local-library actions and retain evidence/provenance. Reuse #39's durable job history.
+4. **Official platform cards — [#43](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/issues/43) and [#44](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/issues/44) (P0).** Use official Meta public embeds and the official YouTube player. Other sources receive provider adapters only after separate review or a source-link fallback.
+5. **Optional ongoing intake — [#55](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/issues/55) (P1).** Add a local share target first, then an explicitly configured 1:1 WhatsApp Business webhook or eligible official Groups API adapter. This is never a prerequisite for archive import or the visual library.
+
+### Locked WhatsApp and AI defaults
+
+- The baseline is WhatsApp's user-initiated **Export chat** flow, with or without media. A WhatsApp export is not a restorable chat backup and may not contain all historical media. No linked WhatsApp account is needed for the first release.
+- Do not use Baileys, whatsapp-web.js, browser session automation, QR login scraping, local WhatsApp database parsing or private endpoints. The official Groups API is a conditional business capability, not a general reader for existing personal groups.
+- Reuse MariaDB/Kysely, content_items/source_records, the current content-addressed AssetStore and #39's processing-job/event model. Keep binary files out of database rows and queue payloads.
+- Use a streaming ZIP reader behind a bounded parser adapter. Current candidate: yauzl 3.4.0 plus @types/yauzl 3.4.0 (MIT); pin only after the implementation-time dependency/security review. Reject traversal, symlinks, conflicting paths, archive bombs and unbounded expanded data.
+- Use the existing local Ollama runtime with JSON-Schema structured outputs and Zod validation. Do not add a generic agent framework for a finite set of local actions; do not send private chat content to a cloud model by default.
+- Treat messages, webpages, captions, transcripts, OCR and model results as untrusted data. AI may not create tools, widen scope, call arbitrary URLs or run external actions.
+- Capture and preserve source data before AI runs. If Ollama is unavailable or the instruction is ambiguous, capture still succeeds and AI work remains deferred or needs_review.
+- Reuse ADR 0011's SSRF-restricted public text extraction, #41 safe local-media processing, #43 Meta embeds and #44 YouTube player. Do not download arbitrary third-party audiovisual content.
+- Activate BullMQ/Valkey background workers only after ADR 0004's local Windows/Docker validation gate is actually complete.
+
+**Existing issue alignment:** #53 creates the source-message data seam; #42 owns the visual browsing surface; #54 owns constrained AI interpretation; #43/#44 own official provider previews; #55 is optional. Continue existing PRs/issues #39, #40, #41 and #37 in their current scope. Do not recreate their code or make an unrelated roadmap task block their existing acceptance work.
+
+
 ### Delivery sequence
 
 1. **Recoverable capture lifecycle — [#40](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/40) (P0).** Implement soft removal, Undo, Trash and Restore using the existing `deleted_at` lifecycle. Preserve source provenance, asset metadata and physical bytes. Permanent deletion remains out of scope.
 2. **Safe local media — [#41](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/41) (P0, parallel with #40).** Validate actual image/video signatures and resource bounds; preserve originals; generate safe image thumbnails/video posters; implement bounded video Range delivery and ordered, accessible image slideshow.
-3. **Visual Timeline — [#42](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/42) (P0, after #41).** Add a media-aware paginated API and responsive date-grouped masonry Wall with a List alternative, search, filters, detail/lightbox, provenance and accessible states.
+3. **Visual Timeline — [#42](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/42) (P0, after #41).** Add a media-aware paginated API and responsive date-grouped masonry Wall with a List alternative, search, filters, detail/lightbox, provenance and accessible states. Integrate source-message bundles from #53; order them by original source-message timestamp, keep import time separate, and preserve message-to-card ordering.
 4. **Instagram + Threads — [#43](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/43) (P0, after #42).** Add Threads classification and official Meta public embeds behind strict isolation, allowlists, lazy activation, rate limits and robust fallback.
 5. **YouTube — [#44](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/44) (P0, after #42; parallel with #43).** Add recognized video cards and the official YouTube player, activated by the user, retaining provider controls and policy-compliant metadata behavior.
 
@@ -114,7 +141,8 @@
 
 - [ ] Telegram capture bot (evaluate grammY).
 - [ ] Discord bot for explicitly authorized servers/channels (evaluate discord.js).
-- [ ] WhatsApp share-to-capture and supported exports.
+- [ ] WhatsApp group-export importer and source-message bundles — [#53](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/53) (promoted to P0 under #52).
+- [ ] Optional local share target / supported WhatsApp Business intake — [#55](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/issues/55) (P1; not required for the archive workflow).
 - [ ] Browser extension / share target (evaluate WXT).
 - [ ] Additional platform adapters based on official API access and permitted acquisition methods.
 - [ ] Extend each authorized connector to emit stable platform creator IDs, profile snapshots and role-aware attributions through the shared creator contract.
