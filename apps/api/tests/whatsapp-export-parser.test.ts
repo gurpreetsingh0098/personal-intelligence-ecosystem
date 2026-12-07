@@ -5,7 +5,7 @@ import {
 } from "../src/services/whatsapp-export-parser.js";
 
 async function fixture(name: string): Promise<Buffer> {
-  return readFile(new URL("./fixtures/whatsapp-export/" + name, import.meta.url));
+  return readFile(new URL(`./fixtures/whatsapp-export/${name}`, import.meta.url));
 }
 
 describe("WhatsApp text export parser", () => {
