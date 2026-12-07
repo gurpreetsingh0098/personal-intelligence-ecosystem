@@ -213,7 +213,9 @@ export default function App() {
             : `Saved ${savedCount - duplicateCount} of ${savedCount} shared links to your library.`,
       );
     } else if (shareStatus === "failed") {
-      setNotice("PIE could not receive this share. Check that your private PIE address is reachable, then share again.");
+      setNotice(
+        "PIE could not receive this share. Check that your private PIE address is reachable, then share again.",
+      );
     }
 
     params.delete("share");

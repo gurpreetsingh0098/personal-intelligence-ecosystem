@@ -1,15 +1,15 @@
-self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+globalThis.addEventListener("install", (event) => {
+  event.waitUntil(globalThis.skipWaiting());
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+globalThis.addEventListener("activate", (event) => {
+  event.waitUntil(globalThis.clients.claim());
 });
 
-self.addEventListener("fetch", (event) => {
+globalThis.addEventListener("fetch", (event) => {
   const requestUrl = new URL(event.request.url);
   if (
-    requestUrl.origin !== self.location.origin ||
+    requestUrl.origin !== globalThis.location.origin ||
     requestUrl.pathname !== "/share-target" ||
     event.request.method !== "POST"
   ) {
@@ -34,15 +34,15 @@ async function handleShare(request) {
       throw new Error("The share did not contain text or a link.");
     }
 
-    const response = await fetch("/api/captures/share", {
+    const response = await globalThis.fetch("/api/captures/share", {
       method: "POST",
       headers: {
         Accept: "application/json",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
       },
       credentials: "same-origin",
       cache: "no-store",
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
@@ -56,12 +56,15 @@ async function handleShare(request) {
     }
 
     const duplicates = captures.filter((capture) => capture.duplicate === true).length;
-    const destination = new URL("/", self.location.origin);
+    const destination = new globalThis.URL("/", globalThis.location.origin);
     destination.searchParams.set("share", "success");
     destination.searchParams.set("count", String(captures.length));
     destination.searchParams.set("duplicates", String(duplicates));
-    return Response.redirect(destination.toString(), 303);
+    return globalThis.Response.redirect(destination.toString(), 303);
   } catch {
-    return Response.redirect(new URL("/?share=failed", self.location.origin).toString(), 303);
+    return globalThis.Response.redirect(
+      new globalThis.URL("/?share=failed", globalThis.location.origin).toString(),
+      303,
+    );
   }
 }
