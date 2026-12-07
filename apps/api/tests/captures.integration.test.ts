@@ -246,9 +246,18 @@ describe("POST /api/captures", () => {
 describe("POST /api/imports/whatsapp/preview", () => {
   async function libraryCounts() {
     const [content, sources, assets] = await Promise.all([
-      db.selectFrom("content_items").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
-      db.selectFrom("source_records").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
-      db.selectFrom("assets").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db
+        .selectFrom("content_items")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("source_records")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("assets")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
     ]);
     return { content: Number(content.total), sources: Number(sources.total), assets: Number(assets.total) };
   }

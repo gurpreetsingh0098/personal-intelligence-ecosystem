@@ -71,12 +71,7 @@ export function createApp(dependencies: AppDependencies) {
         return;
       }
 
-      if (
-        error &&
-        typeof error === "object" &&
-        "status" in error &&
-        error.status === 413
-      ) {
+      if (error && typeof error === "object" && "status" in error && error.status === 413) {
         response.status(413).json({
           error: { code: "PAYLOAD_TOO_LARGE", message: "Request body exceeds the configured size limit." },
         });

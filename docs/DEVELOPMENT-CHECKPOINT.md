@@ -1,11 +1,11 @@
 ## Active task guard
 
 - **Agent execution:** RUNNING — P0 WhatsApp export importer (#53), continuing on existing PR #59.
-- **Scope:** first read-only binary archive preview API and its shared response contract; no durable commit or import-batch persistence yet.
+- **Scope:** first read-only binary archive preview API and its shared response contract; durable import commit and batch/message persistence remain later #53 slices.
 - **Branch / PR:** `feature/53-whatsapp-export-import` / [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), OPEN / DRAFT.
-- **Last exact head:** `24034aad7c9a59540e5cb1a56194a7d71b99395a`. In [run 47756048445](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47756048445), Python/Ruff, Windows asset-store and Docker Compose (including paired DB/asset backup-restore) passed. TypeScript stopped at Biome lint on a regex containing escaped control-code ranges in filename validation. The failing rule was `lint/suspicious/noControlCharactersInRegex`; no test/type/build failure was reached in that job.
-- **In-flight correction:** replace the control-character regex with an explicit Unicode code-point predicate that rejects slash, backslash, C0 controls and DEL while retaining extension/length checks. Do not weaken or suppress the lint rule.
-- **Next action:** run the full four-job matrix on the corrected head. Fix any subsequent compile/integration errors from their actual logs, then continue #53's durable batch/source-message/ordered-link commit path.
+- **Last exact head:** `29b999c8d8c21f7bdc8bd383c20cc7b9f4b0b7b1`. In [run 47756309328](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47756309328), Python/Ruff, Windows asset-store and Docker Compose including paired DB/asset backup-restore passed. TypeScript lint passed after replacing the control-range regex; the subsequent formatter check failed on three layout-only differences in `apps/api/src/app.ts`, `apps/api/src/routes/whatsapp-imports.ts` and `apps/api/tests/captures.integration.test.ts`.
+- **In-flight correction:** apply the exact Biome formatting for the status guard, unsupported-media response object and three database-count queries. No behavior change, check suppression or product test change is intended.
+- **Next action:** rerun all four required CI jobs on the formatted exact head; diagnose any later typecheck, build or MariaDB test failures from actual logs before proceeding to the durable import commit slice.
 
 
 ## Repository snapshot

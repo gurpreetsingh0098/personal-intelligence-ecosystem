@@ -73,7 +73,10 @@ export function createWhatsAppImportsRouter(): Router {
 
       if (!Buffer.isBuffer(request.body)) {
         response.status(415).json({
-          error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Upload the export as application/octet-stream." },
+          error: {
+            code: "UNSUPPORTED_MEDIA_TYPE",
+            message: "Upload the export as application/octet-stream.",
+          },
         });
         return;
       }
