@@ -297,7 +297,9 @@ export default function WhatsAppImportDialog({
                 {preview.attachments.slice(0, 6).map((attachment) => (
                   <div className="whatsapp-attachment-row" key={`${attachment.filename}-${attachment.sha256}`}>
                     <span>{attachment.filename}</span>
-                    <small>{formatBytes(attachment.byteSize)} · {attachment.association}</small>
+                    <small>
+                      {formatBytes(attachment.byteSize)} · {attachment.association}
+                    </small>
                   </div>
                 ))}
                 {preview.attachments.length > 6 ? (
