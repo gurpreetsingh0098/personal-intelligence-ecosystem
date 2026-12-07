@@ -22,6 +22,14 @@ import {
 } from "../src/services/creator-service.js";
 import { createDatabase } from "../src/db/database.js";
 import { migrateDatabase } from "../src/db/migrate.js";
+import {
+  completeProcessingJob,
+  createProcessingJob,
+  failProcessingJob,
+  retryProcessingJob,
+  startProcessingJob,
+  updateProcessingJobProgress,
+} from "../src/services/processing-job-service.js";
 
 const db = createDatabase(appConfig);
 const lockDb = createDatabase(appConfig);
@@ -134,6 +142,8 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.deleteFrom("processing_job_events").execute();
+  await db.deleteFrom("processing_jobs").execute();
   await db.deleteFrom("creator_collection_members").execute();
   await db.deleteFrom("creator_collections").execute();
   await db.deleteFrom("content_creator_attributions").execute();
@@ -260,6 +270,28 @@ describe("POST /api/inbox/:id/extract", () => {
     const response = await request(app).post(`/api/inbox/${capture.body.item.id}/extract`);
 
     expect(response.status).toBe(201);
+    expect(response.body.job).toMatchObject({
+      jobType: "web_extraction",
+      status: "succeeded",
+      attemptCount: 1,
+      progressPercent: 100,
+      resultRef: response.body.extraction.id,
+    });
+
+    const jobs = await request(app).get("/api/jobs?status=succeeded&limit=10");
+    expect(jobs.status).toBe(200);
+    expect(jobs.body.total).toBe(1);
+    expect(jobs.body.jobs[0].id).toBe(response.body.job.id);
+
+    const jobDetail = await request(app).get(`/api/jobs/${response.body.job.id}`);
+    expect(jobDetail.status).toBe(200);
+    expect(jobDetail.body.job.id).toBe(response.body.job.id);
+    expect(jobDetail.body.events.map((event: { eventType: string }) => event.eventType)).toEqual([
+      "created",
+      "started",
+      "succeeded",
+    ]);
+
     expect(response.body.extraction).toMatchObject({
       sourceUrl: "https://example.com/article",
       finalUrl: "https://example.com/article",
@@ -318,6 +350,37 @@ describe("POST /api/inbox/:id/extract", () => {
       .where("content_id", "=", capture.body.item.id)
       .executeTakeFirstOrThrow();
     expect(captureSource.sender_label).toBe("Forwarded by user");
+  });
+
+  it("returns the same completed job for a repeated idempotency key", async () => {
+    const capture = await request(app).post("/api/captures").send({
+      url: "https://example.com/idempotent-extraction",
+    });
+    expect(capture.status).toBe(201);
+    const idempotencyKey = randomUUID();
+
+    const first = await request(app)
+      .post(`/api/inbox/${capture.body.item.id}/extract`)
+      .set("Idempotency-Key", idempotencyKey);
+    expect(first.status).toBe(201);
+    expect(first.body.job.status).toBe("succeeded");
+
+    const second = await request(app)
+      .post(`/api/inbox/${capture.body.item.id}/extract`)
+      .set("Idempotency-Key", idempotencyKey);
+    expect(second.status).toBe(200);
+    expect(second.body.duplicate).toBe(true);
+    expect(second.body.job.id).toBe(first.body.job.id);
+    expect(second.body.extraction.id).toBe(first.body.extraction.id);
+
+    const [jobs, extractions, events] = await Promise.all([
+      db.selectFrom("processing_jobs").selectAll().where("content_id", "=", capture.body.item.id).execute(),
+      db.selectFrom("web_extractions").selectAll().where("content_id", "=", capture.body.item.id).execute(),
+      db.selectFrom("processing_job_events").selectAll().where("job_id", "=", first.body.job.id).execute(),
+    ]);
+    expect(jobs).toHaveLength(1);
+    expect(extractions).toHaveLength(1);
+    expect(events.map((event) => event.event_type)).toEqual(["created", "started", "succeeded"]);
   });
 
   it("does not invent a creator account when the webpage has no author metadata", async () => {
@@ -458,6 +521,16 @@ describe("POST /api/inbox/:id/extract", () => {
     const response = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
     expect(response.status).toBe(502);
     expect(response.body.error.code).toBe("INVALID_PROCESSOR_RESPONSE");
+    expect(response.body.job).toMatchObject({
+      status: "failed",
+      errorCode: "INVALID_PROCESSOR_RESPONSE",
+    });
+    const failedJobDetail = await request(app).get(`/api/jobs/${response.body.job.id}`);
+    expect(failedJobDetail.body.events.map((event: { eventType: string }) => event.eventType)).toEqual([
+      "created",
+      "started",
+      "failed",
+    ]);
     expect(
       await db
         .selectFrom("web_extractions")
@@ -606,6 +679,179 @@ describe("POST /api/inbox/:id/extract", () => {
     const response = await request(app).post(`/api/inbox/${randomUUID()}/extract`);
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe("durable processing job state transitions", () => {
+  it("records ordered progress, failure, bounded retry and completion history", async () => {
+    const capture = await request(app).post("/api/captures").send({
+      url: "https://example.com/job-state-machine",
+    });
+    expect(capture.status).toBe(201);
+
+    const created = await createProcessingJob(db, {
+      contentId: capture.body.item.id,
+      jobType: "web_extraction",
+      idempotencyKey: randomUUID(),
+      maxAttempts: 2,
+    });
+    expect(created.duplicate).toBe(false);
+    expect(created.job.status).toBe("queued");
+
+    const started = await startProcessingJob(db, created.job.id);
+    expect(started.attemptCount).toBe(1);
+    expect(started.status).toBe("running");
+
+    const progress = await updateProcessingJobProgress(db, created.job.id, 36, "Reading article");
+    expect(progress.progressPercent).toBe(36);
+    expect(progress.progressMessage).toBe("Reading article");
+
+    const failed = await failProcessingJob(
+      db,
+      created.job.id,
+      "TEMPORARY_FAILURE",
+      "The processor timed out.",
+    );
+    expect(failed.status).toBe("failed");
+    expect(failed.errorCode).toBe("TEMPORARY_FAILURE");
+
+    const queued = await retryProcessingJob(db, created.job.id);
+    expect(queued.status).toBe("queued");
+    expect(queued.attemptCount).toBe(1);
+    expect(queued.errorCode).toBeNull();
+
+    const restarted = await startProcessingJob(db, created.job.id);
+    expect(restarted.attemptCount).toBe(2);
+    const succeeded = await completeProcessingJob(db, created.job.id, randomUUID());
+    expect(succeeded.status).toBe("succeeded");
+    expect(succeeded.progressPercent).toBe(100);
+
+    const detail = await request(app).get(`/api/jobs/${created.job.id}`);
+    expect(detail.status).toBe(200);
+    expect(
+      detail.body.events.map((event: { eventType: string; eventSequence: number }) => [
+        event.eventSequence,
+        event.eventType,
+      ]),
+    ).toEqual([
+      [1, "created"],
+      [2, "started"],
+      [3, "progress"],
+      [4, "failed"],
+      [5, "retry_scheduled"],
+      [6, "started"],
+      [7, "succeeded"],
+    ]);
+  });
+
+  it("retries a failed extraction through the durable job API", async () => {
+    const capture = await request(app).post("/api/captures").send({
+      url: "https://example.com/retry-extraction",
+    });
+    expect(capture.status).toBe(201);
+
+    const invalidExtractor = {
+      async extract(url: string) {
+        return {
+          sourceUrl: url,
+          finalUrl: url,
+          extractor: "trafilatura" as const,
+          extractorVersion: "2.4.0",
+          title: "Invalid article checksum",
+          author: null,
+          authorProfiles: [],
+          publishedDate: null,
+          language: "en",
+          text: articleText,
+          wordCount: articleText.trim().split(/\s+/).length,
+          contentSha256: "0".repeat(64),
+        };
+      },
+    };
+    const isolatedApp = createApp({
+      db,
+      webOrigin: appConfig.WEB_ORIGIN,
+      assetStorage,
+      assetMaxBytes: 64,
+      webExtractor: invalidExtractor,
+    });
+    const failed = await request(isolatedApp).post(`/api/inbox/${capture.body.item.id}/extract`);
+    expect(failed.status).toBe(502);
+    expect(failed.body.job.status).toBe("failed");
+
+    const retried = await request(app).post(`/api/jobs/${failed.body.job.id}/retry`);
+    expect(retried.status).toBe(200);
+    expect(retried.body.job.status).toBe("succeeded");
+    expect(retried.body.job.attemptCount).toBe(2);
+    expect(retried.body.extraction.title).toBe("Example article");
+
+    const detail = await request(app).get(`/api/jobs/${failed.body.job.id}`);
+    expect(detail.body.events.map((event: { eventType: string }) => event.eventType)).toEqual([
+      "created",
+      "started",
+      "failed",
+      "retry_scheduled",
+      "started",
+      "succeeded",
+    ]);
+  });
+
+  it("summarizes and lists jobs inside the requested date range", async () => {
+    const capture = await request(app).post("/api/captures").send({
+      url: "https://example.com/activity-summary",
+    });
+    expect(capture.status).toBe(201);
+    const created = await createProcessingJob(db, {
+      contentId: capture.body.item.id,
+      jobType: "web_extraction",
+      idempotencyKey: randomUUID(),
+    });
+    const cancelled = await request(app).post(`/api/jobs/${created.job.id}/cancel`);
+    expect(cancelled.status).toBe(200);
+
+    const from = new Date(Date.now() - 60_000).toISOString();
+    const to = new Date(Date.now() + 60_000).toISOString();
+    const summary = await request(app).get("/api/jobs/summary").query({ from, to });
+    expect(summary.status).toBe(200);
+    expect(summary.body).toMatchObject({
+      total: 1,
+      queued: 0,
+      running: 0,
+      succeeded: 0,
+      failed: 0,
+      cancelled: 1,
+    });
+
+    const list = await request(app).get("/api/jobs").query({ from, to, status: "cancelled" });
+    expect(list.status).toBe(200);
+    expect(list.body.total).toBe(1);
+    expect(list.body.jobs[0].id).toBe(created.job.id);
+
+    const reversed = await request(app).get("/api/jobs/summary").query({ from: to, to: from });
+    expect(reversed.status).toBe(400);
+    expect(reversed.body.error.code).toBe("INVALID_DATE_RANGE");
+  });
+
+  it("cancels a queued job without claiming an attempt", async () => {
+    const capture = await request(app).post("/api/captures").send({
+      url: "https://example.com/cancel-queued-job",
+    });
+    expect(capture.status).toBe(201);
+    const created = await createProcessingJob(db, {
+      contentId: capture.body.item.id,
+      jobType: "web_extraction",
+      idempotencyKey: randomUUID(),
+    });
+
+    const response = await request(app).post(`/api/jobs/${created.job.id}/cancel`);
+    expect(response.status).toBe(200);
+    expect(response.body.job.status).toBe("cancelled");
+    expect(response.body.job.attemptCount).toBe(0);
+    const detail = await request(app).get(`/api/jobs/${created.job.id}`);
+    expect(detail.body.events.map((event: { eventType: string }) => event.eventType)).toEqual([
+      "created",
+      "cancelled",
+    ]);
   });
 });
 
