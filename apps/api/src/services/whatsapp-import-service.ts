@@ -70,10 +70,7 @@ async function findBatchBySourceHash(
     .executeTakeFirst();
 }
 
-async function findRequest(
-  db: Kysely<DatabaseSchema>,
-  hash: string,
-): Promise<ImportRequestRow | undefined> {
+async function findRequest(db: Kysely<DatabaseSchema>, hash: string): Promise<ImportRequestRow | undefined> {
   return db
     .selectFrom("whatsapp_import_requests")
     .selectAll()
@@ -162,56 +159,68 @@ async function createBaseImport(
     const now = new Date();
     try {
       await db.transaction().execute(async (trx) => {
-        await trx.insertInto("content_items").values({
-          id: containerContentId,
-          kind: "text",
-          status: "received",
-          title: `WhatsApp export — ${parsed.conversationLabel ?? "Untitled conversation"}`.slice(0, 512),
-          summary: `Imported ${parsed.messages.length} messages, ${parsed.urlCount} links and ${parsed.attachments.length} attachments.`,
-          raw_text: null,
-          canonical_url: null,
-          canonical_url_hash: null,
-          created_at: now,
-          updated_at: now,
-        }).execute();
+        await trx
+          .insertInto("content_items")
+          .values({
+            id: containerContentId,
+            kind: "text",
+            status: "received",
+            title: `WhatsApp export — ${parsed.conversationLabel ?? "Untitled conversation"}`.slice(0, 512),
+            summary: `Imported ${parsed.messages.length} messages, ${parsed.urlCount} links and ${parsed.attachments.length} attachments.`,
+            raw_text: null,
+            canonical_url: null,
+            canonical_url_hash: null,
+            created_at: now,
+            updated_at: now,
+            })
+          .execute();
 
-        await trx.insertInto("whatsapp_import_batches").values({
-          id: batchId,
-          container_content_id: containerContentId,
-          source_sha256: parsed.sourceSha256,
-          source_format: parsed.format,
-          source_filename: filename ?? null,
-          conversation_label: parsed.conversationLabel,
-          source_byte_size: parsed.sourceByteSize,
-          raw_export_text: parsed.rawExportText,
-          message_count: parsed.messages.length,
-          url_count: parsed.urlCount,
-          attachment_count: parsed.attachments.length,
-          duplicate_message_count: parsed.duplicateMessageCount,
-          status: "processing",
-          created_at: now,
-          completed_at: null,
-        }).execute();
+        await trx
+          .insertInto("whatsapp_import_batches")
+          .values({
+            id: batchId,
+            container_content_id: containerContentId,
+            source_sha256: parsed.sourceSha256,
+            source_format: parsed.format,
+            source_filename: filename ?? null,
+            conversation_label: parsed.conversationLabel,
+            source_byte_size: parsed.sourceByteSize,
+            raw_export_text: parsed.rawExportText,
+            message_count: parsed.messages.length,
+            url_count: parsed.urlCount,
+            attachment_count: parsed.attachments.length,
+            duplicate_message_count: parsed.duplicateMessageCount,
+            status: "processing",
+            created_at: now,
+            completed_at: null,
+            })
+          .execute();
 
-        await trx.insertInto("whatsapp_import_requests").values({
-          idempotency_hash: keyHash,
-          batch_id: batchId,
-          request_hash: requestHash,
-        }).execute();
+        await trx
+          .insertInto("whatsapp_import_requests")
+          .values({
+            idempotency_hash: keyHash,
+            batch_id: batchId,
+            request_hash: requestHash,
+            })
+          .execute();
 
-        await trx.insertInto("source_records").values({
-          id: randomUUID(),
-          content_id: containerContentId,
-          platform: "whatsapp",
-          original_url: null,
-          integration: "whatsapp_export",
-          external_message_id: `batch:${parsed.sourceSha256}`,
-          sender_label: parsed.conversationLabel,
-          captured_at: now,
-          idempotency_key: sourceKeyHash(parsed.sourceSha256, "container"),
-          request_hash: requestHash,
-          created_at: now,
-        }).execute();
+        await trx
+          .insertInto("source_records")
+          .values({
+            id: randomUUID(),
+            content_id: containerContentId,
+            platform: "whatsapp",
+            original_url: null,
+            integration: "whatsapp_export",
+            external_message_id: `batch:${parsed.sourceSha256}`,
+            sender_label: parsed.conversationLabel,
+            captured_at: now,
+            idempotency_key: sourceKeyHash(parsed.sourceSha256, "container"),
+            request_hash: requestHash,
+            created_at: now,
+            })
+          .execute();
 
         for (const message of parsed.messages) {
           const messageContentId = randomUUID();
@@ -221,74 +230,89 @@ async function createBaseImport(
               ? "WhatsApp system message"
               : `WhatsApp message — ${message.senderLabel ?? "Unknown sender"}`;
 
-          await trx.insertInto("content_items").values({
-            id: messageContentId,
-            kind: "text",
-            status: "received",
-            title: messageTitle.slice(0, 512),
-            summary: null,
-            raw_text: message.rawText,
-            canonical_url: null,
-            canonical_url_hash: null,
-            created_at: now,
-            updated_at: now,
-          }).execute();
+          await trx
+            .insertInto("content_items")
+            .values({
+              id: messageContentId,
+              kind: "text",
+              status: "received",
+              title: messageTitle.slice(0, 512),
+              summary: null,
+              raw_text: message.rawText,
+              canonical_url: null,
+              canonical_url_hash: null,
+              created_at: now,
+              updated_at: now,
+              })
+            .execute();
 
-          await trx.insertInto("whatsapp_source_messages").values({
-            id: sourceMessageId,
-            batch_id: batchId,
-            content_id: messageContentId,
-            sequence_no: message.sequence,
-            raw_timestamp: message.rawTimestamp,
-            source_message_at: sourceMessageAtValue(message.sourceMessageAt),
-            timestamp_confidence: message.timestampConfidence,
-            sender_label: message.senderLabel,
-            message_type: message.messageType,
-            fingerprint: message.fingerprint,
-            ingested_at: now,
-          }).execute();
+          await trx
+            .insertInto("whatsapp_source_messages")
+            .values({
+              id: sourceMessageId,
+              batch_id: batchId,
+              content_id: messageContentId,
+              sequence_no: message.sequence,
+              raw_timestamp: message.rawTimestamp,
+              source_message_at: sourceMessageAtValue(message.sourceMessageAt),
+              timestamp_confidence: message.timestampConfidence,
+              sender_label: message.senderLabel,
+              message_type: message.messageType,
+              fingerprint: message.fingerprint,
+              ingested_at: now,
+              })
+            .execute();
 
-          await trx.insertInto("source_records").values({
-            id: randomUUID(),
-            content_id: messageContentId,
-            platform: "whatsapp",
-            original_url: null,
-            integration: "whatsapp_export",
-            external_message_id: `${parsed.sourceSha256}:message:${message.sequence}`,
-            sender_label: message.senderLabel,
-            captured_at: now,
-            idempotency_key: sourceKeyHash(parsed.sourceSha256, `message:${message.sequence}`),
-            request_hash: message.fingerprint,
-            created_at: now,
-          }).execute();
+          await trx
+            .insertInto("source_records")
+            .values({
+              id: randomUUID(),
+              content_id: messageContentId,
+              platform: "whatsapp",
+              original_url: null,
+              integration: "whatsapp_export",
+              external_message_id: `${parsed.sourceSha256}:message:${message.sequence}`,
+              sender_label: message.senderLabel,
+              captured_at: now,
+              idempotency_key: sourceKeyHash(parsed.sourceSha256, `message:${message.sequence}`),
+              request_hash: message.fingerprint,
+              created_at: now,
+              })
+            .execute();
 
           for (const link of message.links) {
             const linkedContentId = await findOrCreateLinkContent(trx, link.url, now);
-            await trx.insertInto("source_records").values({
-              id: randomUUID(),
-              content_id: linkedContentId,
-              platform: "whatsapp",
-              original_url: link.url,
-              integration: "whatsapp_export",
-              external_message_id: `${parsed.sourceSha256}:message:${message.sequence}:link:${link.position}`,
-              sender_label: message.senderLabel,
-              captured_at: now,
-              idempotency_key: sourceKeyHash(
-                parsed.sourceSha256,
-                `message:${message.sequence}:link:${link.position}`,
-              ),
-              request_hash: sha256(link.url),
-              created_at: now,
-            }).execute();
-            await trx.insertInto("whatsapp_source_message_links").values({
-              id: randomUUID(),
-              source_message_id: sourceMessageId,
-              content_id: linkedContentId,
-              position: link.position,
-              submitted_url: link.url,
-              text_offset: link.textOffset,
-              created_at: now,
-            }).execute();
+            await trx
+              .insertInto("source_records")
+              .values({
+                id: randomUUID(),
+                content_id: linkedContentId,
+                platform: "whatsapp",
+                original_url: link.url,
+                integration: "whatsapp_export",
+                external_message_id: `${parsed.sourceSha256}:message:${message.sequence}:link:${link.position}`,
+                sender_label: message.senderLabel,
+                captured_at: now,
+                idempotency_key: sourceKeyHash(
+                  parsed.sourceSha256,
+                  `message:${message.sequence}:link:${link.position}`,
+                ),
+                request_hash: sha256(link.url),
+                created_at: now,
+                })
+              .execute();
+            await trx
+              .insertInto("whatsapp_source_message_links")
+              .values({
+                id: randomUUID(),
+                source_message_id: sourceMessageId,
+                content_id: linkedContentId,
+                position: link.position,
+                submitted_url: link.url,
+                text_offset: link.textOffset,
+                created_at: now,
+                })
+              .execute();
           }
         }
       });
@@ -368,19 +392,22 @@ async function finishAttachments(
     }
 
     try {
-      await db.insertInto("whatsapp_import_attachments").values({
-        id: randomUUID(),
-        batch_id: batch.id,
-        attachment_index: index,
-        asset_id: upload.asset.id,
-        source_message_id: sourceMessage?.id ?? null,
-        filename: attachment.filename,
-        sha256: attachment.sha256,
-        byte_size: attachment.byteSize,
-        association: attachment.association,
-        candidate_message_sequences_json: JSON.stringify(attachment.candidateMessageSequences),
-        created_at: new Date(),
-      }).execute();
+      await db
+        .insertInto("whatsapp_import_attachments")
+        .values({
+          id: randomUUID(),
+          batch_id: batch.id,
+          attachment_index: index,
+          asset_id: upload.asset.id,
+          source_message_id: sourceMessage?.id ?? null,
+          filename: attachment.filename,
+          sha256: attachment.sha256,
+          byte_size: attachment.byteSize,
+          association: attachment.association,
+          candidate_message_sequences_json: JSON.stringify(attachment.candidateMessageSequences),
+          created_at: new Date(),
+          })
+        .execute();
     } catch (error) {
       if (!isDuplicateKeyError(error)) throw error;
       const raced = await db.selectFrom("whatsapp_import_attachments")

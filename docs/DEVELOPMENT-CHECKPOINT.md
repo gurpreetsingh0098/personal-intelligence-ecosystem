@@ -3,9 +3,9 @@
 - Agent execution: RUNNING — P0 WhatsApp export importer (#53), continuing on existing PR #59.
 - Scope: first durable commit slice: import batch, source-message envelopes, ordered message-to-content links, per-message provenance and retryable local attachment publication through the existing AssetStore.
 - Branch / PR: feature/53-whatsapp-export-import / PR #59, OPEN / DRAFT.
-- Last commit: 8085d1e3affe040ca849f5dcca7e24713df8c770. Run 47757826282 failed in TypeScript formatting (4 files/layouts) and Docker image build because the commit route referenced z without importing zod. Python/Ruff and Windows asset-store checks passed; Docker failure occurred in the API compilation stage before application start.
-- In-flight correction: add the missing zod import, apply the reported Biome formatting to app/router/service/integration tests, and replace all ten useTemplate lint findings with template literals. No behavior or check suppression is intended.
-- Next action: rerun all four required jobs on the corrected exact head; fix further compile/migration/API test failures only from their actual logs. Keep PR #59 draft until #53 import UI and full acceptance criteria are complete.
+- Last commit: 340245154cb9b9af838564a54187a39521ea6344. Lint passed; Biome formatting failed only in `whatsapp-import-service.ts`: all direct insert chains require multiline layout and the `findRequest` signature is compacted to one line. Python/Ruff, Windows asset-store and Docker Compose jobs passed.
+- In-flight correction: apply the formatter's multiline `trx/db.insertInto().values().execute()` layout and compact the `findRequest` signature. This is formatting-only.
+- Next action: rerun the full required matrix on the corrected exact head; fix subsequent compile/migration/API-test failures from their logs. Keep PR #59 draft until #53 import UI and full acceptance criteria are complete.
 
 
 ## Repository snapshot
