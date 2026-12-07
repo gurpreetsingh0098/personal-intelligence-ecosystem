@@ -65,9 +65,9 @@
 
 **Interface:** parser input is a staged export file plus explicit attachment inputs and bounded parse options; output is a read-only preview containing conversation label, ordered source-message candidates, source timestamp/raw timestamp, display-only sender label, raw text, URL list, attachment references, warnings and fingerprint. No database writes or network requests occur during parsing.
 
-- [x] Write fixture-driven failing tests for Android/iOS export headers and message forms, Unicode/emoji, multiline content, locale/time variants, system messages, deleted/edited placeholders, zero/multiple links and attachment names.
-- [x] Write security tests for absolute paths, traversal, symlinks, duplicate conflicting names, unsupported compression, malformed names, oversized entries, aggregate expansion, compression ratio and archive timeout.
-- [x] Verify the parser tests fail for missing parser behavior.
+- [ ] Write fixture-driven failing tests for Android/iOS export headers and message forms, Unicode/emoji, multiline content, locale/time variants, system messages, deleted/edited placeholders, zero/multiple links and attachment names.
+- [ ] Write security tests for absolute paths, traversal, symlinks, duplicate conflicting names, unsupported compression, malformed names, oversized entries, aggregate expansion, compression ratio and archive timeout.
+- [ ] Verify the parser tests fail for missing parser behavior.
 - [ ] Implement streaming ZIP entry iteration with strict counters and a narrow allowlist of accepted file forms.
 - [ ] Implement deterministic text parsing that retains the original line content, message order and raw timestamp string.
 - [ ] Extract URLs in original appearance order; preserve exact submitted URL and separately derive normalized identity.
@@ -86,6 +86,7 @@
 **Interface:** preview is read-only. Commit accepts a validated preview/batch token and idempotency key, persists the batch plus all source-message envelopes and message-item relations atomically, and publishes no AI work until the source data is committed.
 
 - [ ] Write MariaDB integration tests for preview non-mutation, import commit, empty messages, multiple URLs, attachment linking and rollback.
+- [ ] Support one user-exported `.txt` plus separately supplied media files. Package selected files locally into a bounded standard ZIP and reuse the same preview/commit endpoints; preserve attachment filename association.
 - [ ] Write idempotency tests for same archive reimport, network retry, partial batch retry, identical same-author messages and overlapping exports.
 - [ ] Write tests asserting original source timestamp and ingestion timestamp remain separate.
 - [ ] Write tests asserting source records, source-message envelopes and asset metadata survive #40-style soft deletion/restore.

@@ -31,6 +31,7 @@ A user-exported chat is supported by WhatsApp's built-in Export chat action, wit
 
 - Use a streaming ZIP reader behind a first-party adapter. Current candidate: yauzl 3.4.0 and @types/yauzl 3.4.0 (both MIT according to npm metadata); pin exact versions after implementation-time source, transitive dependency and security review.
 - Use a staged, bounded import with archive validation, preview, explicit commit and idempotent retries.
+- When a share flow supplies a text export and media as separate files, the browser may bundle the exact selected bytes locally into a standard ZIP using pinned `fflate@0.8.3` (MIT). Use store-only ZIP mode for already-compressed media, enforce count/name/byte limits before bundling, then send the result through the existing preview and commit endpoints. Browser packaging performs no network access.
 - Never derive storage paths from archive filenames. Reject path traversal, absolute paths, symlinks, duplicate conflicting paths, malformed names and resource-exhausting archives.
 - Preserve exact message text, original time string and uncertain attachment relationships. Preview uncertainty; do not silently guess.
 

@@ -5,8 +5,8 @@ import type {
   WhatsAppImportPreviewDto,
 } from "@pie/contracts/whatsapp-import";
 import { commitWhatsAppExport, previewWhatsAppExport } from "./lib/api";
+import { prepareWhatsAppUploadFile } from "./lib/whatsapp-export-archive";
 
-const MAX_EXPORT_BYTES = 32 * 1024 * 1024;
 const MAX_MESSAGE_PREVIEW = 8;
 const MAX_MESSAGE_PREVIEW_CHARACTERS = 900;
 
@@ -37,10 +37,6 @@ function warningLabel(code: string): string {
   return labels[code] ?? code;
 }
 
-function isSupportedFile(file: File): boolean {
-  return /\.(txt|zip)$/i.test(file.name);
-}
-
 export default function WhatsAppImportDialog({
   onClose,
   onImported,
@@ -49,8 +45,9 @@ export default function WhatsAppImportDialog({
   onImported: (result: WhatsAppImportCommitResponseDto) => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
+  const [sourceFiles, setSourceFiles] = useState<File[]>([]);
   const [preview, setPreview] = useState<WhatsAppImportPreviewDto | null>(null);
-  const [busy, setBusy] = useState<"idle" | "previewing" | "committing">("idle");
+  const [busy, setBusy] = useState<"idle" | "preparing" | "previewing" | "committing">("idle");
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -89,29 +86,34 @@ export default function WhatsAppImportDialog({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
 
-  function selectFile(candidate: File | undefined) {
-    if (!candidate) return;
+  async function selectFiles(candidates: readonly File[]) {
+    if (candidates.length === 0 || busy !== "idle") return;
     setError("");
     setPreview(null);
+    setFile(null);
+    setSourceFiles([]);
     idempotencyKeyRef.current = null;
-    if (!isSupportedFile(candidate)) {
-      setFile(null);
-      setError("Choose a WhatsApp .txt export or the .zip archive created with media.");
-      return;
+    setBusy("preparing");
+    try {
+      const preparedFile = await prepareWhatsAppUploadFile(candidates);
+      setSourceFiles([...candidates]);
+      setFile(preparedFile);
+      idempotencyKeyRef.current = crypto.randomUUID();
+    } catch (selectionError) {
+      setError(
+        selectionError instanceof Error
+          ? selectionError.message
+          : "The selected WhatsApp files could not be prepared.",
+      );
+    } finally {
+      setBusy("idle");
     }
-    if (candidate.size > MAX_EXPORT_BYTES) {
-      setFile(null);
-      setError("This export is larger than the 32 MB upload limit.");
-      return;
-    }
-    setFile(candidate);
-    idempotencyKeyRef.current = crypto.randomUUID();
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const candidate = event.currentTarget.files?.[0];
+    const candidates = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = "";
-    selectFile(candidate);
+    void selectFiles(candidates);
   }
 
   function handleDragOver(event: DragEvent<HTMLFieldSetElement>) {
@@ -129,7 +131,7 @@ export default function WhatsAppImportDialog({
     event.preventDefault();
     setDragging(false);
     if (busy !== "idle") return;
-    selectFile(event.dataTransfer.files[0]);
+    void selectFiles(Array.from(event.dataTransfer.files));
   }
 
   async function handlePreview() {
@@ -198,13 +200,13 @@ export default function WhatsAppImportDialog({
         </header>
 
         <p className="whatsapp-import-intro" id="whatsapp-import-description">
-          Import a chat you exported from WhatsApp. PIE reads the file locally, previews its contents, and
-          saves it into your library only after you choose Import.
+          Choose a WhatsApp .zip, or a .txt chat export together with any media files shared alongside it.
+          Separate files are packaged locally before preview. PIE saves them only after you choose Import.
         </p>
 
         <fieldset
           className={`whatsapp-dropzone${dragging ? " is-dragging" : ""}`}
-          aria-label="WhatsApp export file drop area"
+          aria-label="WhatsApp export and attachment file drop area"
           onDragEnter={handleDragOver}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -214,15 +216,15 @@ export default function WhatsAppImportDialog({
             ref={fileInputRef}
             className="whatsapp-file-input"
             type="file"
-            accept=".txt,.zip,text/plain,application/zip,application/x-zip-compressed"
+            multiple
             onChange={handleFileChange}
             tabIndex={-1}
           />
           <span className="whatsapp-dropzone-icon" aria-hidden="true">
             ⇧
           </span>
-          <strong>Drop your WhatsApp export here</strong>
-          <span className="muted-copy">or choose a file from your device</span>
+          <strong>Drop your export and media files here</strong>
+          <span className="muted-copy">or choose a .zip, or one .txt plus separate files</span>
           <button
             ref={browseButtonRef}
             className="secondary-button"
@@ -230,9 +232,9 @@ export default function WhatsAppImportDialog({
             onClick={() => fileInputRef.current?.click()}
             disabled={busy !== "idle"}
           >
-            Choose .txt or .zip
+            Choose export + media files
           </button>
-          <small>Single export · Maximum 32 MB · No WhatsApp account connection</small>
+          <small>One .zip or one .txt + media · Maximum 32 MB · No WhatsApp account connection</small>
         </fieldset>
 
         {file ? (
@@ -241,29 +243,43 @@ export default function WhatsAppImportDialog({
               FILE
             </span>
             <div>
-              <strong>{file.name}</strong>
+              <strong>
+                {sourceFiles.length === 1
+                  ? (sourceFiles[0]?.name ?? file.name)
+                  : `${sourceFiles.length} files selected`}
+              </strong>
               <span>
-                {formatBytes(file.size)}{" "}
-                {file.name.toLowerCase().endsWith(".zip") ? "ZIP archive" : "Text export"}
+                {formatBytes(sourceFiles.reduce((total, selected) => total + selected.size, 0))} ·{" "}
+                {sourceFiles.length > 1
+                  ? `1 chat export + ${sourceFiles.length - 1} separate files, packaged locally`
+                  : file.name.toLowerCase().endsWith(".zip")
+                    ? "ZIP archive"
+                    : "Text export"}
               </span>
+              {sourceFiles.length > 1 ? (
+                <small>
+                  {sourceFiles.slice(0, 3).map((selected) => selected.name).join(" · ")}
+                  {sourceFiles.length > 3 ? ` · and ${sourceFiles.length - 3} more` : ""}
+                </small>
+              ) : null}
             </div>
             <button
               className="dialog-close"
               type="button"
               onClick={() => {
                 setFile(null);
+                setSourceFiles([]);
                 setPreview(null);
                 setError("");
                 idempotencyKeyRef.current = null;
               }}
               disabled={busy !== "idle"}
-              aria-label="Remove selected file"
+              aria-label="Remove selected files"
             >
               ×
             </button>
           </div>
         ) : null}
-
         {error ? (
           <p className="form-error" role="alert">
             {error}
@@ -379,7 +395,11 @@ export default function WhatsAppImportDialog({
               onClick={() => void handlePreview()}
               disabled={!file || busy !== "idle"}
             >
-              {busy === "previewing" ? "Preparing preview…" : "Preview export"}
+              {busy === "preparing"
+                ? "Preparing files…"
+                : busy === "previewing"
+                  ? "Preparing preview…"
+                  : "Preview export"}
             </button>
           ) : (
             <button
