@@ -588,6 +588,17 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
     return { text: textEntry.bytes, textFilename: textEntry.filename, attachments };
   } catch (error) {
     if (error instanceof WhatsAppExportParseError) throw error;
+    // yauzl validates traversal, absolute and backslash paths before it emits an entry.
+    // Translate its pinned-version errors into PIE's stable archive-safety contract.
+    if (
+      error instanceof Error &&
+      /^(?:invalid relative path:|absolute path:|invalid characters in fileName:)/.test(error.message)
+    ) {
+      throw new WhatsAppExportParseError(
+        "ZIP_UNSAFE_PATH",
+        "The ZIP contains an unsafe or unsupported entry path.",
+      );
+    }
     throw new WhatsAppExportParseError("ZIP_INVALID", "The ZIP could not be safely read.");
   } finally {
     zipFile.close();

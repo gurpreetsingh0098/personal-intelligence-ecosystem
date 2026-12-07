@@ -1,22 +1,13 @@
-# Development Checkpoint — Personal Intelligence Ecosystem
-
-> Recovery pointer. Reconcile this snapshot against live GitHub before resuming; canonical issue acceptance, the roadmap and exact-head Actions evidence remain authoritative.
-
-## Owner workflow decision — 2026-12-07
-
-- **Decision:** human reviews/approvals are optional owner feedback, not mandatory development or merge gates. Do not request reviewers or wait for unsolicited approval. The implementation agent performs full diff/spec/security review and owns tests/CI evidence. The repository owner may provide input at any point; incorporate it when supplied.
-- **Protection remains:** active `Protect main` ruleset ID `28405301` requires pull requests, resolved review threads, four required CI contexts and prohibits deletion/non-fast-forward updates. `required_approving_review_count` is **0**. No ruleset, permission or bypass setting was changed.
-- **Governance:** issue #36 (mandatory independent review proposal) is CLOSED as not planned. This does not authorize bypassing configured GitHub protections.
-
 ## Active task guard
 
-- **Agent execution:** IN PROGRESS — P0 WhatsApp export importer (#53), single active implementation task.
-- **Scope:** local-only import of user-supplied WhatsApp .txt and ZIP exports; bounded read-only parsing/preview groundwork, safe archive validation, durable import batches/source-message envelopes, ordered links/attachments, idempotent commit/retry. Reuse current content/source/asset records and #40 Trash lifecycle. No AI execution (#54), Timeline (#42), optional live intake (#55), browser tooling (#37) or duplicate media processing (#41).
-- **Branch:** `feature/53-whatsapp-export-import`, created from main `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`. Parser implementation is committed; no PR is open yet at this checkpoint write.
-- **Current parser head:** `4e9e87334ddc5b1e9b300e77bca1e1c762358f33`. Added `whatsapp-export-parser.ts`, focused Vitest coverage and three sanitized ZIP fixtures (valid archive, traversal path and symlink). It bounds archive/text/entry/expanded sizes; validates ZIP paths and file metadata; reads in-memory entry streams without extraction; preserves raw chat content/order and ordered HTTP(S) links; marks ambiguous/invalid local timestamps without inferring a timezone; and returns inert attachments with explicit filename-based association.
-- **Dependency:** `yauzl@3.4.0` plus `@types/yauzl@3.4.0`, both MIT, pinned in `apps/api/package.json` and the regenerated v3 lockfile. Node 24.22.3/npm 11.19.1 runner installed the lock successfully and verified the exact dependency graph in [temporary bootstrap run 47749684705](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47749684705). The temporary workflow has been deleted and is not part of the product change.
-- **Verification:** parser tests and permanent four-job CI have not yet run on the current head; do not describe the parser as accepted until exact-head CI is green. Local shell lacks the project's required Node 24 and Docker runtime.
-- **Next action:** open a draft PR for exact-head CI; inspect failures and fix parser/test issues. Once green, proceed to the smallest transactionally safe import-batch/source-message schema and API slice. Preserve imported binary attachments as inert originals until #41 is accepted.
+- **Agent execution:** RUNNING — P0 WhatsApp export importer (#53), continuing the existing PR #59 branch. No parallel feature work is active.
+- **Scope:** bounded local parsing of user-supplied WhatsApp text/ZIP exports and hostile archive fixtures only. No import persistence, AI execution (#54), Timeline (#42), browser tooling (#37), live intake (#55), or duplicate media processing (#41) in this slice.
+- **Branch / PR:** `feature/53-whatsapp-export-import` / [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), OPEN / DRAFT.
+- **Last head:** `b15f9faf41dd5d9d5ab19cc2d12f8315bb7ba692`. Its exact-head run [47752527335](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47752527335) passed TypeScript lint/format/typecheck/build, Python, Docker Compose and Windows asset-store checks; the TypeScript MariaDB job failed two new parser assertions.
+- **Failure diagnosis:** traversal ZIP path was rejected inside yauzl 3.4.0 before entry emission and was collapsed to `ZIP_INVALID`; symlink fixture's central directory is malformed, so the parser never reached its symlink metadata check. The diagnosis is confirmed from failed test output, the pinned yauzl 3.4.0 source and fixture central-directory inspection.
+- **In-flight operation:** translate yauzl's pinned path-validation errors into `ZIP_UNSAFE_PATH` and replace the malformed symlink archive with a structurally valid ZIP fixture marked as a Unix symbolic link; rerun exact-head CI.
+- **Next action:** verify parser tests and all four required checks on the new exact PR head. Once green, proceed to the next smallest #53 import-batch/source-message vertical slice; preserve originals as inert attachments pending #41 acceptance. Do not wait for #37 for parser/API work.
+
 
 ## Repository snapshot
 
