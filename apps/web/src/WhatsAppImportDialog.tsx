@@ -339,12 +339,24 @@ export default function WhatsAppImportDialog({
             Cancel
           </button>
           {!preview ? (
-            <button className="primary-button" type="button" onClick={() => void handlePreview()} disabled={!file || busy !== "idle"}>
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => void handlePreview()}
+              disabled={!file || busy !== "idle"}
+            >
               {busy === "previewing" ? "Preparing preview…" : "Preview export"}
             </button>
           ) : (
-            <button className="primary-button" type="button" onClick={() => void handleCommit()} disabled={!canImport || busy !== "idle"}>
-              {busy === "committing" ? "Importing…" : `Import ${preview.messageCount.toLocaleString()} messages`}
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => void handleCommit()}
+              disabled={!canImport || busy !== "idle"}
+            >
+              {busy === "committing"
+                ? "Importing…"
+                : `Import ${preview.messageCount.toLocaleString()} messages`}
             </button>
           )}
         </footer>
