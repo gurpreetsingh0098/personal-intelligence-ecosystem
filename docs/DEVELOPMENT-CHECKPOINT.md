@@ -4,10 +4,10 @@
 
 ## Repository snapshot
 
-- **Snapshot date:** 2026-12-05
+- **Snapshot date:** 2026-12-07
 - **Default branch:** `main`
-- **Observed main head:** `e6ed5ec24d779cefd9e57b27eacc59fb6609282e` — merged continuity-protocol commit (PR #49).
-- **Continuity protocol:** Base protocol [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49) merged on 2026-12-03 as `e6ed5ec24d779cefd9e57b27eacc59fb6609282e`. Response-stream recovery follow-up [PR #50](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/50) is READY FOR REVIEW with GitHub squash auto-merge enabled. This checkpoint update advances the PR head; reconcile the new exact-head checks and preserve the auto-merge request.
+- **Observed main head:** `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4` — reconciled live `main` head on 2026-12-07.
+- **Continuity protocol:** Base protocol [PR #49](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/49) is merged. Response-stream recovery follow-up [PR #50](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/50) is MERGED; its historical auto-merge/checkpoint notes below are superseded by this live reconciliation.
 - **Current product priority:** Priority 0 — Visual-first Personal Library, sequenced by `docs/ROADMAP.md`: #40 recoverable removal, #41 safe local media, #42 Visual Timeline, then #43/#44 official platform embeds/players.
 - **Do not mix repositories:** all work in this checkpoint belongs exclusively to Personal Intelligence Ecosystem. Folio / Local Design Library is a separate project.
 
@@ -65,3 +65,18 @@ Never describe a commit as CI-passing without exact-head evidence. Never claim l
 - **Last verified commit:** base `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4`; no feature code has been written.
 - **In-flight operation:** none.
 - **Next action:** implement the share request contract and idempotent capture service, then wire the PWA/Shortcut clients and verify CI on the exact PR head.
+
+
+## Live repository reconciliation — 2026-12-07
+
+This section supersedes stale branch/PR statuses in the earlier recovery snapshot. Reconcile again before any later task.
+
+- **Current main:** `787cfe418fdc6c2fd9a48a34a9f4a68bcdfe5bf4`.
+- **Open implementation/documentation PRs observed:** #39 durable processing activity (DRAFT); #46 recoverable Trash (DRAFT); #47 safe local media (DRAFT); #51 single-active-task guard documentation (READY FOR REVIEW); #56 WhatsApp-first capture/visual-library plan (READY FOR REVIEW); #57 lightweight phone-to-PIE sharing (DRAFT).
+- **#51:** exact-head checks on `724784acca19a2674cb5b3d49572d7347e188792` passed in run `47484829920`. Do not alter its branch.
+- **#56:** docs-only WhatsApp-first plan; exact-head CI passed in run `47722079893`. Do not recreate its spec, ADR 0017 or issues #52–#55.
+- **#52–#55:** WhatsApp-first epic and child issues exist. #53 remains the canonical export/source-message bundle task; #54 is constrained local AI interpretation; #55 is optional live intake. This phone-share implementation is a focused #55 slice, not a substitute for #53.
+- **#57:** this task's implementation PR is open as DRAFT. Branch `feature/55-mobile-share-capture`; code commit before this checkpoint refresh was `c8ee9d937fb2ac75a9ae18c6a7d68c18c8e912d9`. Exact-head CI run `47726317690` was IN PROGRESS on that earlier head; the checkpoint refresh itself advances the branch and requires checks on its new exact head. No local build/API test or real Android/iOS device validation has been performed.
+- **#57 scope:** `POST /api/captures/share` reuses existing content/source records, supports text and up to 20 ordered unique HTTP(S) links, carries a stable mobile-share fingerprint, and is idempotent. Android gets a PWA manifest share target plus a narrowly scoped service worker. iPhone setup is documented as a user-created Shortcuts Share Sheet action. No file-upload path, native app, WhatsApp Business webhook, notification listener or unofficial WhatsApp session is included.
+- **Phone reachability:** the default Compose host binding is loopback-only. Before real phone testing, configure a private HTTPS path (e.g. a tailnet HTTPS proxy) and do not expose the unauthenticated local app/API directly to the public internet.
+- **Highest-priority next action:** inspect the exact latest #57 head and its required CI checks; fix any failed checks, then request independent review. Keep PR #57 draft until exact-head CI and the repository's review/acceptance gates are satisfied. Device validation is still an explicit outstanding gate.
