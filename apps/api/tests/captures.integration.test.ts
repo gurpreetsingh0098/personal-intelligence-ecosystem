@@ -622,6 +622,86 @@ describe("POST /api/imports/whatsapp/commit", () => {
     expect(await persistedCounts()).toEqual(before);
   });
 
+  it("keeps overlapping exports and repeated same-author messages in separate ordered provenance envelopes", async () => {
+    const repeatedMessage = "31/12/2025, 10:00 - Alex: Check this link https://example.com/shared";
+    const productExport = Buffer.from(`${repeatedMessage}\n${repeatedMessage}\n`, "utf8");
+    const designExport = Buffer.from(`${repeatedMessage}\n`, "utf8");
+
+    const product = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "WhatsApp Chat with Product Team.txt")
+      .set("Idempotency-Key", "whatsapp-overlap-product-team")
+      .send(productExport)
+      .expect(201);
+    const design = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "WhatsApp Chat with Design Team.txt")
+      .set("Idempotency-Key", "whatsapp-overlap-design-team")
+      .send(designExport)
+      .expect(201);
+
+    expect(product.body).toMatchObject({
+      duplicate: false,
+      conversationLabel: "Product Team",
+      messageCount: 2,
+      duplicateMessageCount: 1,
+    });
+    expect(design.body).toMatchObject({
+      duplicate: false,
+      conversationLabel: "Design Team",
+      messageCount: 1,
+      duplicateMessageCount: 0,
+    });
+    expect(design.body.batchId).not.toBe(product.body.batchId);
+
+    const messages = await db
+      .selectFrom("whatsapp_source_messages")
+      .select(["id", "batch_id", "sequence_no", "sender_label", "content_id"])
+      .where("batch_id", "in", [product.body.batchId, design.body.batchId])
+      .orderBy("batch_id")
+      .orderBy("sequence_no")
+      .execute();
+    expect(messages).toHaveLength(3);
+    expect(new Set(messages.map((message) => message.id)).size).toBe(3);
+    expect(messages.filter((message) => message.batch_id === product.body.batchId).map((message) => message.sequence_no))
+      .toEqual([0, 1]);
+    expect(messages.filter((message) => message.batch_id === design.body.batchId).map((message) => message.sequence_no))
+      .toEqual([0]);
+    expect(messages.every((message) => message.sender_label === "Alex")).toBe(true);
+
+    const linked = await db
+      .selectFrom("whatsapp_source_message_links")
+      .innerJoin(
+        "whatsapp_source_messages",
+        "whatsapp_source_messages.id",
+        "whatsapp_source_message_links.source_message_id",
+      )
+      .select([
+        "whatsapp_source_messages.batch_id",
+        "whatsapp_source_messages.sequence_no",
+        "whatsapp_source_message_links.content_id",
+        "whatsapp_source_message_links.submitted_url",
+      ])
+      .where("whatsapp_source_messages.batch_id", "in", [product.body.batchId, design.body.batchId])
+      .orderBy("whatsapp_source_messages.batch_id")
+      .orderBy("whatsapp_source_messages.sequence_no")
+      .execute();
+    expect(linked).toHaveLength(3);
+    expect(new Set(linked.map((link) => link.content_id)).size).toBe(1);
+    expect(linked.every((link) => link.submitted_url === "https://example.com/shared")).toBe(true);
+
+    const batches = await db
+      .selectFrom("whatsapp_import_batches")
+      .select(["id", "conversation_label", "source_sha256"])
+      .where("id", "in", [product.body.batchId, design.body.batchId])
+      .execute();
+    expect(batches).toHaveLength(2);
+    expect(new Set(batches.map((batch) => batch.source_sha256)).size).toBe(2);
+    expect(batches.map((batch) => batch.conversation_label).sort()).toEqual(["Design Team", "Product Team"]);
+  });
+
   it("rejects malformed archive data before creating an import batch", async () => {
     const before = await persistedCounts();
     const malformed = await request(app)
