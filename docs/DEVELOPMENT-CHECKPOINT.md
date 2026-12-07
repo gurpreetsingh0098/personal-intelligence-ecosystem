@@ -4,13 +4,12 @@
 
 ## Active task guard
 
-- **Agent execution:** RUNNING — continue the existing P0 #41 media-preview PR with one bounded verification slice: add a real VP9/WebM fixture and exercise video poster generation plus HTTP Range delivery through the isolated Docker media worker.
-- **Scope:** `services/media/tests/fixtures/tiny-vp9.webm`, `scripts/ci/media-worker-smoke.sh`, this checkpoint. No production processing behavior, new dependency, new service or unsafe asset cleanup is planned.
+- **Agent execution:** WAITING — EXTERNAL — the #41 real-video smoke implementation is complete and exact-head CI is green. No agent write operation is in flight. PR #47 remains OPEN / DRAFT pending independent human review and browser/accessibility acceptance.
+- **Scope completed:** current-main reconciliation, VP9/WebM fixture, isolated Docker media-worker integration smoke, original-byte preservation and HTTP Range verification. No production behavior, dependencies, services or asset cleanup policies changed.
 - **Branch / PR:** `feature/41-safe-local-media` / [PR #47](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/47), OPEN / DRAFT.
-- **Last verified branch head:** `cc63cd73e92619c8cae9ca239ec93510b2ed3c9e`; CI run [47727622295](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47727622295) and infrastructure run [47727622374](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47727622374) both passed on that exact head.
-- **Current main:** `ef86dbafcb69856390f28d048916de4310a5df0e`; PR #51 merged the Single Active Task Guard on 2026-12-07. This branch must include that main commit before further implementation.
-- **In-flight operation:** reconcile the existing feature branch with current main, preserving current main's Project instructions and continuity protocol; then commit the real-video smoke coverage and inspect exact-head CI.
-- **Next action:** complete the fast-forward-safe merge of current main into the existing PR branch, implement the smoke assertion, and update this record with the resulting head and CI state. Keep #47 draft pending independent review and remaining browser/accessibility acceptance.
+- **Verified implementation head:** `4f9ed6e241eafa4f875c7aeff3aabf49596ae85d`. All four permanent CI jobs passed in [run 47743937611](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47743937611). The three infrastructure POC jobs also passed in [run 47743937613](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47743937613).
+- **In-flight operation:** none. Browser/Playwright visual and interaction acceptance remains dependent on #37; independent human review remains outstanding. No local Docker Desktop, Windows host or phone-device run was performed in this environment.
+- **Next action:** keep #47 draft. Obtain an independent review and complete the browser/accessibility acceptance when #37's isolated Playwright infrastructure is available. Do not start #42 until #40 and #41 are accepted.
 
 ## Repository snapshot
 
@@ -33,14 +32,12 @@
 ### #41 — Safe local image/video processing
 
 - **PR:** [#47](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/47), branch `feature/41-safe-local-media`, OPEN / DRAFT.
-- **Existing implementation:** isolated no-egress worker, read-only original-asset access, SHA-256 verification, bounded Pillow/FFmpeg processing, validated image derivatives, video poster metadata, single-range video streaming, ordered image slideshow and API integration tests.
-- **Latest pre-task head:** `cc63cd73e92619c8cae9ca239ec93510b2ed3c9e`; all four permanent CI jobs passed in run [47727622295](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47727622295), and all three infrastructure POC jobs passed in [47727622374](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47727622374).
-- **Failure-path coverage:** the database metadata failure after derivative-object publication is covered by the ancestor regression from `902e66d519073cfaaa78762ee0e05b48bcc1909c`; its 71/71 API integration suite and associated CI/POC passed.
-- **Remaining test gap:** `services/media/tests/test_media_pipeline.py` currently fakes MP4 header bytes and mocks `ffprobe`/`ffmpeg`; `scripts/ci/media-worker-smoke.sh` runs a real PNG through the worker but no real video through the video path. The PR body currently overstates real-video test depth by describing generic fixtures and video Range tests without a real-bitstream worker smoke.
-- **Fixture experiment (not yet committed):** generated a 571-byte VP9/WebM sample, 32×32 pixels, 0.4 seconds, SHA-256 `f3fa20af92b9342691c896a5473c267cae85fb2970793e147f6adbc1e8eba7bc`. With the available FFmpeg 7.1.5, it passed the worker's exact `/proc/self/fd` + `file` protocol + `mov,matroska` probe/poster command shape and produced a JPEG. This is local tool evidence only; the pinned FFmpeg 9.1 Docker worker still needs to exercise it in CI.
-- **Planned smoke assertions:** upload the real fixture through the API; assert ready video metadata (WebM/VP9, dimensions/duration) and a valid JPEG poster; download the original and compare SHA-256; request `bytes=0-31` and assert HTTP 206, correct Content-Range/length/type, and byte-for-byte match with the fixture prefix.
-- **Remaining acceptance:** run full exact-head CI after reconciling main and adding the fixture/smoke; browser/accessibility/device interaction evidence via #37 remains outstanding; independent review remains outstanding. Keep #47 draft and preserve ADR 0008's conservative asset lifecycle. No destructive cleanup.
-
+- **Verified implementation head:** `4f9ed6e241eafa4f875c7aeff3aabf49596ae85d`; PR base is current main `ef86dbafcb69856390f28d048916de4310a5df0e`; GitHub reports the PR mergeable.
+- **CI:** all four permanent jobs passed on that exact head in [run 47743937611](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47743937611): TypeScript lint/format/typecheck/build and MariaDB API integration; Python/Ruff/media tests; Windows NTFS asset-store regressions; Docker Compose image build/startup/API smoke/media smoke/paired backup-restore.
+- **Infrastructure POC:** all three jobs passed on the same head in [run 47743937613](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47743937613): MariaDB/mysql2/Kysely migrations, MariaDB native vector search, BullMQ/Valkey AOF upgrade/recovery.
+- **Real-video coverage added:** committed `services/media/tests/fixtures/tiny-vp9.webm` (571 bytes, VP9, 32×32, 400ms; SHA-256 `f3fa20af92b9342691c896a5473c267cae85fb2970793e147f6adbc1e8eba7bc`) and extended `scripts/ci/media-worker-smoke.sh`. The real API-to-worker path now proves WebM metadata, JPEG poster creation, original-byte/hash preservation and HTTP 206 for `bytes=0-31`, including Content-Range/length and byte-for-byte prefix comparison. The exact-head Docker smoke step passed using the pinned FFmpeg 9.1 image.
+- **Failure-path coverage:** the database metadata failure after derivative publication remains covered by the earlier 71/71 MariaDB API integration suite on ancestor commit `902e66d519073cfaaa78762ee0e05b48bcc1909c`; that test verifies original download remains intact and unlinked derivative/shared content-addressed objects are handled conservatively.
+- **Remaining acceptance:** browser/Playwright slideshow interaction, responsive and accessibility evidence depends on #37. Independent human review is outstanding. PR remains draft; do not enable auto-merge or begin #42. Preserve ADR 0008's reference-aware lifecycle; no destructive cleanup.
 ## Other open work (not the active implementation task)
 
 - [PR #39](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/39) — durable processing Activity workspace, OPEN / DRAFT. Do not duplicate or overlap.
@@ -53,16 +50,16 @@
 
 ## Human-only / environment checks not run
 
-- No local repository checkout, Node 24 build/test, Docker Compose run, pinned FFmpeg 9.1 worker run, browser session, Windows-host volume/crash drill, Android or iOS device check is available in this execution environment.
-- Exact-head GitHub Actions results are the acceptance evidence for Docker/API and other automated checks. The local FFmpeg 7.1.5 fixture experiment does not replace the pinned worker smoke or Docker CI.
+- No local repository checkout, Node 24 build/test, Docker Compose run, browser session, Windows-host volume/crash drill, Android or iOS device check was performed in this execution environment.
+- Pinned FFmpeg 9.1 Docker worker processing, original preservation, video Range delivery and paired backup/restore passed in GitHub Actions on exact implementation head `4f9ed6e241eafa4f875c7aeff3aabf49596ae85d`. The local FFmpeg 7.1.5 fixture experiment was exploratory only and is not used as Docker acceptance evidence.
 
 ## Next actions
 
-1. Complete current-main reconciliation on #47, preserving the current main continuity protocol and Project instructions.
-2. Add and integrate the real VP9/WebM fixture into the existing media-worker Compose smoke, including poster generation, original preservation and HTTP Range assertions.
-3. Inspect all required jobs on the exact new PR head; inspect failed job logs before any fix. Do not repeat already-green checks unless a new head requires them.
-4. Keep #47 draft until independent review and #37 browser/accessibility acceptance are complete.
-5. Reconcile #46 against current main and obtain independent human review. Do not start #42 until #40 and #41 are accepted.
+1. Keep #47 open / draft on implementation head `4f9ed6e241eafa4f875c7aeff3aabf49596ae85d`; its four permanent CI jobs and three infrastructure POC jobs passed on that exact head.
+2. Obtain independent human review for #47. Do not self-approve, alter protected-branch rules or merge around the review expectation.
+3. Implement #37 in a suitable Node 24+/Docker-capable environment and use it to complete browser/accessibility acceptance for the slideshow and core responsive states.
+4. Reconcile #46 with current main and obtain independent human review; do not recreate Trash/Undo/Restore.
+5. Do not start #42 until #40 and #41 are accepted.
 
 ## Status vocabulary
 
