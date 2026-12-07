@@ -17,10 +17,14 @@ function parseImportFilename(value: string | undefined): string | undefined | nu
   }
 
   const filename = decoded.normalize("NFC").trim();
+  const hasUnsafeCharacter = Array.from(filename).some((character) => {
+    const codePoint = character.codePointAt(0) ?? 0;
+    return character === "/" || character === "\\" || codePoint < 0x20 || codePoint === 0x7f;
+  });
   if (
     !filename ||
     filename.length > 255 ||
-    /[\\/\u0000-\u001f\u007f]/u.test(filename) ||
+    hasUnsafeCharacter ||
     filename === "." ||
     filename === ".." ||
     !/\.(?:txt|zip)$/i.test(filename)

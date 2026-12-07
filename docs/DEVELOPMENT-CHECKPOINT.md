@@ -1,11 +1,11 @@
 ## Active task guard
 
 - **Agent execution:** RUNNING — P0 WhatsApp export importer (#53), continuing on existing PR #59.
-- **Scope:** add a read-only binary archive preview endpoint and shared response contract. It must return message/link/attachment metadata only, never attachment bytes or archive paths, and must not mutate MariaDB or the AssetStore. Import commit, durable message records, AI (#54), Timeline (#42), browser tooling (#37), live intake (#55) and duplicate media processing (#41) remain out of scope for this slice.
+- **Scope:** first read-only binary archive preview API and its shared response contract; no durable commit or import-batch persistence yet.
 - **Branch / PR:** `feature/53-whatsapp-export-import` / [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), OPEN / DRAFT.
-- **Parser foundation:** `29057e57b558d7a496adf2d303cb9bcf25d9b4af`; all four required CI jobs passed in [run 47755634428](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47755634428), including the MariaDB parser integration tests and Docker paired DB/asset backup-restore. The valid symlink fixture has Unix mode metadata and a correct central-directory local-header offset.
-- **In-flight operation:** implement `POST /api/imports/whatsapp/preview` with a strict 32 MiB raw-body limit, filename/content-type validation, stable parser errors, Zod response validation, and tests proving preview creates no DB rows or physical asset objects.
-- **Next action:** run the full required CI matrix on the preview API head. If green, implement durable batch/source-message/ordered-link persistence and commit/retry as the next #53 slice, reusing the canonical content/source tables and existing content-addressed AssetStore.
+- **Last exact head:** `24034aad7c9a59540e5cb1a56194a7d71b99395a`. In [run 47756048445](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47756048445), Python/Ruff, Windows asset-store and Docker Compose (including paired DB/asset backup-restore) passed. TypeScript stopped at Biome lint on a regex containing escaped control-code ranges in filename validation. The failing rule was `lint/suspicious/noControlCharactersInRegex`; no test/type/build failure was reached in that job.
+- **In-flight correction:** replace the control-character regex with an explicit Unicode code-point predicate that rejects slash, backslash, C0 controls and DEL while retaining extension/length checks. Do not weaken or suppress the lint rule.
+- **Next action:** run the full four-job matrix on the corrected head. Fix any subsequent compile/integration errors from their actual logs, then continue #53's durable batch/source-message/ordered-link commit path.
 
 
 ## Repository snapshot
