@@ -477,7 +477,8 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
       lazyEntries: true,
       decodeStrings: true,
       validateEntrySizes: true,
-      strictFileNames: true,
+      // Let the application classify unsafe paths with a stable domain error.
+      strictFileNames: false,
     });
   } catch {
     throw new WhatsAppExportParseError(
