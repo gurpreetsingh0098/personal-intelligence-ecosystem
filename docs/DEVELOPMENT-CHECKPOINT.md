@@ -10,21 +10,20 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — the WhatsApp-first roadmap/specification and tickets are committed on PR #56's updated branch. Only new exact-head CI and GitHub squash auto-merge remain.
-- **Scope:** PR #56 planning/documentation only: `docs/OPEN_SOURCE_ADOPTION.md`, `docs/ROADMAP.md`, ADR 0017, the WhatsApp implementation plan/specification, and this checkpoint. No importer implementation has started.
-- **Branch / PR:** `docs/whatsapp-first-content-library-roadmap-2026-12-07` / [PR #56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), OPEN / READY. The updated branch uses current main `8bdd51359e478578cbf8a65e32ad439e4ac5517a` as first parent and prior plan head `697689da6bf4b2926d4a4e630fbaad1e247ba27b` as second parent; inspect the live branch ref for the new merge SHA.
-- **Last verified main:** `8bdd51359e478578cbf8a65e32ad439e4ac5517a` includes PR #46 (#40) and PR #58 (owner review policy).
-- **Prior evidence:** PR #56's original head `697689da6bf4b2926d4a4e630fbaad1e247ba27b` passed all four required jobs in [run 47722079893](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47722079893). This is historical evidence; the new merge/checkpoint head needs its own checks.
-- **In-flight operation:** none. Branch reconciliation and plan-policy corrections are committed; after exact-head CI starts without failures, enable/verify squash auto-merge.
-- **Next action:** confirm PR #56's exact-head CI and merge outcome. Then implement issue #53 as the first WhatsApp import vertical slice. Preserve originals as attachments where #41 inline previews are not accepted; do not wait for #37 browser infrastructure for parser/API work.
+- **Agent execution:** RUNNING — implementing the P0 WhatsApp export importer (#53); this is the single active implementation task.
+- **Scope:** first-party, local-only importer for user-supplied WhatsApp text exports and ZIP archives; read-only dry-run preview; durable import batches and source-message envelopes; ordered links and attachment provenance; idempotent commit/retry; bounded parser/security tests. Reuse existing content/source/asset models and #40 Trash lifecycle. Do not implement #54 AI actions, #42 Timeline UI, #55 live intake or duplicate #41 media processing here.
+- **Branch:** `feature/53-whatsapp-export-import`; created from main `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`. No PR has been opened yet. Update this checkpoint after each coherent implementation/verification unit and create one linked PR once the vertical slice is reviewable.
+- **Main baseline:** `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf` includes PR #46 (#40), #58 (owner review policy) and #56 (WhatsApp-first roadmap). PR #56 reconciled head `3bc0436ecea7122c066bb5e646447e5f14ff7f4c` passed all four required checks in [run 47748902076](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47748902076) and was squash-merged as this baseline.
+- **Execution boundaries:** #53 can proceed without #37 browser infrastructure or #41 inline previews. Imported attachments remain inert originals until #41's safe-media pipeline is accepted. Preview must make no DB/file mutations and must never fetch links or invoke AI.
+- **Next action:** complete fixture-first export parsing and safe ZIP entry validation; then add the batch/source-message schema/API and deterministic import tests. Only after parser/API behavior is verified should the accessible import UI be added. Never hand-edit npm lockfile data; use Node 24 hosted CI to install/pin new dependencies if required.
 
 ## Repository snapshot
 
 - **Snapshot date:** 2026-12-07.
 - **Default branch:** `main`.
-- **Observed main head:** `8bdd51359e478578cbf8a65e32ad439e4ac5517a`.
-- **Merged foundation:** PRs #49, #50, #51, #46 and #58 are merged. #46 delivered recoverable removal; #58 made human review optional and refreshed the continuity protocol.
-- **Canonical main roadmap until PR #56 merges:** Priority 0 — Visual-first Personal Library. PR #56 proposes promotion to a WhatsApp-first visual library and is being reconciled here.
+- **Observed main head:** `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`.
+- **Merged foundation:** PRs #49, #50, #51, #46, #58 and #56 are merged. #46 delivered recoverable removal; #58 made human review optional; #56 made the WhatsApp-first P0 roadmap canonical.
+- **Canonical main roadmap:** Priority 0 — WhatsApp-first visual personal library. PR #56 merged its import-first workflow, ADR 0017 and implementation plan.
 - **Repository boundary:** this checkpoint belongs only to PIE, not Folio / Local Design Library.
 
 ## Reconciled delivery state
