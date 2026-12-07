@@ -1,13 +1,11 @@
 ## Active task guard
 
 - Agent execution: RUNNING — P0 WhatsApp export importer (#53), continuing on existing PR #59.
-- Scope: first durable commit slice: import batch, source-message envelopes, ordered message-to-content links, message provenance and local attachment publication through the existing AssetStore.
+- Scope: first durable commit slice: import batch, source-message envelopes, ordered message-to-content links, per-message provenance and retryable local attachment publication through the existing AssetStore.
 - Branch / PR: feature/53-whatsapp-export-import / PR #59, OPEN / DRAFT.
-- Verified preview head: c3b417488555756108d618ac034fe4d8abd08ba2; all four required jobs passed in run 47756611440 (TypeScript/MariaDB, Python/Ruff, Windows asset store, Docker Compose including paired backup/restore).
-- Persistence design: unique archive SHA-256 and request-idempotency mappings; raw export text and source message metadata retained; source-message time is stored as a local wall-clock DATETIME with raw timestamp and confidence separately from ingestion time; URL occurrences retain exact submitted URL, source order and text offset; imported media remains inert application/octet-stream originals.
-- Attachment association: matched media belongs to the matched message content item; ambiguous/unmatched media belongs to the export container and is never guessed. Asset writes use uploadContentAsset and its existing per-digest MariaDB lock. A mid-upload failure leaves a retryable batch; repeated commits resume missing attachment associations without recreating messages, sources, links or assets. No manual unlink is performed.
-- In-flight operation: implement migration 010, Kysely types, commit service/route and MariaDB integration tests for chronology, provenance, ordered links, safe attachments, idempotent retry and conflict behavior.
-- Next action: inspect full diff and exact-head CI, fix failures from actual logs. Keep PR #59 draft until #53's import UI and full acceptance criteria are completed. Do not wait for #37 for domain/API work.
+- Last commit: 8085d1e3affe040ca849f5dcca7e24713df8c770. Run 47757826282 failed in TypeScript formatting (4 files/layouts) and Docker image build because the commit route referenced z without importing zod. Python/Ruff and Windows asset-store checks passed; Docker failure occurred in the API compilation stage before application start.
+- In-flight correction: add the missing zod import, apply the reported Biome formatting to app/router/service/integration tests, and replace all ten useTemplate lint findings with template literals. No behavior or check suppression is intended.
+- Next action: rerun all four required jobs on the corrected exact head; fix further compile/migration/API test failures only from their actual logs. Keep PR #59 draft until #53 import UI and full acceptance criteria are complete.
 
 
 ## Repository snapshot

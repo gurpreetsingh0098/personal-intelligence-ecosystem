@@ -359,19 +359,48 @@ describe("POST /api/imports/whatsapp/preview", () => {
 describe("POST /api/imports/whatsapp/commit", () => {
   async function persistedCounts() {
     const [content, sources, assets, batches, messages, links, attachments, requests] = await Promise.all([
-      db.selectFrom("content_items").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
-      db.selectFrom("source_records").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
-      db.selectFrom("assets").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
-      db.selectFrom("whatsapp_import_batches").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
-      db.selectFrom("whatsapp_source_messages").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
-      db.selectFrom("whatsapp_source_message_links").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
-      db.selectFrom("whatsapp_import_attachments").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
-      db.selectFrom("whatsapp_import_requests").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db
+        .selectFrom("content_items")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("source_records")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("assets")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("whatsapp_import_batches")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("whatsapp_source_messages")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("whatsapp_source_message_links")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("whatsapp_import_attachments")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("whatsapp_import_requests")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
     ]);
     return {
-      content: Number(content.total), sources: Number(sources.total), assets: Number(assets.total),
-      batches: Number(batches.total), messages: Number(messages.total), links: Number(links.total),
-      attachments: Number(attachments.total), requests: Number(requests.total),
+      content: Number(content.total),
+      sources: Number(sources.total),
+      assets: Number(assets.total),
+      batches: Number(batches.total),
+      messages: Number(messages.total),
+      links: Number(links.total),
+      attachments: Number(attachments.total),
+      requests: Number(requests.total),
     };
   }
 
@@ -386,19 +415,30 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .expect(201);
 
     expect(response.body).toMatchObject({
-      duplicate: false, status: "complete", conversationLabel: "Product Team",
-      messageCount: 3, urlCount: 2, attachmentCount: 2,
+      duplicate: false,
+      status: "complete",
+      conversationLabel: "Product Team",
+      messageCount: 3,
+      urlCount: 2,
+      attachmentCount: 2,
     });
     const batchId = response.body.batchId as string;
     const containerContentId = response.body.containerContentId as string;
-    const batch = await db.selectFrom("whatsapp_import_batches").selectAll()
-      .where("id", "=", batchId).executeTakeFirstOrThrow();
+    const batch = await db
+      .selectFrom("whatsapp_import_batches")
+      .selectAll()
+      .where("id", "=", batchId)
+      .executeTakeFirstOrThrow();
     expect(batch.status).toBe("complete");
     expect(batch.raw_export_text).toContain("Alex");
     expect(batch.source_sha256).toBe(createHash("sha256").update(archive).digest("hex"));
 
-    const messages = await db.selectFrom("whatsapp_source_messages").selectAll()
-      .where("batch_id", "=", batchId).orderBy("sequence_no").execute();
+    const messages = await db
+      .selectFrom("whatsapp_source_messages")
+      .selectAll()
+      .where("batch_id", "=", batchId)
+      .orderBy("sequence_no")
+      .execute();
     expect(messages).toHaveLength(3);
     expect(messages.map((message) => message.sequence_no)).toEqual([0, 1, 2]);
     expect(messages[0]?.sender_label).toBe("Alex");
@@ -406,8 +446,13 @@ describe("POST /api/imports/whatsapp/commit", () => {
     expect(messages[0]?.raw_timestamp).toBeTruthy();
     expect(messages[0]?.ingested_at).toBeTruthy();
 
-    const links = await db.selectFrom("whatsapp_source_message_links")
-      .innerJoin("whatsapp_source_messages", "whatsapp_source_messages.id", "whatsapp_source_message_links.source_message_id")
+    const links = await db
+      .selectFrom("whatsapp_source_message_links")
+      .innerJoin(
+        "whatsapp_source_messages",
+        "whatsapp_source_messages.id",
+        "whatsapp_source_message_links.source_message_id",
+      )
       .select([
         "whatsapp_source_messages.sequence_no",
         "whatsapp_source_message_links.position",
@@ -422,7 +467,8 @@ describe("POST /api/imports/whatsapp/commit", () => {
     expect(links.map((link) => link.position)).toEqual([0, 0]);
     expect(links.every((link) => link.submitted_url.startsWith("https://"))).toBe(true);
 
-    const attachments = await db.selectFrom("whatsapp_import_attachments")
+    const attachments = await db
+      .selectFrom("whatsapp_import_attachments")
       .innerJoin("assets", "assets.id", "whatsapp_import_attachments.asset_id")
       .select([
         "whatsapp_import_attachments.attachment_index",
@@ -444,7 +490,9 @@ describe("POST /api/imports/whatsapp/commit", () => {
     expect(matched?.content_id).toBe(matchedMessage?.content_id);
     expect(unmatched?.source_message_id).toBeNull();
     expect(unmatched?.content_id).toBe(containerContentId);
-    expect(attachments.every((attachment) => attachment.media_type === "application/octet-stream")).toBe(true);
+    expect(attachments.every((attachment) => attachment.media_type === "application/octet-stream")).toBe(
+      true,
+    );
     expect(attachments.every((attachment) => attachment.role === "original")).toBe(true);
 
     const beforeRetry = await persistedCounts();

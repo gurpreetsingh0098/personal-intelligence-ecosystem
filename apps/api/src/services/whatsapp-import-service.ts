@@ -4,7 +4,12 @@ import type { Kysely, Selectable } from "kysely";
 import { normalizeCaptureUrl } from "./capture-service.js";
 import { uploadContentAsset } from "./asset-service.js";
 import type { AssetStorage } from "./asset-store.js";
-import type { WhatsAppImportBatchesTable, WhatsAppImportRequestsTable, WhatsAppSourceMessagesTable, DatabaseSchema } from "../db/types.js";
+import type {
+  WhatsAppImportBatchesTable,
+  WhatsAppImportRequestsTable,
+  WhatsAppSourceMessagesTable,
+  DatabaseSchema,
+} from "../db/types.js";
 import { WHATSAPP_IMPORT_LIMITS, type ParsedWhatsAppExport } from "./whatsapp-export-parser.js";
 
 type ImportBatchRow = Selectable<WhatsAppImportBatchesTable>;
@@ -43,7 +48,7 @@ function isDuplicateKeyError(error: unknown): boolean {
 
 function sourceMessageAtValue(value: string | null): string | null {
   // Store the source's local wall-clock value without inventing a timezone.
-  return value ? value.replace("T", " ") + ".000" : null;
+  return value ? `${value.replace("T", " ")}.000` : null;
 }
 
 function requestKeyHash(key: string): string {
@@ -51,60 +56,96 @@ function requestKeyHash(key: string): string {
 }
 
 function sourceKeyHash(sourceSha256: string, scope: string): string {
-  return sha256("whatsapp-export:" + sourceSha256 + ":" + scope);
+  return sha256(`whatsapp-export:${sourceSha256}:${scope}`);
 }
 
-async function findBatchBySourceHash(db: Kysely<DatabaseSchema>, sourceSha256: string): Promise<ImportBatchRow | undefined> {
-  return db.selectFrom("whatsapp_import_batches").selectAll()
-    .where("source_sha256", "=", sourceSha256).executeTakeFirst();
+async function findBatchBySourceHash(
+  db: Kysely<DatabaseSchema>,
+  sourceSha256: string,
+): Promise<ImportBatchRow | undefined> {
+  return db
+    .selectFrom("whatsapp_import_batches")
+    .selectAll()
+    .where("source_sha256", "=", sourceSha256)
+    .executeTakeFirst();
 }
 
-async function findRequest(db: Kysely<DatabaseSchema>, hash: string): Promise<ImportRequestRow | undefined> {
-  return db.selectFrom("whatsapp_import_requests").selectAll()
-    .where("idempotency_hash", "=", hash).executeTakeFirst();
+async function findRequest(
+  db: Kysely<DatabaseSchema>,
+  hash: string,
+): Promise<ImportRequestRow | undefined> {
+  return db
+    .selectFrom("whatsapp_import_requests")
+    .selectAll()
+    .where("idempotency_hash", "=", hash)
+    .executeTakeFirst();
 }
 
-async function ensureRequestMapping(db: Kysely<DatabaseSchema>, batchId: string, requestHash: string, keyHash: string): Promise<void> {
+async function ensureRequestMapping(
+  db: Kysely<DatabaseSchema>,
+  batchId: string,
+  requestHash: string,
+  keyHash: string,
+): Promise<void> {
   const existing = await findRequest(db, keyHash);
   if (existing) {
-    if (existing.request_hash !== requestHash || existing.batch_id !== batchId) throw new WhatsAppImportIdempotencyConflictError();
+    if (existing.request_hash !== requestHash || existing.batch_id !== batchId) {
+      throw new WhatsAppImportIdempotencyConflictError();
+    }
     return;
   }
   try {
-    await db.insertInto("whatsapp_import_requests").values({
-      idempotency_hash: keyHash,
-      batch_id: batchId,
-      request_hash: requestHash,
-    }).execute();
+    await db
+      .insertInto("whatsapp_import_requests")
+      .values({
+        idempotency_hash: keyHash,
+        batch_id: batchId,
+        request_hash: requestHash,
+      })
+      .execute();
   } catch (error) {
     if (!isDuplicateKeyError(error)) throw error;
     const raced = await findRequest(db, keyHash);
-    if (!raced || raced.request_hash !== requestHash || raced.batch_id !== batchId) throw new WhatsAppImportIdempotencyConflictError();
+    if (!raced || raced.request_hash !== requestHash || raced.batch_id !== batchId) {
+      throw new WhatsAppImportIdempotencyConflictError();
+    }
   }
 }
 
-async function findOrCreateLinkContent(trx: Kysely<DatabaseSchema>, submittedUrl: string, now: Date): Promise<string> {
+async function findOrCreateLinkContent(
+  trx: Kysely<DatabaseSchema>,
+  submittedUrl: string,
+  now: Date,
+): Promise<string> {
   const canonicalUrl = normalizeCaptureUrl(submittedUrl);
   const canonicalUrlHash = sha256(canonicalUrl);
-  const existing = await trx.selectFrom("content_items").select(["id", "canonical_url"])
-    .where("canonical_url_hash", "=", canonicalUrlHash).executeTakeFirst();
+  const existing = await trx
+    .selectFrom("content_items")
+    .select(["id", "canonical_url"])
+    .where("canonical_url_hash", "=", canonicalUrlHash)
+    .executeTakeFirst();
   if (existing) {
-    if (existing.canonical_url !== canonicalUrl) throw new Error("Canonical URL hash collision detected.");
+    if (existing.canonical_url !== canonicalUrl) {
+      throw new Error("Canonical URL hash collision detected.");
+    }
     return existing.id;
   }
   const contentId = randomUUID();
-  await trx.insertInto("content_items").values({
-    id: contentId,
-    kind: "link",
-    status: "received",
-    title: new URL(canonicalUrl).hostname.slice(0, 512),
-    summary: null,
-    raw_text: null,
-    canonical_url: canonicalUrl,
-    canonical_url_hash: canonicalUrlHash,
-    created_at: now,
-    updated_at: now,
-  }).execute();
+  await trx
+    .insertInto("content_items")
+    .values({
+      id: contentId,
+      kind: "link",
+      status: "received",
+      title: new URL(canonicalUrl).hostname.slice(0, 512),
+      summary: null,
+      raw_text: null,
+      canonical_url: canonicalUrl,
+      canonical_url_hash: canonicalUrlHash,
+      created_at: now,
+      updated_at: now,
+    })
+    .execute();
   return contentId;
 }
 
@@ -125,9 +166,8 @@ async function createBaseImport(
           id: containerContentId,
           kind: "text",
           status: "received",
-          title: ("WhatsApp export — " + (parsed.conversationLabel ?? "Untitled conversation")).slice(0, 512),
-          summary: "Imported " + parsed.messages.length + " messages, " + parsed.urlCount +
-            " links and " + parsed.attachments.length + " attachments.",
+          title: `WhatsApp export — ${parsed.conversationLabel ?? "Untitled conversation"}`.slice(0, 512),
+          summary: `Imported ${parsed.messages.length} messages, ${parsed.urlCount} links and ${parsed.attachments.length} attachments.`,
           raw_text: null,
           canonical_url: null,
           canonical_url_hash: null,
@@ -165,7 +205,7 @@ async function createBaseImport(
           platform: "whatsapp",
           original_url: null,
           integration: "whatsapp_export",
-          external_message_id: "batch:" + parsed.sourceSha256,
+          external_message_id: `batch:${parsed.sourceSha256}`,
           sender_label: parsed.conversationLabel,
           captured_at: now,
           idempotency_key: sourceKeyHash(parsed.sourceSha256, "container"),
@@ -176,9 +216,10 @@ async function createBaseImport(
         for (const message of parsed.messages) {
           const messageContentId = randomUUID();
           const sourceMessageId = randomUUID();
-          const messageTitle = message.messageType === "system"
-            ? "WhatsApp system message"
-            : "WhatsApp message — " + (message.senderLabel ?? "Unknown sender");
+          const messageTitle =
+            message.messageType === "system"
+              ? "WhatsApp system message"
+              : `WhatsApp message — ${message.senderLabel ?? "Unknown sender"}`;
 
           await trx.insertInto("content_items").values({
             id: messageContentId,
@@ -213,10 +254,10 @@ async function createBaseImport(
             platform: "whatsapp",
             original_url: null,
             integration: "whatsapp_export",
-            external_message_id: parsed.sourceSha256 + ":message:" + message.sequence,
+            external_message_id: `${parsed.sourceSha256}:message:${message.sequence}`,
             sender_label: message.senderLabel,
             captured_at: now,
-            idempotency_key: sourceKeyHash(parsed.sourceSha256, "message:" + message.sequence),
+            idempotency_key: sourceKeyHash(parsed.sourceSha256, `message:${message.sequence}`),
             request_hash: message.fingerprint,
             created_at: now,
           }).execute();
@@ -229,10 +270,13 @@ async function createBaseImport(
               platform: "whatsapp",
               original_url: link.url,
               integration: "whatsapp_export",
-              external_message_id: parsed.sourceSha256 + ":message:" + message.sequence + ":link:" + link.position,
+              external_message_id: `${parsed.sourceSha256}:message:${message.sequence}:link:${link.position}`,
               sender_label: message.senderLabel,
               captured_at: now,
-              idempotency_key: sourceKeyHash(parsed.sourceSha256, "message:" + message.sequence + ":link:" + link.position),
+              idempotency_key: sourceKeyHash(
+                parsed.sourceSha256,
+                `message:${message.sequence}:link:${link.position}`,
+              ),
               request_hash: sha256(link.url),
               created_at: now,
             }).execute();
@@ -274,29 +318,40 @@ async function finishAttachments(
   batch: ImportBatchRow,
   parsed: ParsedWhatsAppExport,
 ): Promise<void> {
-  const messageRows = await db.selectFrom("whatsapp_source_messages")
+  const messageRows = await db
+    .selectFrom("whatsapp_source_messages")
     .select(["id", "sequence_no", "content_id"])
-    .where("batch_id", "=", batch.id).execute();
-  const messageBySequence = new Map<number, SourceMessageRow>(messageRows.map((row) => [row.sequence_no, row as SourceMessageRow]));
+    .where("batch_id", "=", batch.id)
+    .execute();
+  const messageBySequence = new Map<number, SourceMessageRow>(
+    messageRows.map((row) => [row.sequence_no, row as SourceMessageRow]),
+  );
 
   for (let index = 0; index < parsed.attachments.length; index += 1) {
     const attachment = parsed.attachments[index];
     if (!attachment) continue;
-    const existing = await db.selectFrom("whatsapp_import_attachments")
+    const existing = await db
+      .selectFrom("whatsapp_import_attachments")
       .select(["id", "sha256"])
       .where("batch_id", "=", batch.id)
       .where("attachment_index", "=", index)
       .executeTakeFirst();
     if (existing) {
-      if (existing.sha256 !== attachment.sha256) throw new Error("An imported attachment index no longer matches the source archive.");
+      if (existing.sha256 !== attachment.sha256) {
+        throw new Error("An imported attachment index no longer matches the source archive.");
+      }
       continue;
     }
 
     let sourceMessage: SourceMessageRow | undefined;
     if (attachment.association === "matched") {
-      if (attachment.matchedMessageSequence === null) throw new Error("A matched WhatsApp attachment has no message sequence.");
+      if (attachment.matchedMessageSequence === null) {
+        throw new Error("A matched WhatsApp attachment has no message sequence.");
+      }
       sourceMessage = messageBySequence.get(attachment.matchedMessageSequence);
-      if (!sourceMessage) throw new Error("A matched WhatsApp attachment references an unknown message.");
+      if (!sourceMessage) {
+        throw new Error("A matched WhatsApp attachment references an unknown message.");
+      }
     }
 
     const contentId = sourceMessage?.content_id ?? batch.container_content_id;
@@ -333,7 +388,9 @@ async function finishAttachments(
         .where("batch_id", "=", batch.id)
         .where("attachment_index", "=", index)
         .executeTakeFirst();
-      if (!raced || raced.sha256 !== attachment.sha256 || raced.asset_id !== upload.asset.id) throw error;
+      if (!raced || raced.sha256 !== attachment.sha256 || raced.asset_id !== upload.asset.id) {
+        throw error;
+      }
     }
   }
 }
@@ -346,19 +403,27 @@ async function completeBatch(
   parsed: ParsedWhatsAppExport,
   duplicate: boolean,
 ): Promise<WhatsAppImportCommitResult> {
-  const batch = await db.selectFrom("whatsapp_import_batches").selectAll()
-    .where("id", "=", batchId).executeTakeFirst();
+  const batch = await db
+    .selectFrom("whatsapp_import_batches")
+    .selectAll()
+    .where("id", "=", batchId)
+    .executeTakeFirst();
   if (!batch) throw new Error("The WhatsApp import batch no longer exists.");
 
   try {
     await finishAttachments(db, storage, assetMaxBytes, batch, parsed);
-    await db.updateTable("whatsapp_import_batches")
+    await db
+      .updateTable("whatsapp_import_batches")
       .set({ status: "complete", completed_at: new Date() })
-      .where("id", "=", batchId).execute();
+      .where("id", "=", batchId)
+      .execute();
   } catch (error) {
     try {
-      await db.updateTable("whatsapp_import_batches").set({ status: "retryable" })
-        .where("id", "=", batchId).execute();
+      await db
+        .updateTable("whatsapp_import_batches")
+        .set({ status: "retryable" })
+        .where("id", "=", batchId)
+        .execute();
     } catch (statusError) {
       throw new AggregateError([error, statusError], "The import failed and its retryable status could not be recorded.");
     }
@@ -387,7 +452,7 @@ export async function commitWhatsAppImport(
   idempotencyKey?: string,
   filename?: string,
 ): Promise<WhatsAppImportCommitResult> {
-  const key = idempotencyKey?.trim() || "whatsapp-export:" + parsed.sourceSha256;
+  const key = idempotencyKey?.trim() || `whatsapp-export:${parsed.sourceSha256}`;
   const keyHash = requestKeyHash(key);
   const requestHash = parsed.sourceSha256;
 

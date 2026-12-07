@@ -1,9 +1,16 @@
 import express, { Router } from "express";
 import type { Request, Response } from "express";
-import { whatsappImportCommitResponseSchema, whatsappImportPreviewResponseSchema } from "@pie/contracts/whatsapp-import";
+import { z } from "zod";
+import {
+  whatsappImportCommitResponseSchema,
+  whatsappImportPreviewResponseSchema,
+} from "@pie/contracts/whatsapp-import";
 import type { Kysely } from "kysely";
 import type { DatabaseSchema } from "../db/types.js";
-import { commitWhatsAppImport, WhatsAppImportIdempotencyConflictError } from "../services/whatsapp-import-service.js";
+import {
+  commitWhatsAppImport,
+  WhatsAppImportIdempotencyConflictError,
+} from "../services/whatsapp-import-service.js";
 import type { AssetStorage } from "../services/asset-store.js";
 import {
   parseWhatsAppExportBuffer,
@@ -178,7 +185,14 @@ export function createWhatsAppImportsRouter(
 
       try {
         const parsed = await parseWhatsAppExportBuffer(request.body, filename);
-        const result = await commitWhatsAppImport(db, storage, assetMaxBytes, parsed, idempotencyKey, filename);
+        const result = await commitWhatsAppImport(
+          db,
+          storage,
+          assetMaxBytes,
+          parsed,
+          idempotencyKey,
+          filename,
+        );
         const validated = whatsappImportCommitResponseSchema.parse(result);
         response.status(result.duplicate ? 200 : 201).json(validated);
       } catch (error) {
