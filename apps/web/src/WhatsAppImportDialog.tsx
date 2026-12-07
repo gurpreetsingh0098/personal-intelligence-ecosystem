@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
-import type { WhatsAppImportCommitResponseDto, WhatsAppImportPreviewDto } from "@pie/contracts/whatsapp-import";
+import type {
+  WhatsAppImportCommitResponseDto,
+  WhatsAppImportPreviewDto,
+} from "@pie/contracts/whatsapp-import";
 import { commitWhatsAppExport, previewWhatsAppExport } from "./lib/api";
 
 const MAX_EXPORT_BYTES = 32 * 1024 * 1024;
@@ -195,8 +198,8 @@ export default function WhatsAppImportDialog({
         </header>
 
         <p className="whatsapp-import-intro" id="whatsapp-import-description">
-          Import a chat you exported from WhatsApp. PIE reads the file locally, previews its contents, and saves it
-          into your library only after you choose Import.
+          Import a chat you exported from WhatsApp. PIE reads the file locally, previews its contents, and
+          saves it into your library only after you choose Import.
         </p>
 
         <fieldset
@@ -215,7 +218,9 @@ export default function WhatsAppImportDialog({
             onChange={handleFileChange}
             tabIndex={-1}
           />
-          <span className="whatsapp-dropzone-icon" aria-hidden="true">⇧</span>
+          <span className="whatsapp-dropzone-icon" aria-hidden="true">
+            ⇧
+          </span>
           <strong>Drop your WhatsApp export here</strong>
           <span className="muted-copy">or choose a file from your device</span>
           <button
@@ -232,11 +237,14 @@ export default function WhatsAppImportDialog({
 
         {file ? (
           <div className="whatsapp-selected-file">
-            <span className="whatsapp-file-symbol" aria-hidden="true">FILE</span>
+            <span className="whatsapp-file-symbol" aria-hidden="true">
+              FILE
+            </span>
             <div>
               <strong>{file.name}</strong>
               <span>
-                {formatBytes(file.size)} · {file.name.toLowerCase().endsWith(".zip") ? "ZIP archive" : "Text export"}
+                {formatBytes(file.size)}{" "}
+                {file.name.toLowerCase().endsWith(".zip") ? "ZIP archive" : "Text export"}
               </span>
             </div>
             <button
@@ -274,17 +282,31 @@ export default function WhatsAppImportDialog({
             </div>
 
             <div className="whatsapp-preview-stats">
-              <div><strong>{preview.messageCount.toLocaleString()}</strong><span>Messages</span></div>
-              <div><strong>{preview.urlCount.toLocaleString()}</strong><span>Links</span></div>
-              <div><strong>{preview.attachments.length.toLocaleString()}</strong><span>Files</span></div>
-              <div><strong>{preview.duplicateMessageCount.toLocaleString()}</strong><span>Repeated messages</span></div>
+              <div>
+                <strong>{preview.messageCount.toLocaleString()}</strong>
+                <span>Messages</span>
+              </div>
+              <div>
+                <strong>{preview.urlCount.toLocaleString()}</strong>
+                <span>Links</span>
+              </div>
+              <div>
+                <strong>{preview.attachments.length.toLocaleString()}</strong>
+                <span>Files</span>
+              </div>
+              <div>
+                <strong>{preview.duplicateMessageCount.toLocaleString()}</strong>
+                <span>Repeated messages</span>
+              </div>
             </div>
 
             {preview.warnings.length > 0 ? (
               <div className="whatsapp-preview-warnings" role="status">
                 <strong>Review these import notes</strong>
                 {preview.warnings.map((warning) => (
-                  <p key={warning.code}>{warningLabel(warning.code)} · {warning.count}</p>
+                  <p key={warning.code}>
+                    {warningLabel(warning.code)} · {warning.count}
+                  </p>
                 ))}
               </div>
             ) : (
@@ -295,7 +317,10 @@ export default function WhatsAppImportDialog({
               <div className="whatsapp-attachment-preview">
                 <h4>Included files</h4>
                 {preview.attachments.slice(0, 6).map((attachment) => (
-                  <div className="whatsapp-attachment-row" key={`${attachment.filename}-${attachment.sha256}`}>
+                  <div
+                    className="whatsapp-attachment-row"
+                    key={`${attachment.filename}-${attachment.sha256}`}
+                  >
                     <span>{attachment.filename}</span>
                     <small>
                       {formatBytes(attachment.byteSize)} · {attachment.association}
@@ -313,16 +338,25 @@ export default function WhatsAppImportDialog({
               {previewMessages.map((message) => (
                 <article className="whatsapp-message-row" key={message.sequence}>
                   <div>
-                    <strong>{message.senderLabel ?? (message.messageType === "system" ? "WhatsApp" : "Unknown sender")}</strong>
-                    <small>{message.rawTimestamp ?? "Timestamp unavailable"} · {message.links.length} links</small>
+                    <strong>
+                      {message.senderLabel ??
+                        (message.messageType === "system" ? "WhatsApp" : "Unknown sender")}
+                    </strong>
+                    <small>
+                      {message.rawTimestamp ?? "Timestamp unavailable"} · {message.links.length} links
+                    </small>
                   </div>
-                  <p>{message.rawText.length > MAX_MESSAGE_PREVIEW_CHARACTERS
-                    ? `${message.rawText.slice(0, MAX_MESSAGE_PREVIEW_CHARACTERS)}…`
-                    : message.rawText}</p>
+                  <p>
+                    {message.rawText.length > MAX_MESSAGE_PREVIEW_CHARACTERS
+                      ? `${message.rawText.slice(0, MAX_MESSAGE_PREVIEW_CHARACTERS)}…`
+                      : message.rawText}
+                  </p>
                 </article>
               ))}
               {preview.messages.length > MAX_MESSAGE_PREVIEW ? (
-                <p className="field-hint">Showing {MAX_MESSAGE_PREVIEW} of {preview.messages.length.toLocaleString()} messages.</p>
+                <p className="field-hint">
+                  Showing {MAX_MESSAGE_PREVIEW} of {preview.messages.length.toLocaleString()} messages.
+                </p>
               ) : null}
             </div>
 
