@@ -33,7 +33,7 @@ Choose **one** primary workflow/orchestrator per substantial change. These libra
 - **Small bug or narrow change:** inspect the relevant code and tests; use one focused ECC or Matt Pocock skill; run project checks and review the diff.
 - **Non-trivial feature:** use either Superpowers or Matt Pocock's spec/TDD flow as the primary process. Add ECC or Addy skills only for missing specialist coverage.
 - **Architecture change:** use Matt's domain-modelling/codebase-design skills or ECC's planner/architecture audit, then record settled decisions in our numbered ADR sequence.
-- **Pre-merge:** run repository validation and inspect actual GitHub Actions results. Use one independent code reviewer; add Ponytail as a simplification pass where useful.
+- **Pre-merge:** run repository validation, inspect actual GitHub Actions results and perform a dedicated agent-side code-review pass against standards and the issue/spec. Human review is optional owner feedback, not a required gate; add Ponytail as a simplification pass where useful.
 - **Security-sensitive change:** perform a focused security review during implementation; reserve Cloudflare's full audit for a deliberate, sandboxed audit.
 
 ## UI, visual design and motion

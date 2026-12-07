@@ -91,33 +91,33 @@ GitHub can establish whether commits, files, PRs and Actions jobs exist and what
 
 ## Pull request lifecycle and GitHub auto-merge
 
-**GitHub auto-merge is the default merge mechanism for every eligible PR.** The agent owns preparing and verifying the PR; GitHub owns enforcing repository branch protection and deciding when it can merge.
+**Human review is optional feedback, not a required development or merge stage.** The repository owner has chosen an agent-led workflow: the implementation agent owns the full diff review, security/quality checks, tests and CI evidence. Do not request an independent human reviewer by default and do not leave completed work waiting for an approval the owner has not asked to provide. The owner may comment, request changes or intervene whenever they choose; incorporate that feedback before proceeding when it affects the task.
 
-### Prepare a PR for auto-merge
+### Agent-owned acceptance before auto-merge
 
-Before enabling auto-merge:
+Before making a PR eligible for auto-merge:
 
-1. Confirm the PR is linked to the intended issue/milestone, remains within one coherent scope, and satisfies its implementation acceptance criteria.
-2. Review the complete diff against the target branch, including generated files, migrations, dependency/lockfile changes, security boundaries and documentation. Resolve implementation defects and all submitted review findings; do not hide or dismiss substantive feedback.
-3. Run the relevant local checks that are available, then inspect GitHub Actions for the **exact current PR head SHA**. The required checks must have been triggered for that SHA; every completed required check must pass. Pending/running checks are allowed because GitHub auto-merge can wait for them. Any failed, cancelled, missing or stale required check is a blocker that must be resolved or explicitly explained before proceeding.
-4. Confirm the PR is no longer a draft, has no unresolved change requests or review conversations, and has no known implementation/security blocker. If independent approval is required by repository policy or the issue, request an eligible reviewer where possible; **do not wait for that approval before enabling auto-merge** when GitHub can enforce the pending approval as a merge requirement. Never self-approve or treat the author's review as independent.
-5. Confirm the branch is eligible under current repository rules and that the intended merge method is supported. Do not assume or change repository merge preferences.
+1. Confirm the PR is linked to its intended issue/milestone and contains one coherent, completed change.
+2. Review the complete diff against `AGENTS.md`, the applicable ADRs, issue acceptance criteria, security boundaries, migrations, generated files and dependency/lockfile changes. Perform a dedicated self-review pass; fix defects and document material trade-offs. Do not claim an independent reviewer participated.
+3. Run relevant local checks where the environment supports them. Inspect GitHub Actions on the **exact current PR head SHA**. All required checks must have started, with no failed/cancelled required checks. Pending checks are acceptable because GitHub auto-merge can wait for them. Missing or stale checks are a blocker.
+4. Confirm the PR is not a draft and has no unresolved review threads, submitted change requests or known implementation/security blocker. User feedback is optional; do not wait for unsolicited feedback.
+5. Confirm the PR is eligible under the current branch-protection rules and uses a supported merge method. Do not bypass or silently change repository protections.
 
 ### Enable and verify auto-merge
 
-- Once implementation is complete, the full diff has been reviewed, author-side defects and existing review findings are resolved, the PR is ready (not draft), and exact-head required checks have started with no failures, enable GitHub auto-merge on the existing PR. Do not wait for a separate user prompt for this routine, non-destructive step when repository policy and permissions allow it.
-- Do not wait for all required checks or independent approvals to finish if they are the only remaining gates and GitHub can safely retain the auto-merge request. This is the intended use of auto-merge: GitHub waits for and enforces those requirements.
-- Required approvals, status checks, up-to-date branch requirements, resolved conversations, merge-queue rules and other branch protections remain mandatory. Auto-merge is a request to merge **when GitHub's rules are satisfied**, not permission to bypass them.
-- Immediately read the PR back from GitHub and verify that auto-merge was accepted. Record whether it is enabled and waiting on checks/reviews/queue, queued, disabled, or already merged. A tool-call success alone is not sufficient evidence.
-- If GitHub reports the PR is already in `clean status` and rejects auto-merge because no requirement is pending, do not force an immediate merge. Record that auto-merge is unnecessary/unavailable for the current state, leave the PR unmerged, and ask the repository owner for explicit authorization before an immediate merge. Do not invent or add artificial branch-protection gates solely to make auto-merge accept the request.
-- After any new commit, review request, failing check, branch-protection change or other material blocker, reconcile the PR and latest-head checks again. Resolve requested changes before allowing the PR to proceed; do not treat stale green checks as current verification.
-- Once GitHub reports the PR merged, verify the merge commit/target branch and the resulting required checks before marking the work **MERGED — VERIFIED**.
+- Once the change is implementation-complete, the agent's full-diff review and author-side fixes are complete, the PR is ready (not draft), and exact-head required checks have started with no failures, enable GitHub auto-merge. Do not wait for a human approval or optional user feedback.
+- GitHub remains responsible for enforcing configured required status checks, up-to-date branch requirements, required review-thread resolution, merge-queue rules and any approval count that is actually configured. The current `Protect main` ruleset requires **zero approving reviews**. Do not add an approval requirement or request reviewers as part of the normal workflow.
+- Never bypass configured branch protections. If the owner later changes the ruleset to require human approval, report that exact blocker and wait for the owner's direction; do not fabricate an approval, self-approve or bypass GitHub.
+- Read the PR back immediately after enabling auto-merge and verify whether the request was accepted, is waiting on checks/queue, or has merged. A tool-call success alone is not sufficient evidence.
+- If GitHub reports the PR is already in clean status and rejects auto-merge because no requirement is pending, do not force an immediate merge. Leave it unmerged and ask the owner before using an immediate merge. Do not invent or add artificial branch-protection gates.
+- After any new commit, user-requested change, failing check, branch-protection change or material blocker, reconcile the latest PR head and checks again. Resolve material feedback that the owner supplied; stale green checks are not current verification.
+- Once GitHub reports the PR merged, verify the merge commit/target branch and resulting required checks before marking the work **MERGED — VERIFIED**.
 
 ### When auto-merge cannot be used
 
-- If auto-merge is disabled or unavailable due to repository configuration, permissions or policy, inspect and report the exact GitHub setting/blocker. Ask for only the minimum repository-level change needed to enable the approved workflow.
-- Never silently replace auto-merge with an immediate merge. Use an immediate merge only when the user explicitly requests it or separately authorizes that alternative after the blocker is explained.
-- Never bypass required checks, approvals, review conversations, merge queue or branch protection, even if the user asks for a routine autonomous continuation.
+- If auto-merge is disabled or unavailable due to repository configuration or permissions, inspect and report the exact blocker. Ask for only the minimum repository-level change needed to enable the approved workflow.
+- Never silently replace auto-merge with an immediate merge. Use an immediate merge only when the owner explicitly requests it or separately authorizes that alternative after the blocker is explained.
+- Never bypass required status checks, review-thread resolution, merge queue or other branch protections, even during an autonomous continuation.
 
 ## Checkpoint requirements
 

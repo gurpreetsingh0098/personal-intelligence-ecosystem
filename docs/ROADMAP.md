@@ -89,13 +89,13 @@
 ```
 
 - [#37 — Playwright browser smoke coverage](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/37) is the browser-verification enabler. Start API, domain and UI implementation without waiting for #37; add full browser acceptance coverage as soon as its isolated Docker test infrastructure is merged.
-- Implement one independently reviewable vertical slice per issue. Use tests-first at public behavior seams, recorded provider fixtures (never live provider dependencies in CI), security checks for untrusted embeds/media, and independent review before merge.
+- Implement one independently reviewable vertical slice per issue. Use tests-first at public behavior seams, recorded provider fixtures (never live provider dependencies in CI), and security checks for untrusted embeds/media. The implementation agent performs a full diff/spec/security self-review; a separate human review is optional feedback, not a merge prerequisite.
 - Reuse existing MariaDB/Kysely, Express/Zod, content-addressed asset storage and Docker services. Add schema only where justified; avoid parallel asset stores and N+1 timeline queries.
 - Keep third-party hosted media as official embeds/players. Do not scrape private content, bypass provider controls, or download/cache arbitrary Instagram/Threads/YouTube audiovisual files. User-owned or explicitly authorized media may be processed locally within documented rights and bounds.
 - Do not enable permanent asset deletion or destructive garbage collection as part of this milestone; ADR 0008 durability and reference-aware locking gates remain mandatory.
 - Completion requires API integration, media fixture, embed security, responsive/accessibility and Playwright evidence tied to the exact final commit SHA. Record unavailable provider/browser checks honestly.
 
-**Autonomous execution rule:** Once implementation begins, proceed in dependency order without asking for routine approval between tickets. Pause only for a material product decision, a destructive/data-loss risk, missing required credentials/rights, an external permission boundary, or a verification blocker that cannot be safely bypassed. Every PR must link its issue, include tests and a concise evidence summary, and be independently reviewed before merge.
+**Autonomous execution rule:** Once implementation begins, proceed in dependency order without asking for routine approval between tickets. Human reviews are not a default gate; the agent owns implementation review, security checks, tests and CI evidence. The owner may provide input at any time, and that feedback must be incorporated when given. Pause only for a material product decision that cannot be safely inferred, a destructive/data-loss or irreversible action, missing required credentials/rights, an external permission boundary, or a verification blocker that cannot be safely bypassed. Every PR must link its issue, include tests and a concise evidence summary, and use GitHub auto-merge after agent review and exact-head checks have started successfully.
 
 ## Phase 2 — Multimodal understanding
 
