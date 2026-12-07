@@ -1,0 +1,44 @@
+name: Temporary WhatsApp parser formatter
+
+on:
+  push:
+    branches:
+      - feature/53-whatsapp-export-import
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    name: Format WhatsApp parser files with repository Biome
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Format only the new parser and its tests
+        run: npx biome format --write apps/api/src/services/whatsapp-export-parser.ts apps/api/tests/whatsapp-export-parser.test.ts
+
+      - name: Commit formatter output when needed
+        run: |
+          if git diff --quiet -- apps/api/src/services/whatsapp-export-parser.ts apps/api/tests/whatsapp-export-parser.test.ts; then
+            echo "The WhatsApp parser files are already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/api/src/services/whatsapp-export-parser.ts apps/api/tests/whatsapp-export-parser.test.ts
+          git commit -m "style(whatsapp): format import parser and tests"
+          git push origin HEAD:feature/53-whatsapp-export-import
