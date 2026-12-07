@@ -51,6 +51,14 @@ describe("WhatsApp text export parser", () => {
     expect(parsed.duplicateMessageCount).toBe(1);
   });
 
+  it("reports missing attachment references without guessing a match", async () => {
+    const text = "31/12/2025, 10:00 - Ada: Invoice.pdf (file attached)";
+    const parsed = await parseWhatsAppExportBuffer(Buffer.from(text, "utf8"), "export.txt");
+    expect(parsed.messages[0]?.attachmentReferences).toEqual(["invoice.pdf"]);
+    expect(parsed.attachments).toHaveLength(0);
+    expect(parsed.warnings).toContainEqual({ code: "MISSING_ATTACHMENT", count: 1 });
+  });
+
   it("ignores javascript and credential-bearing URLs while retaining raw message text", async () => {
     const parsed = await parseWhatsAppExportBuffer(
       Buffer.from("31/12/2025, 10:00 - Ada: javascript:alert(1) https://user:secret@example.com/private https://example.com/good", "utf8"),
@@ -76,7 +84,7 @@ describe("WhatsApp ZIP export parser", () => {
     const voice = parsed.attachments.find((attachment) => attachment.filename === "voice-note.unknown");
     expect(voice?.association).toBe("unmatched");
     expect(voice?.matchedMessageSequence).toBeNull();
-    expect(parsed.warnings).toContainEqual({ code: "MISSING_ATTACHMENT", count: 1 });
+    expect(parsed.warnings).not.toContainEqual({ code: "MISSING_ATTACHMENT", count: 1 });
   });
 
   it("rejects traversal paths before extracting or publishing any file", async () => {
