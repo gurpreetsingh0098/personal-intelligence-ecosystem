@@ -258,7 +258,10 @@ export default function WhatsAppImportDialog({
               </span>
               {sourceFiles.length > 1 ? (
                 <small>
-                  {sourceFiles.slice(0, 3).map((selected) => selected.name).join(" · ")}
+                  {sourceFiles
+                    .slice(0, 3)
+                    .map((selected) => selected.name)
+                    .join(" · ")}
                   {sourceFiles.length > 3 ? ` · and ${sourceFiles.length - 3} more` : ""}
                 </small>
               ) : null}

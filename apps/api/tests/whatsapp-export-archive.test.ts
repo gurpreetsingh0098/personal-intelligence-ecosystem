@@ -9,9 +9,7 @@ import {
 describe("browser-side WhatsApp archive preparation", () => {
   it("bundles one text export and separately supplied media into a server-readable ZIP", async () => {
     const chat = new File(
-      [
-        "12/31/2025, 9:43 PM - Asha: Design handoff <attached: IMG-20251231-WA0001.jpg>\n",
-      ],
+      ["12/31/2025, 9:43 PM - Asha: Design handoff <attached: IMG-20251231-WA0001.jpg>\n"],
       "WhatsApp Chat with Design Team.txt",
       { type: "text/plain" },
     );
@@ -67,10 +65,7 @@ describe("browser-side WhatsApp archive preparation", () => {
     const unsafe = new File(["x"], "../photo.jpg");
     await expect(prepareWhatsAppUploadFile([chat, unsafe])).rejects.toThrow("not safe");
 
-    const oversized = new File(
-      [new Uint8Array(WHATSAPP_UPLOAD_LIMITS.attachmentBytes + 1)],
-      "large.bin",
-    );
+    const oversized = new File([new Uint8Array(WHATSAPP_UPLOAD_LIMITS.attachmentBytes + 1)], "large.bin");
     await expect(prepareWhatsAppUploadFile([chat, oversized])).rejects.toThrow("16 MB");
   });
 
@@ -83,7 +78,10 @@ describe("browser-side WhatsApp archive preparation", () => {
   it("rejects more than the archive entry limit", async () => {
     const files = [
       new File(["31/12/2025, 10:00 - Ada: hello\n"], "chat.txt"),
-      ...Array.from({ length: WHATSAPP_UPLOAD_LIMITS.entries }, (_, index) => new File([], `media-${index}.bin`)),
+      ...Array.from(
+        { length: WHATSAPP_UPLOAD_LIMITS.entries },
+        (_, index) => new File([], `media-${index}.bin`),
+      ),
     ];
     await expect(prepareWhatsAppUploadFile(files)).rejects.toThrow("no more than 500 files");
   });
