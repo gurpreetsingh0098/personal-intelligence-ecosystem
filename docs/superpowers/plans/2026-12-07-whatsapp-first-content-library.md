@@ -85,7 +85,7 @@
 
 **Interface:** preview is read-only. Commit accepts a validated preview/batch token and idempotency key, persists the batch plus all source-message envelopes and message-item relations atomically, and publishes no AI work until the source data is committed.
 
-- [ ] Write MariaDB integration tests for preview non-mutation, import commit, empty messages, multiple URLs, attachment linking and rollback.
+- [x] Write MariaDB integration tests for preview non-mutation, import commit, empty/zero-message exports, multiple URLs, attachment linking and retryable partial-attachment failure/rollback visibility.
 - [x] Support one user-exported `.txt` plus separately supplied media files. Package selected files locally into a bounded standard ZIP and reuse the same preview/commit endpoints; preserve attachment filename association.
 - [x] Verify the browser-generated ZIP round-trips through the server parser, preserving the attachment filename association and exact media bytes.
 - [x] Write idempotency tests for same archive reimport with both the same key and a new request key, partial attachment retry, identical same-author messages and overlapping exports; network transport retry is represented by the same-key replay contract.

@@ -102,6 +102,17 @@ function createZipFixture(entries: readonly ZipFixtureEntry[]): Buffer {
 }
 
 describe("WhatsApp text export parser", () => {
+  it("rejects empty input and non-message text exports explicitly", async () => {
+    await expect(parseWhatsAppExportBuffer(Buffer.alloc(0), "empty.txt")).rejects.toMatchObject({
+      code: "EXPORT_EMPTY",
+    });
+    await expect(
+      parseWhatsAppExportBuffer(Buffer.from("WhatsApp export with no timestamped messages.\n", "utf8"), "empty.txt"),
+    ).rejects.toMatchObject({
+      code: "EXPORT_EMPTY",
+    });
+  });
+
   it("parses Android exports without losing message and placeholder details", async () => {
     const parsed = await parseWhatsAppExportBuffer(
       await fixture("android-export.txt"),

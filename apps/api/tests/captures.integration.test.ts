@@ -923,6 +923,20 @@ describe("POST /api/imports/whatsapp/commit", () => {
     expect(batches.map((batch) => batch.conversation_label).sort()).toEqual(["Design Team", "Product Team"]);
   });
 
+  it("rejects exports without timestamped messages before creating an import batch", async () => {
+    const before = await persistedCounts();
+    const response = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "empty-export.txt")
+      .set("Idempotency-Key", "whatsapp-empty-export")
+      .send(Buffer.from("WhatsApp export with no timestamped messages.\n", "utf8"))
+      .expect(400);
+
+    expect(response.body.error.code).toBe("EXPORT_EMPTY");
+    expect(await persistedCounts()).toEqual(before);
+  });
+
   it("rejects malformed archive data before creating an import batch", async () => {
     const before = await persistedCounts();
     const malformed = await request(app)
