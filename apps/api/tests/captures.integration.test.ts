@@ -526,10 +526,7 @@ describe("POST /api/imports/whatsapp/commit", () => {
         .send(archive)
         .expect(500);
 
-      const batch = await db
-        .selectFrom("whatsapp_import_batches")
-        .selectAll()
-        .executeTakeFirstOrThrow();
+      const batch = await db.selectFrom("whatsapp_import_batches").selectAll().executeTakeFirstOrThrow();
       expect(batch.status).toBe("retryable");
 
       const messages = await db
