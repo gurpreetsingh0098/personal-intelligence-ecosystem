@@ -96,7 +96,7 @@
 - [x] Ensure a failed commit cannot leave partially visible source-message bundles: a MariaDB integration test forces a later attachment-stage failure, verifies retryable batch content is hidden from Inbox/detail/search, then retries idempotently and verifies visibility returns without duplicating an already-stored attachment.
 - [x] Build a compact import preview with message/link/media counts, date range, duplicate count and warnings.
 - [x] Run API integration tests, shared contract typecheck, API/web builds, Biome and the relevant Docker smoke; exact-head CI [47843499301](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47843499301) passed all four required jobs and 104/104 tests across five files.
-- [ ] Review generated SQL, indexes, locks, transaction scope and data migration rollback.
+- [ ] Review generated SQL, indexes, locks, transaction scope and data migration rollback, including migration `012_whatsapp_conversation_identity.ts`; MariaDB integration regressions now cover identity separation, downgrade safety and down/up preservation. Await exact-head CI before marking this review complete.
 
 ## Task 3: Extend the visual Timeline (#42)
 

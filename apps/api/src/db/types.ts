@@ -53,6 +53,7 @@ export interface WhatsAppImportBatchesTable {
   id: string;
   container_content_id: string;
   source_sha256: string;
+  source_identity_sha256: string;
   source_format: "text" | "zip";
   source_filename: string | null;
   conversation_label: string | null;

@@ -55,18 +55,22 @@ function requestKeyHash(key: string): string {
   return sha256(key.trim());
 }
 
-function sourceKeyHash(sourceSha256: string, scope: string): string {
-  return sha256(`whatsapp-export:${sourceSha256}:${scope}`);
+function sourceKeyHash(sourceIdentitySha256: string, scope: string): string {
+  return sha256(`whatsapp-export:${sourceIdentitySha256}:${scope}`);
 }
 
-async function findBatchBySourceHash(
+function whatsappImportIdentityHash(sourceSha256: string, conversationLabel: string | null): string {
+  return sha256(`${sourceSha256}:${conversationLabel ?? ""}`);
+}
+
+async function findBatchByIdentityHash(
   db: Kysely<DatabaseSchema>,
-  sourceSha256: string,
+  sourceIdentitySha256: string,
 ): Promise<ImportBatchRow | undefined> {
   return db
     .selectFrom("whatsapp_import_batches")
     .selectAll()
-    .where("source_sha256", "=", sourceSha256)
+    .where("source_identity_sha256", "=", sourceIdentitySha256)
     .executeTakeFirst();
 }
 
@@ -181,6 +185,7 @@ async function createBaseImport(
             id: batchId,
             container_content_id: containerContentId,
             source_sha256: parsed.sourceSha256,
+            source_identity_sha256: requestHash,
             source_format: parsed.format,
             source_filename: filename ?? null,
             conversation_label: parsed.conversationLabel,
@@ -213,10 +218,10 @@ async function createBaseImport(
             platform: "whatsapp",
             original_url: null,
             integration: "whatsapp_export",
-            external_message_id: `batch:${parsed.sourceSha256}`,
+            external_message_id: `batch:${requestHash}`,
             sender_label: parsed.conversationLabel,
             captured_at: now,
-            idempotency_key: sourceKeyHash(parsed.sourceSha256, "container"),
+            idempotency_key: sourceKeyHash(requestHash, "container"),
             request_hash: requestHash,
             created_at: now,
           })
@@ -271,10 +276,10 @@ async function createBaseImport(
               platform: "whatsapp",
               original_url: null,
               integration: "whatsapp_export",
-              external_message_id: `${parsed.sourceSha256}:message:${message.sequence}`,
+              external_message_id: `${requestHash}:message:${message.sequence}`,
               sender_label: message.senderLabel,
               captured_at: now,
-              idempotency_key: sourceKeyHash(parsed.sourceSha256, `message:${message.sequence}`),
+              idempotency_key: sourceKeyHash(requestHash, `message:${message.sequence}`),
               request_hash: message.fingerprint,
               created_at: now,
             })
@@ -290,11 +295,11 @@ async function createBaseImport(
                 platform: "whatsapp",
                 original_url: link.url,
                 integration: "whatsapp_export",
-                external_message_id: `${parsed.sourceSha256}:message:${message.sequence}:link:${link.position}`,
+                external_message_id: `${requestHash}:message:${message.sequence}:link:${link.position}`,
                 sender_label: message.senderLabel,
                 captured_at: now,
                 idempotency_key: sourceKeyHash(
-                  parsed.sourceSha256,
+                  requestHash,
                   `message:${message.sequence}:link:${link.position}`,
                 ),
                 request_hash: sha256(link.url),
@@ -324,7 +329,7 @@ async function createBaseImport(
         if (existingRequest.request_hash !== requestHash) throw new WhatsAppImportIdempotencyConflictError();
         return { batchId: existingRequest.batch_id, duplicate: true };
       }
-      const existingBatch = await findBatchBySourceHash(db, parsed.sourceSha256);
+      const existingBatch = await findBatchByIdentityHash(db, requestHash);
       if (existingBatch) {
         await ensureRequestMapping(db, existingBatch.id, requestHash, keyHash);
         return { batchId: existingBatch.id, duplicate: true };
@@ -483,16 +488,16 @@ export async function commitWhatsAppImport(
   idempotencyKey?: string,
   filename?: string,
 ): Promise<WhatsAppImportCommitResult> {
-  const key = idempotencyKey?.trim() || `whatsapp-export:${parsed.sourceSha256}`;
+  const requestHash = whatsappImportIdentityHash(parsed.sourceSha256, parsed.conversationLabel);
+  const key = idempotencyKey?.trim() || `whatsapp-export:${requestHash}`;
   const keyHash = requestKeyHash(key);
-  const requestHash = parsed.sourceSha256;
 
   const existingRequest = await findRequest(db, keyHash);
   if (existingRequest) {
     if (existingRequest.request_hash !== requestHash) throw new WhatsAppImportIdempotencyConflictError();
     return completeBatch(db, storage, assetMaxBytes, existingRequest.batch_id, parsed, true);
   }
-  const existingBatch = await findBatchBySourceHash(db, parsed.sourceSha256);
+  const existingBatch = await findBatchByIdentityHash(db, requestHash);
   if (existingBatch) {
     await ensureRequestMapping(db, existingBatch.id, requestHash, keyHash);
     return completeBatch(db, storage, assetMaxBytes, existingBatch.id, parsed, true);

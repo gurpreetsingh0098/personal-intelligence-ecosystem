@@ -27,6 +27,14 @@ A user-exported chat is supported by WhatsApp's built-in Export chat action, wit
 - Continue using MariaDB/Kysely, content_items, source_records and the existing content-addressed AssetStore. Add import/message tables only where required for durable envelopes and ordered relations.
 - Keep physical asset identity independent of client filenames, platform URLs and provider IDs.
 
+### Import identity and idempotency
+
+- Keep `source_sha256` as the checksum of the exact uploaded archive bytes; it proves byte integrity but is not a conversation identity.
+- Define a conversation-scoped import identity as SHA-256 of the raw source checksum, a delimiter, and the parser-derived conversation label (empty when no label is available). The label comes from the sanitized plain-text filename or the selected text member inside the ZIP, never from a storage path.
+- Identical bytes with different conversation labels are distinct source conversations and must create separate import batches, source-message envelopes and source-record identities. Identical bytes with the same label remain idempotent, including when a retry uses a new request key.
+- Migration `012_whatsapp_conversation_identity.ts` backfills identities for existing batches and updates dependent request/source-record identities without changing the raw checksum or physical asset keys.
+- The downgrade checks for repeated raw checksums before restoring the legacy unique index. It refuses the downgrade without modifying data when that would collapse conversations.
+
 ### Archive processing
 
 - Use a streaming ZIP reader behind a first-party adapter. Current candidate: yauzl 3.4.0 and @types/yauzl 3.4.0 (both MIT according to npm metadata); pin exact versions after implementation-time source, transitive dependency and security review.
