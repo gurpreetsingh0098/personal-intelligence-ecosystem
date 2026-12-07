@@ -172,7 +172,7 @@ async function createBaseImport(
             canonical_url_hash: null,
             created_at: now,
             updated_at: now,
-            })
+          })
           .execute();
 
         await trx
@@ -193,7 +193,7 @@ async function createBaseImport(
             status: "processing",
             created_at: now,
             completed_at: null,
-            })
+          })
           .execute();
 
         await trx
@@ -202,7 +202,7 @@ async function createBaseImport(
             idempotency_hash: keyHash,
             batch_id: batchId,
             request_hash: requestHash,
-            })
+          })
           .execute();
 
         await trx
@@ -219,7 +219,7 @@ async function createBaseImport(
             idempotency_key: sourceKeyHash(parsed.sourceSha256, "container"),
             request_hash: requestHash,
             created_at: now,
-            })
+          })
           .execute();
 
         for (const message of parsed.messages) {
@@ -243,7 +243,7 @@ async function createBaseImport(
               canonical_url_hash: null,
               created_at: now,
               updated_at: now,
-              })
+            })
             .execute();
 
           await trx
@@ -260,7 +260,7 @@ async function createBaseImport(
               message_type: message.messageType,
               fingerprint: message.fingerprint,
               ingested_at: now,
-              })
+            })
             .execute();
 
           await trx
@@ -277,7 +277,7 @@ async function createBaseImport(
               idempotency_key: sourceKeyHash(parsed.sourceSha256, `message:${message.sequence}`),
               request_hash: message.fingerprint,
               created_at: now,
-              })
+            })
             .execute();
 
           for (const link of message.links) {
@@ -299,7 +299,7 @@ async function createBaseImport(
                 ),
                 request_hash: sha256(link.url),
                 created_at: now,
-                })
+              })
               .execute();
             await trx
               .insertInto("whatsapp_source_message_links")
@@ -311,7 +311,7 @@ async function createBaseImport(
                 submitted_url: link.url,
                 text_offset: link.textOffset,
                 created_at: now,
-                })
+              })
               .execute();
           }
         }
@@ -406,11 +406,12 @@ async function finishAttachments(
           association: attachment.association,
           candidate_message_sequences_json: JSON.stringify(attachment.candidateMessageSequences),
           created_at: new Date(),
-          })
+        })
         .execute();
     } catch (error) {
       if (!isDuplicateKeyError(error)) throw error;
-      const raced = await db.selectFrom("whatsapp_import_attachments")
+      const raced = await db
+        .selectFrom("whatsapp_import_attachments")
         .select(["asset_id", "sha256"])
         .where("batch_id", "=", batch.id)
         .where("attachment_index", "=", index)
@@ -452,7 +453,10 @@ async function completeBatch(
         .where("id", "=", batchId)
         .execute();
     } catch (statusError) {
-      throw new AggregateError([error, statusError], "The import failed and its retryable status could not be recorded.");
+      throw new AggregateError(
+        [error, statusError],
+        "The import failed and its retryable status could not be recorded.",
+      );
     }
     throw error;
   }

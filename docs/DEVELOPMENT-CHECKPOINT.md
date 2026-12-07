@@ -3,9 +3,10 @@
 - Agent execution: RUNNING — P0 WhatsApp export importer (#53), continuing on existing PR #59.
 - Scope: first durable commit slice: import batch, source-message envelopes, ordered message-to-content links, per-message provenance and retryable local attachment publication through the existing AssetStore.
 - Branch / PR: feature/53-whatsapp-export-import / PR #59, OPEN / DRAFT.
-- Last commit: 340245154cb9b9af838564a54187a39521ea6344. Lint passed; Biome formatting failed only in `whatsapp-import-service.ts`: all direct insert chains require multiline layout and the `findRequest` signature is compacted to one line. Python/Ruff, Windows asset-store and Docker Compose jobs passed.
-- In-flight correction: apply the formatter's multiline `trx/db.insertInto().values().execute()` layout and compact the `findRequest` signature. This is formatting-only.
-- Next action: rerun the full required matrix on the corrected exact head; fix subsequent compile/migration/API-test failures from their logs. Keep PR #59 draft until #53 import UI and full acceptance criteria are complete.
+- Current migration name: `011_whatsapp_imports.ts`; `010` is reserved for PR #47's existing `asset_media` migration.
+- Last exact head: `9c905ef6d496fe7068beb6f2f22b8c6451e75872`. In run [47758699362](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47758699362), Python/Ruff, Windows asset-store and Docker Compose including paired backup/restore passed. TypeScript lint passed; Biome format reported ten insert-object closing braces indented two spaces too far, one Kysely lookup line-chain needing a break and an overlong AggregateError.
+- In-flight correction: apply those exact formatter layouts in `whatsapp-import-service.ts` only. No behavior changes.
+- Next action: rerun the four required jobs on the corrected exact head; diagnose any new typecheck/migration/MariaDB API failures from the CI logs. Keep PR #59 draft until the user-facing import workflow and #53 acceptance criteria are complete.
 
 
 ## Repository snapshot
