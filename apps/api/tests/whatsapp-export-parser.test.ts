@@ -51,9 +51,7 @@ describe("WhatsApp text export parser", () => {
     });
     expect(parsed.messages[1]?.rawText).toBe("First line\nSecond line remains in this message.");
     expect(parsed.messages[2]?.rawText).toContain("\u200e<attached:");
-    expect(parsed.messages[2]?.attachmentReferences).toEqual([
-      "00000012-photo-2025-12-31-21-43-07.jpg",
-    ]);
+    expect(parsed.messages[2]?.attachmentReferences).toEqual(["00000012-photo-2025-12-31-21-43-07.jpg"]);
     expect(parsed.messages[3]?.messageType).toBe("system");
     expect(parsed.messages[3]?.rawText).toContain("end-to-end encrypted");
   });
