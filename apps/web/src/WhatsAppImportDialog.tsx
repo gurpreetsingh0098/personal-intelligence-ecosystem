@@ -116,6 +116,12 @@ export default function WhatsAppImportDialog({
     if (busy === "idle") setDragging(true);
   }
 
+  function handleDragLeave(event: DragEvent<HTMLDivElement>) {
+    const nextTarget = event.relatedTarget;
+    if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) return;
+    setDragging(false);
+  }
+
   function handleDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
@@ -143,10 +149,12 @@ export default function WhatsAppImportDialog({
     setBusy("committing");
     setError("");
     try {
-      const result = await commitWhatsAppExport(
-        file,
-        idempotencyKeyRef.current ?? (idempotencyKeyRef.current = crypto.randomUUID()),
-      );
+      let idempotencyKey = idempotencyKeyRef.current;
+      if (!idempotencyKey) {
+        idempotencyKey = crypto.randomUUID();
+        idempotencyKeyRef.current = idempotencyKey;
+      }
+      const result = await commitWhatsAppExport(file, idempotencyKey);
       onImported(result);
     } catch (commitError) {
       setError(commitError instanceof Error ? commitError.message : "The WhatsApp import could not be committed.");
@@ -191,9 +199,11 @@ export default function WhatsAppImportDialog({
 
         <div
           className={`whatsapp-dropzone${dragging ? " is-dragging" : ""}`}
+          role="group"
+          aria-label="WhatsApp export file drop area"
           onDragEnter={handleDragOver}
           onDragOver={handleDragOver}
-          onDragLeave={() => setDragging(false)}
+          onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
           <input
