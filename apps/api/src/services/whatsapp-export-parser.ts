@@ -121,9 +121,9 @@ interface ArchiveContents {
 }
 
 const BRACKETED_HEADER =
-  /^\\[(\\d{1,4}[./-]\\d{1,2}[./-]\\d{2,4}),\\s*(\\d{1,2}:\\d{2}(?::\\d{2})?(?:[\\s\\u00a0\\u202f]*[AP]\\.?M\\.?)?)\\]\\s?(.*)$/i;
+  /^\[(\d{1,4}[./-]\d{1,2}[./-]\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?(?:[\s\u00a0\u202f]*[AP]\.?M\.?)?)\]\s?(.*)$/i;
 const DASH_HEADER =
-  /^(\\d{1,4}[./-]\\d{1,2}[./-]\\d{2,4}),\\s*(\\d{1,2}:\\d{2}(?::\\d{2})?(?:[\\s\\u00a0\\u202f]*[AP]\\.?M\\.?)?)\\s+-\\s+(.*)$/i;
+  /^(\d{1,4}[./-]\d{1,2}[./-]\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?(?:[\s\u00a0\u202f]*[AP]\.?M\.?)?)\s+-\s+(.*)$/i;
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/giu;
 const ATTACHED_TAG_PATTERN = /<attached:\s*([^>\r\n]+)>/giu;
 const FILE_ATTACHED_PATTERN =
@@ -627,11 +627,6 @@ function finalizeExport(
     duplicateMessageCount: parsed.duplicateMessageCount,
     warnings,
   };
-}
-
-export function parseWhatsAppTextForTests(rawText: string, filename?: string): ParsedWhatsAppExport {
-  const buffer = Buffer.from(rawText, "utf8");
-  return finalizeExport("text", buffer, buffer, filename);
 }
 
 export async function parseWhatsAppExportBuffer(
