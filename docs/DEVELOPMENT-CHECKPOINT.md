@@ -1,12 +1,13 @@
 ## Active task guard
 
-- **Agent execution:** RUNNING — P0 WhatsApp export importer (#53), continuing the existing PR #59 branch. No parallel feature work is active.
-- **Scope:** bounded local parsing of user-supplied WhatsApp text/ZIP exports and hostile archive fixtures only. No import persistence, AI execution (#54), Timeline (#42), browser tooling (#37), live intake (#55), or duplicate media processing (#41) in this slice.
+- **Agent execution:** RUNNING — P0 WhatsApp export importer (#53), continuing on the existing PR #59 branch. This remains the single active implementation task.
+- **Scope:** bounded local parsing of user-supplied WhatsApp text/ZIP exports and hostile archive validation. The next independent slice is durable batch/message persistence and API preview/commit. No AI execution (#54), Timeline (#42), browser tooling (#37), optional live intake (#55), or duplicate safe-media processing (#41).
 - **Branch / PR:** `feature/53-whatsapp-export-import` / [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), OPEN / DRAFT.
-- **Last head:** `b15f9faf41dd5d9d5ab19cc2d12f8315bb7ba692`. Its exact-head run [47752527335](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47752527335) passed TypeScript lint/format/typecheck/build, Python, Docker Compose and Windows asset-store checks; the TypeScript MariaDB job failed two new parser assertions.
-- **Failure diagnosis:** traversal ZIP path was rejected inside yauzl 3.4.0 before entry emission and was collapsed to `ZIP_INVALID`; symlink fixture's central directory is malformed, so the parser never reached its symlink metadata check. The diagnosis is confirmed from failed test output, the pinned yauzl 3.4.0 source and fixture central-directory inspection.
-- **In-flight operation:** translate yauzl's pinned path-validation errors into `ZIP_UNSAFE_PATH` and replace the malformed symlink archive with a structurally valid ZIP fixture marked as a Unix symbolic link; rerun exact-head CI.
-- **Next action:** verify parser tests and all four required checks on the new exact PR head. Once green, proceed to the next smallest #53 import-batch/source-message vertical slice; preserve originals as inert attachments pending #41 acceptance. Do not wait for #37 for parser/API work.
+- **Verified parser head:** `7b3728256b064d411e5df25b5db556a2e0903b4a`. All four required CI jobs passed on this exact head in [run 47755248354](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47755248354): TypeScript (including MariaDB parser tests), Python/Ruff, Windows asset-store regression and Docker Compose with paired DB/asset backup-restore.
+- **Self-review follow-up:** central-directory inspection found the symlink fixture's second entry offset should identify its own local header rather than offset zero. The parser's symlink detection is tested, and the current CI is green, but the fixture should be made structurally self-consistent before calling the hostile fixture set final.
+- **In-flight operation:** replace the symlink fixture with the same valid Unix symlink entry and a correct local-header offset; refresh this checkpoint in the same commit. This is a fixture-only test-quality correction, not a parser behavior change.
+- **Next action:** rerun all four required checks on the corrected exact head. If green, proceed with the next #53 vertical slice: schema, transactional import-batch/source-message relationships and API preview/commit, reusing existing content/source/AssetStore services and preserving imported files as inert originals until #41 acceptance. Keep PR #59 draft and #53 open until its full acceptance criteria are met. Do not wait for #37 for domain/API work.
+
 
 
 ## Repository snapshot
