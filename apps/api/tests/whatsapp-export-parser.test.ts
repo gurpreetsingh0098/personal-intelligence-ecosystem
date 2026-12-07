@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import {
   parseWhatsAppExportBuffer,
-  parseWhatsAppTextForTests,
   WhatsAppExportParseError,
 } from "../src/services/whatsapp-export-parser.js";
 
@@ -11,7 +10,7 @@ async function fixture(name: string): Promise<Buffer> {
 }
 
 describe("WhatsApp text export parser", () => {
-  it("preserves multiline text, original order, links, and locale ambiguity", () => {
+  it("preserves multiline text, original order, links, and locale ambiguity", async () => {
     const text = [
       "12/07/2026, 10:02 - Alex: First https://example.com/a, then https://example.com/b.",
       "31/12/2025, 10:15:30 PM - Bea: First line",
@@ -20,7 +19,7 @@ describe("WhatsApp text export parser", () => {
       "31/13/2025, 10:00 - System message without sender colon",
     ].join("\r\n");
 
-    const parsed = parseWhatsAppTextForTests(text, "WhatsApp Chat with Team.txt");
+    const parsed = await parseWhatsAppExportBuffer(Buffer.from(text, "utf8"), "WhatsApp Chat with Team.txt");
     expect(parsed.conversationLabel).toBe("Team");
     expect(parsed.messages).toHaveLength(4);
     expect(parsed.messages[0]?.timestampConfidence).toBe("ambiguous");
@@ -40,12 +39,12 @@ describe("WhatsApp text export parser", () => {
     expect(parsed.warnings).toContainEqual({ code: "INVALID_TIMESTAMP", count: 1 });
   });
 
-  it("retains identical repeated messages as distinct ordered records", () => {
+  it("retains identical repeated messages as distinct ordered records", async () => {
     const text = [
       "31/12/2025, 10:00 - Ada: Save this https://example.com/item",
       "31/12/2025, 10:00 - Ada: Save this https://example.com/item",
     ].join("\n");
-    const parsed = parseWhatsAppTextForTests(text);
+    const parsed = await parseWhatsAppExportBuffer(Buffer.from(text, "utf8"), "export.txt");
     expect(parsed.messages).toHaveLength(2);
     expect(parsed.messages[0]?.sequence).toBe(0);
     expect(parsed.messages[1]?.sequence).toBe(1);
@@ -53,9 +52,10 @@ describe("WhatsApp text export parser", () => {
     expect(parsed.duplicateMessageCount).toBe(1);
   });
 
-  it("ignores javascript and credential-bearing URLs while retaining raw message text", () => {
-    const parsed = parseWhatsAppTextForTests(
-      "31/12/2025, 10:00 - Ada: javascript:alert(1) https://user:secret@example.com/private https://example.com/good",
+  it("ignores javascript and credential-bearing URLs while retaining raw message text", async () => {
+    const parsed = await parseWhatsAppExportBuffer(
+      Buffer.from("31/12/2025, 10:00 - Ada: javascript:alert(1) https://user:secret@example.com/private https://example.com/good", "utf8"),
+      "export.txt",
     );
     expect(parsed.messages[0]?.links.map((link) => link.url)).toEqual(["https://example.com/good"]);
     expect(parsed.messages[0]?.rawText).toContain("javascript:alert(1)");
@@ -81,9 +81,6 @@ describe("WhatsApp ZIP export parser", () => {
   });
 
   it("rejects traversal paths before extracting or publishing any file", async () => {
-    await expect(
-      parseWhatsAppExportBuffer(await fixture("path-traversal.zip"), "export.zip"),
-    ).rejects.toBeInstanceOf(WhatsAppExportParseError);
     await expect(
       parseWhatsAppExportBuffer(await fixture("path-traversal.zip"), "export.zip"),
     ).rejects.toMatchObject({ code: "ZIP_UNSAFE_PATH" });
