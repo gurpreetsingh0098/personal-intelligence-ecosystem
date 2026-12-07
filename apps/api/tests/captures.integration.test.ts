@@ -445,6 +445,9 @@ describe("POST /api/imports/whatsapp/commit", () => {
     expect(messages[0]?.source_message_at).not.toBeNull();
     expect(messages[0]?.raw_timestamp).toBeTruthy();
     expect(messages[0]?.ingested_at).toBeTruthy();
+    expect(Date.parse(String(messages[0]?.source_message_at))).not.toBe(
+      Date.parse(String(messages[0]?.ingested_at)),
+    );
 
     const links = await db
       .selectFrom("whatsapp_source_message_links")
@@ -506,6 +509,23 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .expect(200);
     expect(retry.body).toMatchObject({ batchId, containerContentId, duplicate: true, status: "complete" });
     expect(await persistedCounts()).toEqual(beforeRetry);
+
+    const differentRequestKey = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "renamed-export.zip")
+      .set("Idempotency-Key", "whatsapp-export-fixture-alternate-key")
+      .send(archive)
+      .expect(200);
+    expect(differentRequestKey.body).toMatchObject({
+      batchId,
+      containerContentId,
+      duplicate: true,
+      status: "complete",
+    });
+    const afterAlternateRequest = await persistedCounts();
+    expect({ ...afterAlternateRequest, requests: beforeRetry.requests }).toEqual(beforeRetry);
+    expect(afterAlternateRequest.requests).toBe(beforeRetry.requests + 1);
   });
 
   it("hides a partially uploaded import until an idempotent retry completes the batch", async () => {
@@ -620,6 +640,203 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .expect(409);
     expect(conflict.body.error.code).toBe("IDEMPOTENCY_CONFLICT");
     expect(await persistedCounts()).toEqual(before);
+  });
+
+  it("preserves imported message, source and asset provenance through per-item Trash and restore", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/valid-export.zip", import.meta.url));
+    const imported = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .set("Idempotency-Key", "whatsapp-trash-restore-provenance")
+      .send(archive)
+      .expect(201);
+    const batchId = imported.body.batchId as string;
+    const containerContentId = imported.body.containerContentId as string;
+
+    const messageRows = await db
+      .selectFrom("whatsapp_source_messages")
+      .select(["id", "content_id"])
+      .where("batch_id", "=", batchId)
+      .orderBy("sequence_no")
+      .execute();
+    const messageIds = messageRows.map((message) => message.id);
+    const linkedRows = await db
+      .selectFrom("whatsapp_source_message_links")
+      .select("content_id")
+      .where("source_message_id", "in", messageIds)
+      .execute();
+    const contentIds = [
+      ...new Set([
+        containerContentId,
+        ...messageRows.map((message) => message.content_id),
+        ...linkedRows.map((link) => link.content_id),
+      ]),
+    ];
+    expect(contentIds.length).toBeGreaterThan(3);
+
+    const batchBefore = await db
+      .selectFrom("whatsapp_import_batches")
+      .selectAll()
+      .where("id", "=", batchId)
+      .executeTakeFirstOrThrow();
+    const messagesBefore = await db
+      .selectFrom("whatsapp_source_messages")
+      .selectAll()
+      .where("batch_id", "=", batchId)
+      .orderBy("sequence_no")
+      .execute();
+    const linksBefore = await db
+      .selectFrom("whatsapp_source_message_links")
+      .selectAll()
+      .where("source_message_id", "in", messageIds)
+      .orderBy("source_message_id")
+      .orderBy("position")
+      .execute();
+    const sourcesBefore = await db
+      .selectFrom("source_records")
+      .selectAll()
+      .where("content_id", "in", contentIds)
+      .orderBy("id")
+      .execute();
+    const attachmentsBefore = await db
+      .selectFrom("whatsapp_import_attachments")
+      .selectAll()
+      .where("batch_id", "=", batchId)
+      .orderBy("attachment_index")
+      .execute();
+    const assetsBefore = await db
+      .selectFrom("assets")
+      .selectAll()
+      .where("content_id", "in", contentIds)
+      .orderBy("id")
+      .execute();
+    expect(attachmentsBefore).toHaveLength(2);
+    expect(assetsBefore).toHaveLength(2);
+
+    const assetBytesBefore = new Map<string, Buffer>();
+    for (const asset of assetsBefore) {
+      const downloaded = await request(app).get(`/api/assets/${asset.id}/download`).expect(200);
+      assetBytesBefore.set(asset.id, Buffer.from(downloaded.body));
+    }
+
+    // Trash/restore is per content item; sibling message and link records do not cascade.
+    for (const contentId of contentIds) {
+      await request(app).delete(`/api/inbox/${contentId}`).expect(200, { success: true });
+      await request(app).delete(`/api/inbox/${contentId}`).expect(200, { success: true });
+      await request(app).get(`/api/inbox/${contentId}`).expect(404);
+    }
+
+    const trash = await request(app).get("/api/trash?limit=100").expect(200);
+    expect(trash.body.total).toBe(contentIds.length);
+    expect(trash.body.items.map((item: { id: string }) => item.id).sort()).toEqual([...contentIds].sort());
+
+    expect(
+      await db.selectFrom("whatsapp_import_batches").selectAll().where("id", "=", batchId).executeTakeFirstOrThrow(),
+    ).toEqual(batchBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_source_messages")
+        .selectAll()
+        .where("batch_id", "=", batchId)
+        .orderBy("sequence_no")
+        .execute(),
+    ).toEqual(messagesBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_source_message_links")
+        .selectAll()
+        .where("source_message_id", "in", messageIds)
+        .orderBy("source_message_id")
+        .orderBy("position")
+        .execute(),
+    ).toEqual(linksBefore);
+    expect(
+      await db
+        .selectFrom("source_records")
+        .selectAll()
+        .where("content_id", "in", contentIds)
+        .orderBy("id")
+        .execute(),
+    ).toEqual(sourcesBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_import_attachments")
+        .selectAll()
+        .where("batch_id", "=", batchId)
+        .orderBy("attachment_index")
+        .execute(),
+    ).toEqual(attachmentsBefore);
+    expect(
+      await db
+        .selectFrom("assets")
+        .selectAll()
+        .where("content_id", "in", contentIds)
+        .orderBy("id")
+        .execute(),
+    ).toEqual(assetsBefore);
+
+    for (const asset of assetsBefore) {
+      const downloaded = await request(app).get(`/api/assets/${asset.id}/download`).expect(200);
+      expect(Buffer.from(downloaded.body)).toEqual(assetBytesBefore.get(asset.id));
+    }
+
+    for (const contentId of contentIds) {
+      await request(app).post(`/api/trash/${contentId}/restore`).expect(200, { success: true });
+      await request(app).get(`/api/inbox/${contentId}`).expect(200);
+    }
+
+    for (const asset of assetsBefore) {
+      const downloaded = await request(app).get(`/api/assets/${asset.id}/download`).expect(200);
+      expect(Buffer.from(downloaded.body)).toEqual(assetBytesBefore.get(asset.id));
+    }
+    expect(
+      await db.selectFrom("whatsapp_import_batches").selectAll().where("id", "=", batchId).executeTakeFirstOrThrow(),
+    ).toEqual(batchBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_source_messages")
+        .selectAll()
+        .where("batch_id", "=", batchId)
+        .orderBy("sequence_no")
+        .execute(),
+    ).toEqual(messagesBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_source_message_links")
+        .selectAll()
+        .where("source_message_id", "in", messageIds)
+        .orderBy("source_message_id")
+        .orderBy("position")
+        .execute(),
+    ).toEqual(linksBefore);
+    expect(
+      await db
+        .selectFrom("source_records")
+        .selectAll()
+        .where("content_id", "in", contentIds)
+        .orderBy("id")
+        .execute(),
+    ).toEqual(sourcesBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_import_attachments")
+        .selectAll()
+        .where("batch_id", "=", batchId)
+        .orderBy("attachment_index")
+        .execute(),
+    ).toEqual(attachmentsBefore);
+    expect(
+      await db
+        .selectFrom("assets")
+        .selectAll()
+        .where("content_id", "in", contentIds)
+        .orderBy("id")
+        .execute(),
+    ).toEqual(assetsBefore);
+
+    const emptyTrash = await request(app).get("/api/trash?limit=100").expect(200);
+    expect(emptyTrash.body.total).toBe(0);
   });
 
   it("keeps overlapping exports and repeated same-author messages in separate ordered provenance envelopes", async () => {

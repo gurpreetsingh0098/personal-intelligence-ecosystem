@@ -88,9 +88,9 @@
 - [ ] Write MariaDB integration tests for preview non-mutation, import commit, empty messages, multiple URLs, attachment linking and rollback.
 - [x] Support one user-exported `.txt` plus separately supplied media files. Package selected files locally into a bounded standard ZIP and reuse the same preview/commit endpoints; preserve attachment filename association.
 - [x] Verify the browser-generated ZIP round-trips through the server parser, preserving the attachment filename association and exact media bytes.
-- [ ] Write idempotency tests for same archive reimport, network retry, partial batch retry, identical same-author messages and overlapping exports.
-- [ ] Write tests asserting original source timestamp and ingestion timestamp remain separate.
-- [ ] Write tests asserting source records, source-message envelopes and asset metadata survive #40-style soft deletion/restore.
+- [x] Write idempotency tests for same archive reimport with both the same key and a new request key, partial attachment retry, identical same-author messages and overlapping exports; network transport retry is represented by the same-key replay contract.
+- [x] Write tests asserting original source timestamp and ingestion timestamp remain separate.
+- [x] Write tests asserting source records, source-message envelopes and asset metadata survive #40-style per-content soft deletion/restore, including exact original asset-byte preservation.
 - [ ] Implement the minimum schema: import batch, source-message envelope and ordered message-to-content relation; add indexes for chronological retrieval and external/idempotency identity.
 - [ ] Reuse the existing AssetStore for originals; publish attachment bytes only after archive validation and successful staged writes.
 - [ ] Ensure a failed commit cannot leave partially visible source-message bundles or unreferenced files that bypass the existing reconciliation rules.

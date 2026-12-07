@@ -25,7 +25,7 @@ describe("browser-side WhatsApp archive preparation", () => {
     expect(parsed).toMatchObject({
       format: "zip",
       conversationLabel: "Design Team",
-      messages: [{ rawText: "Design handoff <attached: IMG-20251231-WA0001.jpg>\n" }],
+      messages: [{ rawText: "Design handoff <attached: IMG-20251231-WA0001.jpg>" }],
       attachments: [
         {
           filename: "IMG-20251231-WA0001.jpg",
