@@ -170,7 +170,9 @@ function parseTimestamp(datePart: string, timePart: string): TimestampResult {
     } else if (partB > 12 && partA <= 12) {
       month = partA;
       day = partB;
-    } else if (partA === partB && partA >= 1 && partA <= 12) {
+    } else if (partA < 1 || partB < 1 || (partA > 12 && partB > 12)) {
+      return { value: null, confidence: "invalid" };
+    } else if (partA === partB) {
       month = partA;
       day = partB;
     } else {
