@@ -181,10 +181,10 @@ describe("WhatsApp text export parser", () => {
   });
 
   it("retains identical repeated messages as distinct ordered records", async () => {
-    const text = [
+    const text = `${[
       "31/12/2025, 10:00 - Ada: Save this https://example.com/item",
       "31/12/2025, 10:00 - Ada: Save this https://example.com/item",
-    ].join("\n") + "\n";
+    ].join("\n")}\n`;
     const parsed = await parseWhatsAppExportBuffer(Buffer.from(text, "utf8"), "export.txt");
     expect(parsed.messages).toHaveLength(2);
     expect(parsed.messages[0]?.sequence).toBe(0);
