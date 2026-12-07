@@ -37,7 +37,7 @@ services:
       retries: 10
 
   ollama:
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.19}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.21}
     profiles: ["local-ai"]
     restart: unless-stopped
     ports:
