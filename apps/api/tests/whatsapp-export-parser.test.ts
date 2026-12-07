@@ -34,7 +34,7 @@ describe("WhatsApp text export parser", () => {
     expect(parsed.messages[7]?.sourceMessageAt).toBe("2026-01-01T12:05:00");
     expect(parsed.messages[7]?.messageType).toBe("system");
     expect(parsed.urlCount).toBe(2);
-    expect(parsed.warnings).toEqual([]);
+    expect(parsed.warnings).toEqual([{ code: "MISSING_ATTACHMENT", count: 1 }]);
   });
 
   it("parses iOS exports with direction marks while preserving the original body", async () => {

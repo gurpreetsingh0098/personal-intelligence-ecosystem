@@ -226,8 +226,11 @@ function parseTimestamp(datePart: string, timePart: string): TimestampResult {
 }
 
 function readHeader(line: string): MessageHeader | null {
-  const bracketed = BRACKETED_HEADER.exec(line);
-  const dashed = bracketed ? null : DASH_HEADER.exec(line);
+  // iOS exports may prefix each header with a left-to-right or right-to-left mark.
+  // Remove only the leading marks for header detection; preserve the captured body.
+  const headerLine = line.replace(/^[\u200e\u200f]+/u, "");
+  const bracketed = BRACKETED_HEADER.exec(headerLine);
+  const dashed = bracketed ? null : DASH_HEADER.exec(headerLine);
   const match = bracketed ?? dashed;
   if (!match) return null;
   const datePart = match[1];
@@ -248,7 +251,10 @@ function splitSender(rest: string): {
 } {
   const separator = rest.indexOf(":");
   if (separator > 0 && separator <= 256) {
-    const senderLabel = rest.slice(0, separator).trim();
+    const senderLabel = rest
+      .slice(0, separator)
+      .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, "")
+      .trim();
     if (senderLabel.length > 0) {
       return {
         senderLabel: senderLabel.slice(0, 256),
