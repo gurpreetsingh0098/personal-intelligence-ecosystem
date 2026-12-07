@@ -324,9 +324,7 @@ describe("POST /api/captures/share", () => {
   });
 
   it("rejects non-HTTP share URLs", async () => {
-    const response = await request(app)
-      .post("/api/captures/share")
-      .send({ url: "file:///etc/passwd" });
+    const response = await request(app).post("/api/captures/share").send({ url: "file:///etc/passwd" });
     expect(response.status).toBe(400);
   });
 });
