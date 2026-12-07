@@ -381,7 +381,9 @@ async function uploadWhatsAppExport<T>(
   try {
     return schema.parse(payload);
   } catch {
-    throw new Error("The API returned WhatsApp import data that does not match the shared response contract.");
+    throw new Error(
+      "The API returned WhatsApp import data that does not match the shared response contract.",
+    );
   }
 }
 
