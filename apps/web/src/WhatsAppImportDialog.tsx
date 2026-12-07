@@ -197,9 +197,8 @@ export default function WhatsAppImportDialog({
           into your library only after you choose Import.
         </p>
 
-        <div
+        <fieldset
           className={`whatsapp-dropzone${dragging ? " is-dragging" : ""}`}
-          role="group"
           aria-label="WhatsApp export file drop area"
           onDragEnter={handleDragOver}
           onDragOver={handleDragOver}
@@ -227,7 +226,7 @@ export default function WhatsAppImportDialog({
             Choose .txt or .zip
           </button>
           <small>Single export · Maximum 32 MB · No WhatsApp account connection</small>
-        </div>
+        </fieldset>
 
         {file ? (
           <div className="whatsapp-selected-file">
