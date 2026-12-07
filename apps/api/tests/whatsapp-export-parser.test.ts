@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import {
   parseWhatsAppExportBuffer,
-  WhatsAppExportParseError,
 } from "../src/services/whatsapp-export-parser.js";
 
 async function fixture(name: string): Promise<Buffer> {
