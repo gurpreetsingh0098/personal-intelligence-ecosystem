@@ -732,7 +732,11 @@ describe("POST /api/imports/whatsapp/commit", () => {
     expect(trash.body.items.map((item: { id: string }) => item.id).sort()).toEqual([...contentIds].sort());
 
     expect(
-      await db.selectFrom("whatsapp_import_batches").selectAll().where("id", "=", batchId).executeTakeFirstOrThrow(),
+      await db
+        .selectFrom("whatsapp_import_batches")
+        .selectAll()
+        .where("id", "=", batchId)
+        .executeTakeFirstOrThrow(),
     ).toEqual(batchBefore);
     expect(
       await db
@@ -791,7 +795,11 @@ describe("POST /api/imports/whatsapp/commit", () => {
       expect(Buffer.from(downloaded.body)).toEqual(assetBytesBefore.get(asset.id));
     }
     expect(
-      await db.selectFrom("whatsapp_import_batches").selectAll().where("id", "=", batchId).executeTakeFirstOrThrow(),
+      await db
+        .selectFrom("whatsapp_import_batches")
+        .selectAll()
+        .where("id", "=", batchId)
+        .executeTakeFirstOrThrow(),
     ).toEqual(batchBefore);
     expect(
       await db
