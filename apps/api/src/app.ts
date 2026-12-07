@@ -6,6 +6,7 @@ import type { DatabaseSchema } from "./db/types.js";
 import { createCapturesRouter } from "./routes/captures.js";
 import { createInboxRouter } from "./routes/inbox.js";
 import { createTrashRouter } from "./routes/trash.js";
+import { createWhatsAppImportsRouter } from "./routes/whatsapp-imports.js";
 import { createAssetsRouter } from "./routes/assets.js";
 import { createCreatorsRouter } from "./routes/creators.js";
 import { createCreatorLabelsRouter } from "./routes/creator-labels.js";
@@ -55,6 +56,7 @@ export function createApp(dependencies: AppDependencies) {
   app.use("/api/captures", createCapturesRouter(dependencies.db));
   app.use("/api/inbox", createInboxRouter(dependencies.db, dependencies.webExtractor));
   app.use("/api/trash", createTrashRouter(dependencies.db));
+  app.use("/api/imports/whatsapp", createWhatsAppImportsRouter());
 
   app.use((_request, response) => {
     response.status(404).json({
@@ -66,6 +68,18 @@ export function createApp(dependencies: AppDependencies) {
     (error: unknown, _request: express.Request, response: express.Response, next: express.NextFunction) => {
       if (response.headersSent) {
         next(error);
+        return;
+      }
+
+      if (
+        error &&
+        typeof error === "object" &&
+        "status" in error &&
+        error.status === 413
+      ) {
+        response.status(413).json({
+          error: { code: "PAYLOAD_TOO_LARGE", message: "Request body exceeds the configured size limit." },
+        });
         return;
       }
 

@@ -1,0 +1,122 @@
+import express, { Router } from "express";
+import type { Request, Response } from "express";
+import { whatsappImportPreviewResponseSchema } from "@pie/contracts/whatsapp-import";
+import {
+  parseWhatsAppExportBuffer,
+  WHATSAPP_IMPORT_LIMITS,
+  WhatsAppExportParseError,
+} from "../services/whatsapp-export-parser.js";
+
+function parseImportFilename(value: string | undefined): string | undefined | null {
+  if (value === undefined) return undefined;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+
+  const filename = decoded.normalize("NFC").trim();
+  if (
+    !filename ||
+    filename.length > 255 ||
+    /[\\/\u0000-\u001f\u007f]/u.test(filename) ||
+    filename === "." ||
+    filename === ".." ||
+    !/\.(?:txt|zip)$/i.test(filename)
+  ) {
+    return null;
+  }
+  return filename;
+}
+
+function parseErrorStatus(code: string): number {
+  if (
+    code === "EXPORT_TOO_LARGE" ||
+    code === "TEXT_TOO_LARGE" ||
+    code === "ZIP_ENTRY_LIMIT" ||
+    code === "ZIP_ENTRY_TOO_LARGE" ||
+    code === "ZIP_EXPANDED_LIMIT"
+  ) {
+    return 413;
+  }
+  return 400;
+}
+
+function sendParseError(response: Response, error: WhatsAppExportParseError): void {
+  response.status(parseErrorStatus(error.code)).json({
+    error: { code: error.code, message: error.message },
+  });
+}
+
+export function createWhatsAppImportsRouter(): Router {
+  const router = Router();
+
+  router.post(
+    "/preview",
+    express.raw({
+      type: "application/octet-stream",
+      limit: WHATSAPP_IMPORT_LIMITS.archiveBytes,
+    }),
+    async (request: Request, response: Response) => {
+      const filename = parseImportFilename(request.header("X-File-Name"));
+      if (filename === null) {
+        response.status(400).json({
+          error: { code: "INVALID_FILE_NAME", message: "X-File-Name must be a .txt or .zip filename." },
+        });
+        return;
+      }
+
+      if (!Buffer.isBuffer(request.body)) {
+        response.status(415).json({
+          error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Upload the export as application/octet-stream." },
+        });
+        return;
+      }
+
+      try {
+        const parsed = await parseWhatsAppExportBuffer(request.body, filename);
+        const preview = whatsappImportPreviewResponseSchema.parse({
+          preview: {
+            format: parsed.format,
+            sourceSha256: parsed.sourceSha256,
+            sourceByteSize: parsed.sourceByteSize,
+            conversationLabel: parsed.conversationLabel,
+            messageCount: parsed.messages.length,
+            urlCount: parsed.urlCount,
+            duplicateMessageCount: parsed.duplicateMessageCount,
+            messages: parsed.messages.map((message) => ({
+              sequence: message.sequence,
+              rawTimestamp: message.rawTimestamp,
+              sourceMessageAt: message.sourceMessageAt,
+              timestampConfidence: message.timestampConfidence,
+              senderLabel: message.senderLabel,
+              messageType: message.messageType,
+              rawText: message.rawText,
+              links: message.links,
+              attachmentReferences: message.attachmentReferences,
+            })),
+            attachments: parsed.attachments.map((attachment) => ({
+              filename: attachment.filename,
+              byteSize: attachment.byteSize,
+              sha256: attachment.sha256,
+              association: attachment.association,
+              matchedMessageSequence: attachment.matchedMessageSequence,
+              candidateMessageSequences: attachment.candidateMessageSequences,
+            })),
+            warnings: parsed.warnings,
+          },
+        });
+        response.status(200).json(preview);
+      } catch (error) {
+        if (error instanceof WhatsAppExportParseError) {
+          sendParseError(response, error);
+          return;
+        }
+        throw error;
+      }
+    },
+  );
+
+  return router;
+}

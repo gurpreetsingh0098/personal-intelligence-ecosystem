@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -240,6 +240,105 @@ describe("POST /api/captures", () => {
 
     expect(invalidUrl.status).toBe(400);
     expect(empty.status).toBe(400);
+  });
+});
+
+describe("POST /api/imports/whatsapp/preview", () => {
+  async function libraryCounts() {
+    const [content, sources, assets] = await Promise.all([
+      db.selectFrom("content_items").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db.selectFrom("source_records").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+      db.selectFrom("assets").select(({ fn }) => fn.countAll<number>().as("total")).executeTakeFirstOrThrow(),
+    ]);
+    return { content: Number(content.total), sources: Number(sources.total), assets: Number(assets.total) };
+  }
+
+  async function storedObjectKeys() {
+    return (await assetStorage.listObjects(1_000, 2_000)).objects.map((object) => object.storageKey).sort();
+  }
+
+  it("returns a metadata-only archive preview without mutating MariaDB or the asset store", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/valid-export.zip", import.meta.url));
+    const beforeCounts = await libraryCounts();
+    const beforeObjects = await storedObjectKeys();
+
+    const response = await request(app)
+      .post("/api/imports/whatsapp/preview")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .send(archive)
+      .expect(200);
+
+    expect(response.body.preview).toMatchObject({
+      format: "zip",
+      sourceSha256: createHash("sha256").update(archive).digest("hex"),
+      sourceByteSize: archive.byteLength,
+      conversationLabel: "Product Team",
+      messageCount: 3,
+      urlCount: 2,
+    });
+    expect(response.body.preview.messages[0]).toMatchObject({
+      sequence: 0,
+      senderLabel: "Alex",
+      messageType: "user",
+      rawText: expect.any(String),
+      links: expect.any(Array),
+    });
+    expect(response.body.preview.attachments).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ filename: "IMG-20261207-WA0001.jpg", association: "matched" }),
+        expect.objectContaining({ filename: "voice-note.unknown", association: "unmatched" }),
+      ]),
+    );
+    for (const attachment of response.body.preview.attachments) {
+      expect(attachment).not.toHaveProperty("bytes");
+      expect(attachment).not.toHaveProperty("archivePath");
+    }
+
+    expect(await libraryCounts()).toEqual(beforeCounts);
+    expect(await storedObjectKeys()).toEqual(beforeObjects);
+  });
+
+  it("returns a stable unsafe-path error for a hostile archive without writing files or records", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/path-traversal.zip", import.meta.url));
+    const beforeCounts = await libraryCounts();
+    const beforeObjects = await storedObjectKeys();
+
+    const response = await request(app)
+      .post("/api/imports/whatsapp/preview")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "hostile.zip")
+      .send(archive)
+      .expect(400);
+
+    expect(response.body.error.code).toBe("ZIP_UNSAFE_PATH");
+    expect(await libraryCounts()).toEqual(beforeCounts);
+    expect(await storedObjectKeys()).toEqual(beforeObjects);
+  });
+
+  it("rejects unsupported content types and filenames", async () => {
+    await request(app)
+      .post("/api/imports/whatsapp/preview")
+      .send({ file: "not a binary export" })
+      .expect(415);
+
+    await request(app)
+      .post("/api/imports/whatsapp/preview")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.exe")
+      .send(Buffer.from("content"))
+      .expect(400);
+  });
+
+  it("rejects malformed ZIP data and preserves the parser error code", async () => {
+    const response = await request(app)
+      .post("/api/imports/whatsapp/preview")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .send(Buffer.from("not a ZIP archive"))
+      .expect(400);
+
+    expect(response.body.error.code).toBe("ZIP_INVALID");
   });
 });
 

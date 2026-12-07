@@ -1,13 +1,11 @@
 ## Active task guard
 
-- **Agent execution:** RUNNING — P0 WhatsApp export importer (#53), continuing on the existing PR #59 branch. This remains the single active implementation task.
-- **Scope:** bounded local parsing of user-supplied WhatsApp text/ZIP exports and hostile archive validation. The next independent slice is durable batch/message persistence and API preview/commit. No AI execution (#54), Timeline (#42), browser tooling (#37), optional live intake (#55), or duplicate safe-media processing (#41).
+- **Agent execution:** RUNNING — P0 WhatsApp export importer (#53), continuing on existing PR #59.
+- **Scope:** add a read-only binary archive preview endpoint and shared response contract. It must return message/link/attachment metadata only, never attachment bytes or archive paths, and must not mutate MariaDB or the AssetStore. Import commit, durable message records, AI (#54), Timeline (#42), browser tooling (#37), live intake (#55) and duplicate media processing (#41) remain out of scope for this slice.
 - **Branch / PR:** `feature/53-whatsapp-export-import` / [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), OPEN / DRAFT.
-- **Verified parser head:** `7b3728256b064d411e5df25b5db556a2e0903b4a`. All four required CI jobs passed on this exact head in [run 47755248354](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47755248354): TypeScript (including MariaDB parser tests), Python/Ruff, Windows asset-store regression and Docker Compose with paired DB/asset backup-restore.
-- **Self-review follow-up:** central-directory inspection found the symlink fixture's second entry offset should identify its own local header rather than offset zero. The parser's symlink detection is tested, and the current CI is green, but the fixture should be made structurally self-consistent before calling the hostile fixture set final.
-- **In-flight operation:** replace the symlink fixture with the same valid Unix symlink entry and a correct local-header offset; refresh this checkpoint in the same commit. This is a fixture-only test-quality correction, not a parser behavior change.
-- **Next action:** rerun all four required checks on the corrected exact head. If green, proceed with the next #53 vertical slice: schema, transactional import-batch/source-message relationships and API preview/commit, reusing existing content/source/AssetStore services and preserving imported files as inert originals until #41 acceptance. Keep PR #59 draft and #53 open until its full acceptance criteria are met. Do not wait for #37 for domain/API work.
-
+- **Parser foundation:** `29057e57b558d7a496adf2d303cb9bcf25d9b4af`; all four required CI jobs passed in [run 47755634428](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47755634428), including the MariaDB parser integration tests and Docker paired DB/asset backup-restore. The valid symlink fixture has Unix mode metadata and a correct central-directory local-header offset.
+- **In-flight operation:** implement `POST /api/imports/whatsapp/preview` with a strict 32 MiB raw-body limit, filename/content-type validation, stable parser errors, Zod response validation, and tests proving preview creates no DB rows or physical asset objects.
+- **Next action:** run the full required CI matrix on the preview API head. If green, implement durable batch/source-message/ordered-link persistence and commit/retry as the next #53 slice, reusing the canonical content/source tables and existing content-addressed AssetStore.
 
 
 ## Repository snapshot
