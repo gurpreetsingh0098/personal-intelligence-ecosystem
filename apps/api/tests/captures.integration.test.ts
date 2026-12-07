@@ -458,9 +458,9 @@ describe("POST /api/imports/whatsapp/commit", () => {
         createHash("sha256").update(`whatsapp-export:${rawHash}:message:0`).digest("hex"),
       ]),
     );
-    expect(legacySources.find((source) => source.external_message_id === `batch:${rawHash}`)?.request_hash).toBe(
-      rawHash,
-    );
+    expect(
+      legacySources.find((source) => source.external_message_id === `batch:${rawHash}`)?.request_hash,
+    ).toBe(rawHash);
 
     await applyWhatsAppIdentityMigration(db);
 
@@ -505,7 +505,10 @@ describe("POST /api/imports/whatsapp/commit", () => {
   });
 
   it("keeps identical raw export bytes separate across conversation labels and blocks a lossy downgrade", async () => {
-    const exportBytes = Buffer.from("31/12/2025, 10:00 - Alex: Identical bytes, distinct conversations.\n", "utf8");
+    const exportBytes = Buffer.from(
+      "31/12/2025, 10:00 - Alex: Identical bytes, distinct conversations.\n",
+      "utf8",
+    );
     const product = await request(app)
       .post("/api/imports/whatsapp/commit")
       .set("Content-Type", "application/octet-stream")
