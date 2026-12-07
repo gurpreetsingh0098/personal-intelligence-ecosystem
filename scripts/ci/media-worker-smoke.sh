@@ -116,4 +116,81 @@ if [[ "$actual_sha" != "$original_sha" ]]; then
   exit 1
 fi
 
-echo "Media worker smoke passed: internal-only network, no published port, read-only originals, real derivative API path and original SHA-256 preservation."
+
+# Exercise the real video path with a committed, known-good VP9/WebM bitstream.
+# This crosses the API upload, isolated FFmpeg worker, derivative publication,
+# and bounded byte-range streaming boundary; no subprocesses are mocked.
+video_fixture="services/media/tests/fixtures/tiny-vp9.webm"
+test -s "$video_fixture"
+fixture_sha="$(sha256sum "$video_fixture" | cut -d ' ' -f 1)"
+fixture_size="$(wc -c < "$video_fixture" | tr -d ' ')"
+
+video_upload_response="$(curl --fail --silent --show-error \
+  -H 'X-File-Name: tiny-vp9.webm' \
+  -H 'Content-Type: video/webm' \
+  --data-binary @"$video_fixture" \
+  "$base_url/api/inbox/$content_id/assets")"
+video_asset_id="$(jq -er '.asset.id' <<<"$video_upload_response")"
+video_sha="$(jq -er '.asset.sha256' <<<"$video_upload_response")"
+if [[ "$video_sha" != "$fixture_sha" ]]; then
+  echo "The uploaded video SHA-256 does not match the committed fixture." >&2
+  exit 1
+fi
+
+detail="$(curl --fail --silent --show-error "$base_url/api/inbox/$content_id")"
+video_record="$(jq -ce --arg id "$video_asset_id" '.mediaAssets | map(select(.originalAssetId == $id)) | first' <<<"$detail")"
+jq -e '
+  .mediaKind == "video" and
+  .processingStatus == "ready" and
+  .detectedMediaType == "video/webm" and
+  .codec == "vp9" and
+  .width == 32 and
+  .height == 32 and
+  .durationMs == 400 and
+  (.previewAssetId | type == "string")
+' <<<"$video_record" >/dev/null
+poster_id="$(jq -er '.previewAssetId' <<<"$video_record")"
+
+curl --fail --silent --show-error \
+  --dump-header "$work_dir/video-poster.headers" \
+  --output "$work_dir/video-poster.jpg" \
+  "$base_url/api/assets/$poster_id/inline"
+grep -Eiq '^Content-Type: image/jpeg([;[:space:]]|$)' "$work_dir/video-poster.headers"
+grep -Eiq '^X-Content-Type-Options: nosniff' "$work_dir/video-poster.headers"
+poster_signature="$(od -An -tx1 -N3 "$work_dir/video-poster.jpg" | tr -d ' \n')"
+if [[ "$poster_signature" != "ffd8ff" ]]; then
+  echo "The real WebM input did not produce a valid JPEG poster." >&2
+  exit 1
+fi
+
+curl --fail --silent --show-error \
+  --output "$work_dir/original.webm" \
+  "$base_url/api/assets/$video_asset_id/download"
+actual_video_sha="$(sha256sum "$work_dir/original.webm" | cut -d ' ' -f 1)"
+if [[ "$actual_video_sha" != "$fixture_sha" ]]; then
+  echo "The original WebM bytes changed during processing." >&2
+  exit 1
+fi
+
+range_status="$(curl --silent --show-error \
+  --output "$work_dir/video-range.bin" \
+  --dump-header "$work_dir/video-range.headers" \
+  --write-out '%{http_code}' \
+  --header 'Range: bytes=0-31' \
+  "$base_url/api/assets/$video_asset_id/stream")"
+if [[ "$range_status" != "206" ]]; then
+  echo "Expected HTTP 206 for the real WebM byte-range request; received $range_status." >&2
+  exit 1
+fi
+grep -Eiq '^Content-Type: video/webm([;[:space:]]|$)' "$work_dir/video-range.headers"
+grep -Eiq "^Content-Range: bytes 0-31/$fixture_size([[:space:]]|$)" "$work_dir/video-range.headers"
+grep -Eiq '^Content-Length: 32([[:space:]]|$)' "$work_dir/video-range.headers"
+grep -Eiq '^Accept-Ranges: bytes' "$work_dir/video-range.headers"
+head -c 32 "$video_fixture" > "$work_dir/video-range.expected"
+cmp "$work_dir/video-range.expected" "$work_dir/video-range.bin"
+if [[ "$(wc -c < "$work_dir/video-range.bin" | tr -d ' ')" != "32" ]]; then
+  echo "The video Range response did not contain exactly 32 bytes." >&2
+  exit 1
+fi
+
+echo "Media worker smoke passed: image and real VP9/WebM derivatives, isolated worker, original SHA-256 preservation, and HTTP Range delivery."
