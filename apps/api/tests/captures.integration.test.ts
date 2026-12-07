@@ -464,7 +464,8 @@ describe("POST /api/imports/whatsapp/commit", () => {
       .orderBy("whatsapp_source_message_links.position")
       .execute();
     expect(links).toHaveLength(2);
-    expect(links.map((link) => link.position)).toEqual([0, 0]);
+    expect(links.map((link) => link.position)).toEqual([0, 1]);
+    expect(new Set(links.map((link) => link.sequence_no)).size).toBe(1);
     expect(links.every((link) => link.submitted_url.startsWith("https://"))).toBe(true);
 
     const attachments = await db

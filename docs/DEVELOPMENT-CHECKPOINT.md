@@ -3,10 +3,10 @@
 - Agent execution: RUNNING — P0 WhatsApp export importer (#53), continuing on existing PR #59.
 - Scope: first durable commit slice: import batch, source-message envelopes, ordered message-to-content links, per-message provenance and retryable local attachment publication through the existing AssetStore.
 - Branch / PR: feature/53-whatsapp-export-import / PR #59, OPEN / DRAFT.
-- Current migration name: `011_whatsapp_imports.ts`; `010` is reserved for PR #47's existing `asset_media` migration.
-- Last exact head: `9c905ef6d496fe7068beb6f2f22b8c6451e75872`. In run [47758699362](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47758699362), Python/Ruff, Windows asset-store and Docker Compose including paired backup/restore passed. TypeScript lint passed; Biome format reported ten insert-object closing braces indented two spaces too far, one Kysely lookup line-chain needing a break and an overlong AggregateError.
-- In-flight correction: apply those exact formatter layouts in `whatsapp-import-service.ts` only. No behavior changes.
-- Next action: rerun the four required jobs on the corrected exact head; diagnose any new typecheck/migration/MariaDB API failures from the CI logs. Keep PR #59 draft until the user-facing import workflow and #53 acceptance criteria are complete.
+- Migration number: `011_whatsapp_imports.ts`; `010` is reserved for PR #47's `asset_media` migration.
+- Last exact head: `7eb730ecd2e7e681a5315d5f52414bcb63098dc3`. Run [47759043676](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47759043676) passed Python/Ruff, Windows asset-store and Docker Compose (including migration/startup and paired DB/asset backup-restore). TypeScript lint, format, typecheck and build passed; the MariaDB API suite failed only the new assertion that expected two link positions [0,0] instead of the parser's correct [0,1] for two URLs in the same message.
+- In-flight correction: assert link positions [0,1] and verify both rows reference the same source message sequence. The parser correctly numbers URL occurrences within each message.
+- Next action: rerun all four required jobs on the corrected exact head; then inspect any remaining persistence behavior failures from actual logs. Keep PR #59 draft until the user-facing import workflow and all #53 acceptance criteria are complete.
 
 
 ## Repository snapshot
