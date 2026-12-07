@@ -1,8 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import {
-  parseWhatsAppExportBuffer,
-} from "../src/services/whatsapp-export-parser.js";
+import { parseWhatsAppExportBuffer } from "../src/services/whatsapp-export-parser.js";
 
 async function fixture(name: string): Promise<Buffer> {
   return readFile(new URL(`./fixtures/whatsapp-export/${name}`, import.meta.url));
@@ -61,7 +59,10 @@ describe("WhatsApp text export parser", () => {
 
   it("ignores javascript and credential-bearing URLs while retaining raw message text", async () => {
     const parsed = await parseWhatsAppExportBuffer(
-      Buffer.from("31/12/2025, 10:00 - Ada: javascript:alert(1) https://user:secret@example.com/private https://example.com/good", "utf8"),
+      Buffer.from(
+        "31/12/2025, 10:00 - Ada: javascript:alert(1) https://user:secret@example.com/private https://example.com/good",
+        "utf8",
+      ),
       "export.txt",
     );
     expect(parsed.messages[0]?.links.map((link) => link.url)).toEqual(["https://example.com/good"]);
@@ -94,15 +95,15 @@ describe("WhatsApp ZIP export parser", () => {
   });
 
   it("rejects symbolic links", async () => {
-    await expect(
-      parseWhatsAppExportBuffer(await fixture("symlink.zip"), "export.zip"),
-    ).rejects.toMatchObject({ code: "ZIP_SYMLINK" });
+    await expect(parseWhatsAppExportBuffer(await fixture("symlink.zip"), "export.zip")).rejects.toMatchObject(
+      { code: "ZIP_SYMLINK" },
+    );
   });
 
   it("rejects a non-archive named with a .zip extension", async () => {
-    await expect(
-      parseWhatsAppExportBuffer(Buffer.from("not a zip"), "export.zip"),
-    ).rejects.toMatchObject({ code: "ZIP_INVALID" });
+    await expect(parseWhatsAppExportBuffer(Buffer.from("not a zip"), "export.zip")).rejects.toMatchObject({
+      code: "ZIP_INVALID",
+    });
   });
 
   it("rejects invalid UTF-8 input", async () => {

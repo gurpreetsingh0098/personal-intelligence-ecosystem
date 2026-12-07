@@ -241,7 +241,11 @@ function readHeader(line: string): MessageHeader | null {
   };
 }
 
-function splitSender(rest: string): { senderLabel: string | null; messageType: "user" | "system"; rawText: string } {
+function splitSender(rest: string): {
+  senderLabel: string | null;
+  messageType: "user" | "system";
+  rawText: string;
+} {
   const separator = rest.indexOf(":");
   if (separator > 0 && separator <= 256) {
     const senderLabel = rest.slice(0, separator).trim();
@@ -377,8 +381,7 @@ function buildMessages(rawText: string): {
   const signatures = new Set<string>();
   let duplicateMessageCount = 0;
   for (const message of messages) {
-    const signature =
-      `${message.rawTimestamp ?? ""}\0${message.senderLabel ?? ""}\0${message.rawText}`;
+    const signature = `${message.rawTimestamp ?? ""}\0${message.senderLabel ?? ""}\0${message.rawText}`;
     if (signatures.has(signature)) duplicateMessageCount += 1;
     else signatures.add(signature);
   }
@@ -411,16 +414,20 @@ function validateArchivePath(filename: string): string {
       const codePoint = character.codePointAt(0) ?? 0;
       return codePoint <= 0x1f || (codePoint >= 0x7f && codePoint <= 0x9f);
     }) ||
-    segments.some((segment) =>
-      segment.length === 0 ||
-      segment === "." ||
-      segment === ".." ||
-      segment.endsWith(".") ||
-      segment.endsWith(" ") ||
-      reservedWindowsName.test(segment)
+    segments.some(
+      (segment) =>
+        segment.length === 0 ||
+        segment === "." ||
+        segment === ".." ||
+        segment.endsWith(".") ||
+        segment.endsWith(" ") ||
+        reservedWindowsName.test(segment),
     )
   ) {
-    throw new WhatsAppExportParseError("ZIP_UNSAFE_PATH", "The ZIP contains an unsafe or unsupported entry path.");
+    throw new WhatsAppExportParseError(
+      "ZIP_UNSAFE_PATH",
+      "The ZIP contains an unsafe or unsupported entry path.",
+    );
   }
   return normalized;
 }
@@ -434,8 +441,7 @@ function isSymlink(entry: Entry): boolean {
 
   const unixMode = (entry.externalFileAttributes >>> 16) & 0xffff;
   const fileType = unixMode & 0o170000;
-  return fileType === 0o120000 ||
-    (fileType !== 0 && fileType !== 0o100000 && fileType !== 0o040000);
+  return fileType === 0o120000 || (fileType !== 0 && fileType !== 0o100000 && fileType !== 0o040000);
 }
 
 async function readEntryBytes(zipFile: ZipFile, entry: Entry, maximumBytes: number): Promise<Buffer> {
@@ -447,12 +453,18 @@ async function readEntryBytes(zipFile: ZipFile, entry: Entry, maximumBytes: numb
     total += bytes.length;
     if (total > maximumBytes || total > entry.uncompressedSize) {
       stream.destroy();
-      throw new WhatsAppExportParseError("ZIP_ENTRY_TOO_LARGE", "A ZIP entry exceeded its validated uncompressed size.");
+      throw new WhatsAppExportParseError(
+        "ZIP_ENTRY_TOO_LARGE",
+        "A ZIP entry exceeded its validated uncompressed size.",
+      );
     }
     chunks.push(bytes);
   }
   if (total !== entry.uncompressedSize) {
-    throw new WhatsAppExportParseError("ZIP_INVALID", "A ZIP entry's actual size did not match its directory metadata.");
+    throw new WhatsAppExportParseError(
+      "ZIP_INVALID",
+      "A ZIP entry's actual size did not match its directory metadata.",
+    );
   }
   return Buffer.concat(chunks, total);
 }
@@ -468,7 +480,10 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
       strictFileNames: true,
     });
   } catch {
-    throw new WhatsAppExportParseError("ZIP_INVALID", "The supplied ZIP archive is malformed or unsupported.");
+    throw new WhatsAppExportParseError(
+      "ZIP_INVALID",
+      "The supplied ZIP archive is malformed or unsupported.",
+    );
   }
 
   try {
@@ -489,7 +504,10 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
       seenPaths.add(collisionKey);
 
       if (isSymlink(entry)) {
-        throw new WhatsAppExportParseError("ZIP_SYMLINK", "Symbolic links are not allowed in WhatsApp exports.");
+        throw new WhatsAppExportParseError(
+          "ZIP_SYMLINK",
+          "Symbolic links are not allowed in WhatsApp exports.",
+        );
       }
       if (entry.fileName.endsWith("/")) continue;
       if ((entry.generalPurposeBitFlag & 0x0001) !== 0 || entry.isEncrypted()) {
@@ -515,7 +533,10 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
       ) {
         throw new WhatsAppExportParseError("ZIP_ENTRY_TOO_LARGE", "A ZIP entry exceeds its size limit.");
       }
-      if (expanded > 0 && (compressed === 0 || expanded / compressed > WHATSAPP_IMPORT_LIMITS.compressionRatio)) {
+      if (
+        expanded > 0 &&
+        (compressed === 0 || expanded / compressed > WHATSAPP_IMPORT_LIMITS.compressionRatio)
+      ) {
         throw new WhatsAppExportParseError(
           "ZIP_COMPRESSION_RATIO",
           "A ZIP entry's compression ratio exceeds the import safety limit.",
@@ -523,7 +544,10 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
       }
       expandedBytes += expanded;
       if (expandedBytes > WHATSAPP_IMPORT_LIMITS.expandedBytes) {
-        throw new WhatsAppExportParseError("ZIP_EXPANDED_LIMIT", "The ZIP expands beyond the total import limit.");
+        throw new WhatsAppExportParseError(
+          "ZIP_EXPANDED_LIMIT",
+          "The ZIP expands beyond the total import limit.",
+        );
       }
 
       const pathParts = safePath.split("/");
@@ -542,7 +566,10 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
     }
 
     if (textEntries.length === 0) {
-      throw new WhatsAppExportParseError("ZIP_TEXT_NOT_FOUND", "The ZIP must contain one WhatsApp .txt export.");
+      throw new WhatsAppExportParseError(
+        "ZIP_TEXT_NOT_FOUND",
+        "The ZIP must contain one WhatsApp .txt export.",
+      );
     }
     if (textEntries.length > 1) {
       throw new WhatsAppExportParseError(
@@ -552,7 +579,10 @@ async function readZipArchive(buffer: Buffer): Promise<ArchiveContents> {
     }
     const textEntry = textEntries[0];
     if (!textEntry) {
-      throw new WhatsAppExportParseError("ZIP_TEXT_NOT_FOUND", "The ZIP must contain one WhatsApp .txt export.");
+      throw new WhatsAppExportParseError(
+        "ZIP_TEXT_NOT_FOUND",
+        "The ZIP must contain one WhatsApp .txt export.",
+      );
     }
     return { text: textEntry.bytes, textFilename: textEntry.filename, attachments };
   } catch (error) {
@@ -603,7 +633,10 @@ function finalizeExport(
   archiveAttachments: ZipAttachment[] = [],
 ): ParsedWhatsAppExport {
   if (textBuffer.length > WHATSAPP_IMPORT_LIMITS.textBytes) {
-    throw new WhatsAppExportParseError("TEXT_TOO_LARGE", "The WhatsApp text export exceeds the text size limit.");
+    throw new WhatsAppExportParseError(
+      "TEXT_TOO_LARGE",
+      "The WhatsApp text export exceeds the text size limit.",
+    );
   }
   const rawExportText = decodeUtf8(textBuffer);
   if (rawExportText.includes("\0")) {
@@ -611,15 +644,25 @@ function finalizeExport(
   }
   const parsed = buildMessages(rawExportText);
   if (parsed.messages.length === 0) {
-    throw new WhatsAppExportParseError("EXPORT_EMPTY", "No timestamped WhatsApp messages were found in the export.");
+    throw new WhatsAppExportParseError(
+      "EXPORT_EMPTY",
+      "No timestamped WhatsApp messages were found in the export.",
+    );
   }
   const attachments = matchAttachments(archiveAttachments, parsed.messages);
   const missingAttachments = parsed.messages.reduce((total, message) => {
-    return total + message.attachmentReferences.filter((reference) => {
-      return !attachments.some((attachment) => normalizeAttachmentReference(attachment.filename) === reference);
-    }).length;
+    return (
+      total +
+      message.attachmentReferences.filter((reference) => {
+        return !attachments.some(
+          (attachment) => normalizeAttachmentReference(attachment.filename) === reference,
+        );
+      }).length
+    );
   }, 0);
-  const ambiguousAttachments = attachments.filter((attachment) => attachment.association === "ambiguous").length;
+  const ambiguousAttachments = attachments.filter(
+    (attachment) => attachment.association === "ambiguous",
+  ).length;
   const warnings = [...parsed.warnings];
   if (missingAttachments > 0) warnings.push({ code: "MISSING_ATTACHMENT", count: missingAttachments });
   if (ambiguousAttachments > 0) warnings.push({ code: "AMBIGUOUS_ATTACHMENT", count: ambiguousAttachments });
@@ -646,7 +689,10 @@ export async function parseWhatsAppExportBuffer(
     throw new WhatsAppExportParseError("EXPORT_EMPTY", "The supplied export is empty.");
   }
   if (sourceBuffer.length > WHATSAPP_IMPORT_LIMITS.archiveBytes) {
-    throw new WhatsAppExportParseError("EXPORT_TOO_LARGE", "The supplied export exceeds the upload size limit.");
+    throw new WhatsAppExportParseError(
+      "EXPORT_TOO_LARGE",
+      "The supplied export exceeds the upload size limit.",
+    );
   }
   const isZip =
     sourceBuffer.length >= 4 &&
@@ -660,7 +706,10 @@ export async function parseWhatsAppExportBuffer(
     return finalizeExport("zip", sourceBuffer, archive.text, archive.textFilename, archive.attachments);
   }
   if (filename?.toLowerCase().endsWith(".zip")) {
-    throw new WhatsAppExportParseError("ZIP_INVALID", "The selected .zip file does not contain a ZIP archive.");
+    throw new WhatsAppExportParseError(
+      "ZIP_INVALID",
+      "The selected .zip file does not contain a ZIP archive.",
+    );
   }
   return finalizeExport("text", sourceBuffer, sourceBuffer, filename);
 }
