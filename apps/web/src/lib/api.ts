@@ -1,5 +1,8 @@
 import type { CaptureResultDto, CreateCaptureInput } from "@pie/contracts/capture";
-import type { WhatsAppImportCommitResponseDto, WhatsAppImportPreviewResponseDto } from "@pie/contracts/whatsapp-import";
+import type {
+  WhatsAppImportCommitResponseDto,
+  WhatsAppImportPreviewResponseDto,
+} from "@pie/contracts/whatsapp-import";
 import {
   whatsappImportCommitResponseSchema,
   whatsappImportPreviewResponseSchema,
@@ -348,7 +351,6 @@ export function reorderCreatorCollection(
   );
 }
 
-
 async function uploadWhatsAppExport<T>(
   path: string,
   file: File,
@@ -388,11 +390,7 @@ async function uploadWhatsAppExport<T>(
 }
 
 export function previewWhatsAppExport(file: File): Promise<WhatsAppImportPreviewResponseDto> {
-  return uploadWhatsAppExport(
-    "/api/imports/whatsapp/preview",
-    file,
-    whatsappImportPreviewResponseSchema,
-  );
+  return uploadWhatsAppExport("/api/imports/whatsapp/preview", file, whatsappImportPreviewResponseSchema);
 }
 
 export function commitWhatsAppExport(
