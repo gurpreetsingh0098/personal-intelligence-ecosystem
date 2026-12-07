@@ -1,11 +1,12 @@
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — implementation is on existing [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), branch `feature/53-whatsapp-export-import`. No coding worker remains active after this bounded GitHub update; the next dependency is exact-head GitHub Actions.
-- **Scope:** finish the user-facing export-import workflow on PR #59: read-only preview, source date range, message/link/attachment/repeat counts, parser warnings and bounded message samples, explicit idempotent commit, and Inbox refresh. Preserve parser/API/DB/AssetStore work already on the branch. Do not implement Timeline or AI in this slice.
-- **Current correction commits:** `080bfa8be2a0ac3b3a615e8d41866fc31d314cbd` changes the dropzone from a generic div with `role="group"` to a semantic fieldset; `b0a190284b6910a58547ca832f7066cd7bcf9126` resets native fieldset sizing/margin while preserving the dropzone layout.
-- **Failure evidence:** exact-head CI run [47770518310](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47770518310) on predecessor head `2a33c1c2881652dc631cbb082c60609b36bed44f` had Python/Ruff, Windows AssetStore and Docker Compose jobs pass. TypeScript failed at Biome `lint/a11y/useSemanticElements` for the generic dropzone group; formatting, typecheck, build and MariaDB integration steps were skipped. This is a source failure, not infrastructure.
-- **In-flight operation:** semantic fieldset correction and fieldset CSS reset are committed; verify the current branch ref and fresh exact-head CI before any further writes.
-- **Next action:** inspect fresh CI on the live PR head. If all required checks pass, complete the full diff/spec/security review and reconcile PR description and remaining #53 acceptance criteria. Keep PR draft and issue #53 open until complete. Browser acceptance remains tied to #37; do not claim browser/device validation from source inspection.
+- **Agent execution:** WAITING — EXTERNAL — the bounded web implementation has ended; only exact-head GitHub Actions and subsequent AI-led acceptance review remain.
+- **Scope:** continue the existing WhatsApp export-import vertical slice for issue #53 on PR #59. The current UI slice provides a read-only preview, source date range, message/link/attachment/repeated-message counts, parser warnings, bounded message samples, explicit idempotent commit and Inbox refresh. Preserve the parser/API/DB/AssetStore work already on this branch. Do not implement Timeline (#42) or AI (#54) in this slice.
+- **Branch / PR:** `feature/53-whatsapp-export-import` / [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), OPEN / DRAFT, targeting `main` at `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`.
+- **Latest implementation commits:** `b10c32a2cc926ff979fbb7132436c27e375fc8eb` corrects React drag-event element types for the semantic `fieldset`; `07fbdd63abf9168bfb0b36f251841087de31c7af`, `fc784c5666bab3323081e81b57d22b982df31ed3` and `a5f9f25bf6d9c1c5bc423a38566ff25e8437e1e8` apply the exact Biome formatting corrections reported by CI. Re-read the branch ref before any further write.
+- **Failure evidence:** exact-head CI [run 47776569020](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47776569020) failed on `c4486258e799f9abd51f77bf7251fee2054e0164`. Python/Ruff and Windows AssetStore jobs passed. TypeScript failed at format check and Docker image build failed because four dropzone handlers were still typed as `DragEvent<HTMLDivElement>` after the element became a `fieldset`. Logs were inspected; this is a source/type/format failure, not infrastructure. The corrections are committed; fresh exact-head CI is pending.
+- **In-flight operation:** no agent process remains active. No additional source writes until the fresh exact-head workflow completes.
+- **Next action:** inspect CI on the current live PR head. If all required jobs pass, perform full diff/spec/security review and reconcile the PR description with the remaining #53 acceptance criteria. Keep PR #59 draft and issue #53 open until all criteria are met. Browser acceptance remains dependent on #37; do not claim browser/device validation from source inspection.
 
 ## Repository snapshot
 
@@ -13,7 +14,7 @@
 - **Default branch:** `main`.
 - **Observed main head:** `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`.
 - **Merged foundation:** PRs #49, #50, #51, #46, #58 and #56 are merged. #46 delivered recoverable removal; #58 made human review optional; #56 made the WhatsApp-first P0 roadmap canonical.
-- **Canonical main roadmap:** Priority 0 — WhatsApp-first visual personal library. PR #56 merged its import-first workflow, ADR 0017 and implementation plan.
+- **Canonical main roadmap:** Priority 0 — WhatsApp-first visual personal library. PR #56 merged the import-first workflow, ADR 0017 and implementation plan as `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`.
 - **Repository boundary:** this checkpoint belongs only to PIE, not Folio / Local Design Library.
 
 ## Reconciled delivery state
@@ -44,7 +45,7 @@
 ### #52 / #53 — WhatsApp-first capture-to-visual library
 
 - **#52 epic and #53/#54/#55 tickets:** OPEN. #53 import is P0; #54 local constrained AI is P0 after #53/#39; #55 optional live intake is P1.
-- **Plan PR:** [#56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), OPEN / READY. Original exact-head CI passed in run 47722079893; the reconciled head needs fresh CI.
+- **Plan PR:** [#56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), MERGED as `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf` on 2026-12-07. Its WhatsApp-first specification, ADR 0017 and implementation plan are now on main.
 - **#53 safe sequencing:** parser/API/import can begin before #41 browser acceptance. Preserve originals as inert attachments until safe media processing is accepted. Keep ZIP parsing bounded; preview read-only; maintain raw message text/time/order, attachments and ordered multi-link provenance. Use no WhatsApp session scraping or cloud archive parsing.
 - **#42:** keep gated on #40 and #41; integrate the source-message contract from #53 after it is stable.
 
