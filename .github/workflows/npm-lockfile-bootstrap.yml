@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: npm-lockfile-bootstrap-{ github.ref }
+  group: npm-lockfile-bootstrap-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
