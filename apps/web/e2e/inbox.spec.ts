@@ -6,9 +6,7 @@ test("Inbox shell renders through the Docker-served web app", async ({ page }) =
 
   await expect(page.getByRole("heading", { name: "Your inbox" })).toBeVisible();
   await expect(
-    page
-      .getByRole("navigation", { name: "Primary navigation" })
-      .getByRole("button", { name: "Inbox" }),
+    page.getByRole("navigation", { name: "Primary navigation" }).getByRole("button", { name: "Inbox" }),
   ).toBeVisible();
 });
 
@@ -22,9 +20,7 @@ test("text capture is saved through the real API and survives reload", async ({ 
   await dialog.getByLabel("Text or note").fill(note);
   await dialog.getByRole("button", { name: "Save to inbox" }).click();
 
-  await expect(
-    page.getByRole("status").filter({ hasText: "Added to your inbox." }),
-  ).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Added to your inbox." })).toBeVisible();
   await expect(dialog).toHaveCount(0);
 
   const recentCaptures = page.getByRole("region", { name: "Recent captures" });
@@ -32,9 +28,7 @@ test("text capture is saved through the real API and survives reload", async ({ 
 
   await page.reload();
   await expect(
-    page
-      .getByRole("region", { name: "Recent captures" })
-      .getByText(note, { exact: true }),
+    page.getByRole("region", { name: "Recent captures" }).getByText(note, { exact: true }),
   ).toBeVisible();
 });
 
@@ -67,7 +61,9 @@ test("capture dialog supports Escape, restores focus and rejects malformed URLs"
 
   expect(
     await reopenedLinkUrl.evaluate((input) => (input as HTMLInputElement).validity.typeMismatch),
-  ).toBe(true);
+  ).toBe(
+    true,
+  );
   await reopenedDialog.getByRole("button", { name: "Save to inbox" }).click();
   expect(captureRequests).toHaveLength(0);
 });
@@ -77,11 +73,7 @@ test("Inbox shows a recoverable error when its first request fails", async ({ pa
 
   await page.route("**/api/inbox**", async (route) => {
     const request = route.request();
-    if (
-      failFirstRequest &&
-      request.method() === "GET" &&
-      new URL(request.url()).pathname === "/api/inbox"
-    ) {
+    if (failFirstRequest && request.method() === "GET" && new URL(request.url()).pathname === "/api/inbox") {
       failFirstRequest = false;
       await route.fulfill({
         status: 503,
@@ -132,10 +124,7 @@ test("Inbox has no horizontal overflow on phone, tablet or desktop", async ({ pa
       .poll(
         () =>
           page.evaluate(() => {
-            const documentWidth = Math.max(
-              document.documentElement.scrollWidth,
-              document.body.scrollWidth,
-            );
+            const documentWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
             return documentWidth <= window.innerWidth;
           }),
         { message: `Expected no horizontal overflow at the ${viewport.name} viewport` },
