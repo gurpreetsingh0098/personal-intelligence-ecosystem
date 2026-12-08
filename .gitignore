@@ -18,6 +18,7 @@ coverage/
 .env
 .env.*
 !.env.example
+!infra/.env.e2e.example
 infra/.env
 
 # Local application data and media
