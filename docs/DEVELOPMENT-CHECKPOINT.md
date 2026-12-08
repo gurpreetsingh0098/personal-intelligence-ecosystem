@@ -10,21 +10,20 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — the WhatsApp-first roadmap/specification and tickets are committed on PR #56's updated branch. Only new exact-head CI and GitHub squash auto-merge remain.
-- **Scope:** PR #56 planning/documentation only: `docs/OPEN_SOURCE_ADOPTION.md`, `docs/ROADMAP.md`, ADR 0017, the WhatsApp implementation plan/specification, and this checkpoint. No importer implementation has started.
-- **Branch / PR:** `docs/whatsapp-first-content-library-roadmap-2026-12-07` / [PR #56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), OPEN / READY. The updated branch uses current main `8bdd51359e478578cbf8a65e32ad439e4ac5517a` as first parent and prior plan head `697689da6bf4b2926d4a4e630fbaad1e247ba27b` as second parent; inspect the live branch ref for the new merge SHA.
-- **Last verified main:** `8bdd51359e478578cbf8a65e32ad439e4ac5517a` includes PR #46 (#40) and PR #58 (owner review policy).
-- **Prior evidence:** PR #56's original head `697689da6bf4b2926d4a4e630fbaad1e247ba27b` passed all four required jobs in [run 47722079893](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47722079893). This is historical evidence; the new merge/checkpoint head needs its own checks.
-- **In-flight operation:** none. Branch reconciliation and plan-policy corrections are committed; after exact-head CI starts without failures, enable/verify squash auto-merge.
-- **Next action:** confirm PR #56's exact-head CI and merge outcome. Then implement issue #53 as the first WhatsApp import vertical slice. Preserve originals as attachments where #41 inline previews are not accepted; do not wait for #37 browser infrastructure for parser/API work.
+- **Agent execution:** WAITING — EXTERNAL — issue #37 Task 1 (isolated Compose resources) is implemented on PR [#66](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/66). No agent write operation remains in progress; the new exact-head CI run is the external dependency.
+- **Scope:** only the E2E Compose isolation foundation: `compose.e2e.yaml`, `infra/.env.e2e.example`, `scripts/ci/compose-e2e-config-smoke.sh`, the `.gitignore` exception and a CI configuration-validation step. No Playwright dependency, lockfile, browser suite, application behavior or production image change is included in this first slice.
+- **Branch / PR:** `test/37-e2e-compose-isolation-20261208` / PR #66 (OPEN / DRAFT), based on main `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`. The implementation commit before this checkpoint update is `f7098a043629a5b70280dfb69ab3ec23bd892fc2`; PR metadata is authoritative for the latest branch head.
+- **Reconciled ownership:** the old main-branch WAITING record for PR #56 was stale; PR #56 is merged as `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`. PR #59's branch checkpoint records Task 2 of #53 as verified, and #47/#59 remain separate draft work. The existing #37 planning branch is preserved; its two-document diff is 2 commits ahead / 12 behind main from merge base `7927bf3b6c07ab8def0969bd6d2b7bf6d8196a4e`. The implementation starts from current main on a fresh branch rather than overwriting that history.
+- **Verification:** the configuration regression is wired into the Docker Compose CI job. Exact-head execution is pending; no local Docker, npm, browser, Windows-host or device command was run.
+- **Next action:** inspect the exact-head CI jobs and logs for PR #66. If the Compose isolation assertions pass, continue Task 2 of #37: verify the pinned Playwright package metadata, add tests/config, and generate the lockfile with npm through a repository-backed runner (never hand-edit it). Keep #47's browser acceptance gated until the full browser suite is merged.
 
 ## Repository snapshot
 
-- **Snapshot date:** 2026-12-07.
+- **Snapshot date:** 2026-12-08.
 - **Default branch:** `main`.
-- **Observed main head:** `8bdd51359e478578cbf8a65e32ad439e4ac5517a`.
-- **Merged foundation:** PRs #49, #50, #51, #46 and #58 are merged. #46 delivered recoverable removal; #58 made human review optional and refreshed the continuity protocol.
-- **Canonical main roadmap until PR #56 merges:** Priority 0 — Visual-first Personal Library. PR #56 proposes promotion to a WhatsApp-first visual library and is being reconciled here.
+- **Observed main head:** `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`.
+- **Merged foundation:** PRs #49, #50, #51, #46, #58 and #56 are merged. #46 delivered recoverable removal; #58 made human review optional; #56 made the WhatsApp-first P0 roadmap canonical.
+- **Canonical main roadmap:** Priority 0 — WhatsApp-first visual personal library. The specification, ADR 0017 and implementation plan are on main from PR #56.
 - **Repository boundary:** this checkpoint belongs only to PIE, not Folio / Local Design Library.
 
 ## Reconciled delivery state
@@ -39,25 +38,26 @@
 ### #41 — Safe local image/video processing
 
 - **PR:** [#47](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/47), branch `feature/41-safe-local-media`, OPEN / DRAFT.
-- **Head:** `d9e6dc54ec36da38d4c3429fc38003ecd15a5c5d`, based on main before #40 and #58. It is now two main commits behind; GitHub reports a dirty/merge-conflict state because #40 and #41 both touch API/UI modules. Resolve semantically; do not overwrite either tree.
-- **Exact-head CI:** the four required jobs passed in [run 47744614580](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47744614580).
-- **Infrastructure POC:** three jobs passed in [run 47744614668](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47744614668).
-- **Media evidence:** hosted Docker smoke processed a valid VP9/WebM fixture, checked metadata, JPEG poster, original SHA-256 preservation and HTTP 206 byte-range delivery. Full browser slideshow, responsive and accessibility acceptance still depends on #37.
-- Do not start #42 until #41 acceptance is complete.
+- **Current checkpoint head:** `8e3f284ac2b99e07b1e70fb5ce1fbc7632d2242a`; the PR body records its reconciliation to current main `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`.
+- **Exact-head CI:** [#47935430936](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/actions/runs/47935430936) passed.
+- **Infrastructure proof:** [#47935430664](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/actions/runs/47935430664) passed.
+- **Remaining acceptance:** browser slideshow, responsive and accessibility evidence depends on #37. Originals remain immutable; unsupported originals remain attachments. Do not start #42 until #41 acceptance is complete.
 
 ### #37 — Playwright browser smoke coverage
 
-- **Issue:** [#37](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/37), OPEN / P2. Design and plan exist on branch `test/playwright-browser-smoke`; no implementation PR exists.
-- **Prior local blocker:** this shell has Node 22.16.0, no Docker CLI/daemon, no repository checkout and no outbound network; local Node 24/Compose/browser evidence cannot be claimed.
-- **Remote route:** GitHub-hosted Actions has already run Node 24 and Docker Compose successfully. Use a repository workflow to generate the npm lockfile and run an isolated E2E stack; never hand-edit lockfile data.
-- **Purpose:** browser verification for #41 and later UI slices. It does not block #53 parser/domain/API work.
+- **Issue:** [#37](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/issues/37), OPEN / P2. The design and implementation plan remain on the original planning branch `test/playwright-browser-smoke`; its entire two-file diff was reviewed against main and contains only the plan/spec documents. It is 2 commits ahead / 12 behind, with merge base `7927bf3b6c07ab8def0969bd6d2b7bf6d8196a4e`; preserve it and do not force-update it.
+- **Implementation PR:** [#66](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/66), branch `test/37-e2e-compose-isolation-20261208`, OPEN / DRAFT. Task 1 adds the isolated Compose override, test-only environment template, config regression script and CI invocation. Implementation commit: `f7098a043629a5b70280dfb69ab3ec23bd892fc2`; exact latest PR head is tracked by GitHub.
+- **Safety contract:** E2E changes only the MariaDB and asset volume names and binds the web port to loopback 8081. The CI script renders configuration only; it does not start or delete stacks/volumes. Normal `personal-intelligence_*` volume names are asserted unchanged.
+- **Verification:** the new config check is pending on PR #66's exact head. No local Docker/Playwright/browser run is claimed.
+- **Next:** after Task 1's exact-head CI passes, add the pinned root development dependency, Playwright config/spec and strict E2E typecheck; have npm generate the v3 lockfile through a repository-backed runner. Then add the isolated CI lifecycle and failure-only artifacts. Browser tooling must stay out of production images and Compose services.
 
 ### #52 / #53 — WhatsApp-first capture-to-visual library
 
 - **#52 epic and #53/#54/#55 tickets:** OPEN. #53 import is P0; #54 local constrained AI is P0 after #53/#39; #55 optional live intake is P1.
-- **Plan PR:** [#56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), OPEN / READY. Original exact-head CI passed in run 47722079893; the reconciled head needs fresh CI.
-- **#53 safe sequencing:** parser/API/import can begin before #41 browser acceptance. Preserve originals as inert attachments until safe media processing is accepted. Keep ZIP parsing bounded; preview read-only; maintain raw message text/time/order, attachments and ordered multi-link provenance. Use no WhatsApp session scraping or cloud archive parsing.
-- **#42:** keep gated on #40 and #41; integrate the source-message contract from #53 after it is stable.
+- **Plan PR:** [#56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), MERGED as `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf` on 2026-12-07. Its WhatsApp-first specification, ADR 0017 and implementation plan are canonical on main.
+- **#53 implementation:** [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), branch `feature/53-whatsapp-export-import`, OPEN / DRAFT, head `cf7ed4f240a4b9fafc551f7bab61fbc11f831335`. Task 1 parser and Task 2 persistence/conversation identity are marked complete in the branch checkpoint; exact-head CI [#47851501826](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47851501826) passed all four jobs (106/106 tests across five files). Broader #53 acceptance remains open.
+- **Safety:** preserve export-only acquisition; no WhatsApp session scraping, private endpoints or cloud archive parsing. ZIP parsing remains bounded; preview is read-only; original media remains inert attachment data until #41 accepts safe inline processing.
+- **#42:** keep gated on accepted #40/#41 foundations and the stable #53 source-message contract.
 
 ## Other open work
 
