@@ -22,7 +22,9 @@
     "format:check": "biome format apps packages",
     "typecheck:contracts": "tsc --noEmit -p packages/contracts/tsconfig.json",
     "db:migrate": "npm run migrate --workspace @pie/api",
-    "test:api": "npm run test --workspace @pie/api"
+    "test:api": "npm run test --workspace @pie/api",
+    "test:e2e": "playwright test --config apps/web/playwright.config.ts",
+    "typecheck:e2e": "tsc --noEmit -p apps/web/tsconfig.e2e.json"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

@@ -178,3 +178,91 @@ jobs:
 
       - name: Run asset-store tests on NTFS
         run: npm run test --workspace @pie/api -- tests/asset-store.test.ts
+
+  playwright-e2e:
+    name: Playwright — browser smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install locked workspace dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium and required system libraries
+        run: npx playwright install --with-deps chromium
+
+      - name: Prepare unique disposable E2E environment
+        shell: bash
+        run: |
+          project_name="pie-e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cp infra/.env.e2e.example infra/.env.e2e
+          sed -i "s/^E2E_VOLUME_PREFIX=.*/E2E_VOLUME_PREFIX=$project_name/" infra/.env.e2e
+          echo "E2E_PROJECT_NAME=$project_name" >> "$GITHUB_ENV"
+
+      - name: Validate isolated E2E Compose configuration
+        run: >-
+          docker compose
+          --project-name "$E2E_PROJECT_NAME"
+          --env-file infra/.env.e2e
+          --file compose.yaml
+          --file compose.e2e.yaml
+          config --quiet
+
+      - name: Build and start isolated application stack
+        run: >-
+          docker compose
+          --project-name "$E2E_PROJECT_NAME"
+          --env-file infra/.env.e2e
+          --file compose.yaml
+          --file compose.e2e.yaml
+          up --detach --build --wait --wait-timeout 180
+
+      - name: Run strict E2E typecheck and browser tests
+        env:
+          PIE_E2E_BASE_URL: http://127.0.0.1:8081
+        run: npm run typecheck:e2e && npm run test:e2e
+
+      - name: Show isolated Compose logs when a check fails
+        if: failure()
+        shell: bash
+        run: |
+          if [[ -f infra/.env.e2e ]]; then
+            docker compose \
+              --project-name "$E2E_PROJECT_NAME" \
+              --env-file infra/.env.e2e \
+              --file compose.yaml \
+              --file compose.e2e.yaml \
+              logs --no-color
+          fi
+
+      - name: Upload browser failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-failure-diagnostics
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Remove only the isolated E2E stack and volumes
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f infra/.env.e2e ]]; then
+            docker compose \
+              --project-name "$E2E_PROJECT_NAME" \
+              --env-file infra/.env.e2e \
+              --file compose.yaml \
+              --file compose.e2e.yaml \
+              down --volumes --remove-orphans
+          fi

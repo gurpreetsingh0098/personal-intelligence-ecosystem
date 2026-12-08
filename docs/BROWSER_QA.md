@@ -1,6 +1,6 @@
 # Browser QA and visual inspection
 
-**Review date:** 2026-11-30  
+**Review date:** 2026-12-09  
 **Scope:** Local development-time browser inspection, responsive diagnostics and repeatable web UI tests.
 
 This guide defines the default browser workflow for the React/Vite application. Browser tooling is development-only: it must not enter the production image, Docker Compose runtime or application dependencies.
@@ -10,11 +10,11 @@ This guide defines the default browser workflow for the React/Vite application. 
 | Tool | Role | Adoption |
 |---|---|---|
 | [Microsoft Playwright CLI](https://github.com/microsoft/playwright-cli) + its `playwright-cli` agent skill | Interactive browser viewer, live dashboard, viewport changes, page snapshots, user-flow exploration, screenshots, console/network inspection and traces. | **Default interactive browser tool.** Apache-2.0. Reviewed CLI version `0.1.25`; Node.js >=20. |
-| [Playwright Test](https://playwright.dev/docs/intro) (`@playwright/test`) | Deterministic browser smoke tests, interaction tests, device/viewport projects and visual screenshot assertions. | **Preferred automated browser-test framework.** Apache-2.0. Reviewed stable version `1.65.1`. Add as a pinned dev dependency with a committed lockfile when the first maintained E2E suite is introduced. |
+| [Playwright Test](https://playwright.dev/docs/intro) (`@playwright/test`) | Deterministic browser smoke tests, interaction tests, device/viewport projects and visual screenshot assertions. | **Preferred automated browser-test framework.** Apache-2.0. Reviewed stable version `1.65.2`. Add as a pinned dev dependency with a committed lockfile when the first maintained E2E suite is introduced. |
 | [Impeccable](https://github.com/pbakaus/impeccable) | Design critique, responsive adaptation, accessibility/performance review and visual refinement. | **Design-review companion**, not a browser automation replacement. |
 | [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) | Deep Chrome network, console, performance trace and browser diagnostics. | **Optional specialist** when Playwright CLI diagnostics are insufficient. Do not run a second browser controller by default. |
 
-The application requires Node.js >=24, which satisfies the CLI's Node.js >=20 requirement and Playwright 1.65.1's supported runtime. These are tooling versions observed on 2026-11-30, not a promise to use `latest` indefinitely. Re-check releases and pin versions when updating.
+The application requires Node.js >=24, which satisfies the CLI's Node.js >=20 requirement and Playwright 1.65.2's supported runtime. These are tooling versions observed on 2026-11-30, not a promise to use `latest` indefinitely. Re-check releases and pin versions when updating.
 
 ## Local setup
 
@@ -123,19 +123,47 @@ Do not treat resizing as a substitute for checking touch and keyboard behavior. 
 
 ## Automated browser tests
 
-Playwright Test is the selected framework for stable automated browser coverage. The repository does **not yet** have a Playwright Test dependency, browser-test config or maintained E2E suite. Do not run `npm install` ad hoc or edit the lockfile by hand. Introduce the test dependency and lockfile together with a first useful test suite, config, CI job and Windows/local setup verification.
+Playwright Test is the maintained automated browser suite. The root development dependency is pinned to @playwright/test 1.65.2 with its npm-generated lockfile v3. The suite lives in apps/web/e2e/, uses one Chromium worker and runs against the real Docker-served web app, Nginx proxy, API and disposable MariaDB database.
 
-The first E2E batch should stay small and deterministic:
+The current smoke suite covers:
 
-- app starts and the primary Inbox surface renders;
-- a basic capture interaction works against an isolated API/test database;
-- content detail can be opened and its empty/loading/error states are stable;
-- responsive smoke coverage checks the core shell at phone, tablet and desktop widths;
-- failures retain traces and screenshots as CI artifacts.
+- the primary Inbox shell and navigation;
+- a real text capture persisted by the API/database and visible after reload;
+- the accessible capture dialog, Escape dismissal, focus restoration and native URL validation;
+- the Inbox one-shot failure/retry behavior (the failing response is intercepted; the successful retry reaches the real API);
+- horizontal overflow at phone (390×844), tablet (768×1024) and desktop (1440×900) viewports.
 
-Keep network fixtures and test data controlled. Avoid using live third-party websites or production credentials in CI. The browser-test environment must not share the developer's real browser profile or persistent cookies.
+Run the suite locally from the repository root in PowerShell. This creates an ignored, test-only environment file and uses only the isolated E2E project, E2E database/asset volumes and loopback port 8081:
 
-Visual screenshot baselines require special care. Playwright documents that browser screenshots can differ by operating system, browser build, hardware and rendering environment. Generate and compare baselines in the same pinned CI environment; do not create Windows reference images and expect exact Linux CI matches. Review every baseline update instead of blindly accepting snapshots.
+~~~powershell
+npm ci --no-audit --no-fund
+Copy-Item infra/.env.e2e.example infra/.env.e2e
+$env:E2E_VOLUME_PREFIX = "pie-e2e-local"
+$compose = @("--project-name", "pie-e2e-local", "--env-file", "infra/.env.e2e", "--file", "compose.yaml", "--file", "compose.e2e.yaml")
+
+try {
+  # Remove only the prior disposable E2E project, never the normal app volumes.
+  docker compose @compose down --volumes --remove-orphans
+  docker compose @compose config --quiet
+  docker compose @compose up --detach --build --wait --wait-timeout 180
+
+  npx playwright install chromium
+  $env:PIE_E2E_BASE_URL = "http://127.0.0.1:8081"
+  npm run typecheck:e2e
+  npm run test:e2e
+}
+finally {
+  docker compose @compose down --volumes --remove-orphans
+  Remove-Item Env:E2E_VOLUME_PREFIX -ErrorAction SilentlyContinue
+  Remove-Item Env:PIE_E2E_BASE_URL -ErrorAction SilentlyContinue
+}
+~~~
+
+For a second concurrent local E2E environment, use a different project name and matching E2E_VOLUME_PREFIX. Do not point the suite at the ordinary port 8080 or use the normal personal-intelligence_* volumes. Test output is written to ignored test-results/ and playwright-report/ directories.
+
+CI runs the same Compose pair with a unique project and volume prefix derived from the GitHub run ID and attempt. It installs Chromium, executes the strict E2E typecheck and browser suite, uploads traces/screenshots/HTML output on failure only, and always removes only that uniquely named disposable stack and its volumes.
+
+Keep network fixtures and test data controlled. Avoid live third-party websites, production credentials and the developer's real browser profile or persistent cookies.
 
 ## Safety and artifact handling
 
