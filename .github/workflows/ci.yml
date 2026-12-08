@@ -130,6 +130,9 @@ jobs:
       - name: Prepare disposable local environment file
         run: cp infra/.env.example infra/.env
 
+      - name: Verify isolated browser E2E Compose configuration
+        run: bash scripts/ci/compose-e2e-config-smoke.sh
+
       - name: Validate full application Compose configuration
         run: docker compose --env-file infra/.env config --quiet
 
