@@ -1,0 +1,61 @@
+name: Playwright lockfile bootstrap
+
+on:
+  push:
+    branches:
+      - 'test/37-e2e-compose-isolation-20261208'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-lockfile-bootstrap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Generate npm lockfile with Node 24
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Generate the pinned Playwright Test dependency and lockfile
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-dev --save-exact @playwright/test@1.65.2
+          node <<'NODE'
+          const fs = require("node:fs");
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+          const dependency = lock.packages?.["node_modules/@playwright/test"];
+          if (pkg.devDependencies?.["@playwright/test"] !== "1.65.2") {
+            throw new Error("package.json does not pin @playwright/test 1.65.2 exactly.");
+          }
+          if (lock.lockfileVersion !== 3) {
+            throw new Error("Expected npm lockfileVersion 3.");
+          }
+          if (lock.packages?.[""]?.devDependencies?.["@playwright/test"] !== "1.65.2") {
+            throw new Error("Root lockfile dependency is missing or not exact.");
+          }
+          if (dependency?.version !== "1.65.2" || dependency?.license !== "Apache-2.0") {
+            throw new Error("Locked Playwright package version or license did not match the reviewed metadata.");
+          }
+          console.log("Verified @playwright/test 1.65.2, Apache-2.0, npm lockfile v3.");
+          NODE
+
+      - name: Upload npm-generated package metadata
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-lockfile-bootstrap
+          path: |
+            package.json
+            package-lock.json
+          if-no-files-found: error
+          retention-days: 1
