@@ -1,0 +1,6 @@
+# E2E-only override. Keep normal application volumes and ports untouched.
+volumes:
+  mariadb_data:
+    name: ${E2E_VOLUME_PREFIX:-pie-e2e}_mariadb_data
+  asset_data:
+    name: ${E2E_VOLUME_PREFIX:-pie-e2e}_asset_data
