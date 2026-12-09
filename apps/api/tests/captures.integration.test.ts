@@ -3312,6 +3312,8 @@ describe("GET /api/timeline", () => {
     const secondLinkId = randomUUID();
     const genericId = randomUUID();
     const unknownId = randomUUID();
+    const unknownMessageId = randomUUID();
+    const deletedLinkId = randomUUID();
     const unknownBatchId = randomUUID();
 
     async function addContent(
@@ -3516,6 +3518,12 @@ describe("GET /api/timeline", () => {
       "Original date is uncertain.",
       null,
     );
+    await addContent(deletedLinkId, "link", "Deleted linked item", null, "https://example.com/deleted");
+    await db
+      .updateTable("content_items")
+      .set({ deleted_at: ingestedAt })
+      .where("id", "=", deletedLinkId)
+      .execute();
     await db
       .insertInto("whatsapp_import_batches")
       .values({
@@ -3540,7 +3548,7 @@ describe("GET /api/timeline", () => {
     await db
       .insertInto("whatsapp_source_messages")
       .values({
-        id: randomUUID(),
+        id: unknownMessageId,
         batch_id: unknownBatchId,
         content_id: unknownId,
         sequence_no: 0,
@@ -3551,6 +3559,18 @@ describe("GET /api/timeline", () => {
         message_type: "user",
         fingerprint: createHash("sha256").update("timeline-unknown-fingerprint").digest("hex"),
         ingested_at: new Date(ingestedAt.getTime() + 1_000),
+      })
+      .execute();
+    await db
+      .insertInto("whatsapp_source_message_links")
+      .values({
+        id: randomUUID(),
+        source_message_id: unknownMessageId,
+        content_id: deletedLinkId,
+        position: 0,
+        submitted_url: "https://example.com/deleted",
+        text_offset: 0,
+        created_at: ingestedAt,
       })
       .execute();
 
@@ -3596,6 +3616,8 @@ describe("GET /api/timeline", () => {
     expect(whatsappOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId, unknownId]);
     const imagesOnly = await request(app).get("/api/timeline?mediaType=image").expect(200);
     expect(imagesOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
+    const linksOnly = await request(app).get("/api/timeline?mediaType=link").expect(200);
+    expect(linksOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId, genericId]);
     const dateWindow = await request(app).get("/api/timeline?from=2026-12-03&to=2026-12-03").expect(200);
     expect(dateWindow.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
     const search = await request(app).get("/api/timeline?q=Design").expect(200);

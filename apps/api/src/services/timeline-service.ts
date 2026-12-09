@@ -91,7 +91,8 @@ function mediaFilter(filter: TimelineQuery["mediaType"]) {
     EXISTS (SELECT 1 FROM asset_media m WHERE m.content_id = entries.root_id AND m.media_kind = ${filter})
     OR EXISTS (
       SELECT 1 FROM whatsapp_source_message_links l
-      INNER JOIN asset_media m ON m.content_id = l.content_id
+      INNER JOIN content_items linked ON linked.id = l.content_id AND linked.deleted_at IS NULL
+      INNER JOIN asset_media m ON m.content_id = linked.id
       WHERE entries.group_type = 'message'
         AND l.source_message_id = entries.entry_id
         AND m.media_kind = ${filter}
@@ -102,7 +103,8 @@ function mediaFilter(filter: TimelineQuery["mediaType"]) {
     EXISTS (SELECT 1 FROM assets a WHERE a.content_id = entries.root_id AND a.role = 'original')
     OR EXISTS (
       SELECT 1 FROM whatsapp_source_message_links l
-      INNER JOIN assets a ON a.content_id = l.content_id
+      INNER JOIN content_items linked ON linked.id = l.content_id AND linked.deleted_at IS NULL
+      INNER JOIN assets a ON a.content_id = linked.id
       WHERE entries.group_type = 'message'
         AND l.source_message_id = entries.entry_id
         AND a.role = 'original'
@@ -113,6 +115,7 @@ function mediaFilter(filter: TimelineQuery["mediaType"]) {
     entries.root_kind = 'link'
     OR EXISTS (
       SELECT 1 FROM whatsapp_source_message_links l
+      INNER JOIN content_items linked ON linked.id = l.content_id AND linked.deleted_at IS NULL
       WHERE entries.group_type = 'message'
         AND l.source_message_id = entries.entry_id
     )

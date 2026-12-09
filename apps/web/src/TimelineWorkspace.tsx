@@ -85,6 +85,35 @@ function mediaPreview(card: TimelineCardDto) {
   return null;
 }
 
+interface TimelineDayGroup {
+  key: string;
+  label: string;
+  groups: TimelineGroupDto[];
+}
+
+function groupTimelineByDate(groups: readonly TimelineGroupDto[]): TimelineDayGroup[] {
+  const days = new Map<string, TimelineDayGroup>();
+  for (const group of groups) {
+    const dateKey = group.sourceAt?.slice(0, 10);
+    const parsedDate = dateKey ? new Date(`${dateKey}T00:00:00`) : null;
+    const date = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : null;
+    const key = date && dateKey ? dateKey : "undated";
+    let day = days.get(key);
+    if (!day) {
+      day = {
+        key,
+        label: date
+          ? new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(date)
+          : "Date unknown",
+        groups: [],
+      };
+      days.set(key, day);
+    }
+    day.groups.push(group);
+  }
+  return [...days.values()];
+}
+
 export default function TimelineWorkspace() {
   const [layout, setLayout] = useState<Layout>("wall");
   const [query, setQuery] = useState("");
@@ -102,6 +131,7 @@ export default function TimelineWorkspace() {
     card: TimelineCardDto;
   } | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -149,6 +179,27 @@ export default function TimelineWorkspace() {
       if (event.key === "Escape") {
         event.preventDefault();
         setSelected(null);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const focusable = Array.from(
+        dialogRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      ).filter((element) => element.getClientRects().length > 0);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) {
+        event.preventDefault();
+        return;
+      }
+      const focusIsOutside = !dialogRef.current?.contains(document.activeElement);
+      if (event.shiftKey && (document.activeElement === first || focusIsOutside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || focusIsOutside)) {
+        event.preventDefault();
+        first.focus();
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -172,6 +223,7 @@ export default function TimelineWorkspace() {
   }
 
   const groups = data?.groups ?? [];
+  const days = groupTimelineByDate(groups);
   const pagination = data?.pagination;
 
   return (
@@ -338,54 +390,66 @@ export default function TimelineWorkspace() {
           </button>
         </section>
       ) : (
-        <div className={`timeline-entries ${layout === "wall" ? "timeline-wall" : "timeline-list"}`}>
-          {groups.map((group) => (
-            <article className="timeline-group" key={group.id}>
-              <header className="timeline-group-header">
-                <div className="timeline-group-heading">
-                  <span className={`timeline-platform-mark platform-${group.platform}`} aria-hidden="true">
-                    {group.platform === "whatsapp" ? "W" : group.platform === "web" ? "↗" : "•"}
-                  </span>
-                  <div>
-                    <p className="timeline-group-source">
-                      {group.type === "message"
-                        ? (group.conversationLabel ?? "WhatsApp conversation")
-                        : platformName(group.platform)}
-                    </p>
-                    <h2>
-                      {group.type === "message"
-                        ? (group.message?.senderLabel ?? "Unknown sender")
-                        : group.cards[0]?.content.title}
-                    </h2>
-                  </div>
-                </div>
-                <time dateTime={group.sourceAt ?? undefined} className={group.sourceAt ? "" : "date-unknown"}>
-                  {formatSourceDate(group)}
-                </time>
+        <div className="timeline-days">
+          {days.map((day) => (
+            <section className="timeline-day" key={day.key} aria-label={`Entries for ${day.label}`}>
+              <header className="timeline-day-header">
+                <h2>{day.label}</h2>
+                <span>
+                  {day.groups.length} {day.groups.length === 1 ? "entry" : "entries"}
+                </span>
               </header>
-              {group.message ? <p className="timeline-message-text">{group.message.text}</p> : null}
-              {!group.sourceAt && group.type === "message" ? (
-                <p className="timeline-undated-note">
-                  Original time is uncertain. Imported {formatImportDate(group.ingestedAt)}; import time is
-                  not used for chronology.
-                </p>
-              ) : null}
-              <div className="timeline-card-grid">
-                {group.cards.map((card, index) => (
-                  <TimelineCard
-                    key={`${group.id}-${card.content.id}-${card.position ?? index}`}
-                    card={card}
-                    onOpen={(target) => open(group, card, target)}
-                  />
+              <div className={`timeline-entries ${layout === "wall" ? "timeline-wall" : "timeline-list"}`}>
+                {day.groups.map((group) => (
+                  <article className="timeline-group" key={group.id}>
+                    <header className="timeline-group-header">
+                      <div className="timeline-group-heading">
+                        <span className={`timeline-platform-mark platform-${group.platform}`} aria-hidden="true">
+                          {group.platform === "whatsapp" ? "W" : group.platform === "web" ? "↗" : "•"}
+                        </span>
+                        <div>
+                          <p className="timeline-group-source">
+                            {group.type === "message"
+                              ? (group.conversationLabel ?? "WhatsApp conversation")
+                              : platformName(group.platform)}
+                          </p>
+                          <h3>
+                            {group.type === "message"
+                              ? (group.message?.senderLabel ?? "Unknown sender")
+                              : group.cards[0]?.content.title}
+                          </h3>
+                        </div>
+                      </div>
+                      <time dateTime={group.sourceAt ?? undefined} className={group.sourceAt ? "" : "date-unknown"}>
+                        {formatSourceDate(group)}
+                      </time>
+                    </header>
+                    {group.message ? <p className="timeline-message-text">{group.message.text}</p> : null}
+                    {!group.sourceAt && group.type === "message" ? (
+                      <p className="timeline-undated-note">
+                        Original time is uncertain. Imported {formatImportDate(group.ingestedAt)}; import time is
+                        not used for chronology.
+                      </p>
+                    ) : null}
+                    <div className="timeline-card-grid">
+                      {group.cards.map((card, index) => (
+                        <TimelineCard
+                          key={`${group.id}-${card.content.id}-${card.position ?? index}`}
+                          card={card}
+                          onOpen={(target) => open(group, card, target)}
+                        />
+                      ))}
+                      {group.hasMoreCards ? (
+                        <p className="timeline-more-cards">
+                          {group.totalCardCount - group.cards.length} additional linked items are grouped under
+                          this message.
+                        </p>
+                      ) : null}
+                    </div>
+                  </article>
                 ))}
-                {group.hasMoreCards ? (
-                  <p className="timeline-more-cards">
-                    {group.totalCardCount - group.cards.length} additional linked items are grouped under this
-                    message.
-                  </p>
-                ) : null}
               </div>
-            </article>
+            </section>
           ))}
         </div>
       )}
@@ -417,6 +481,7 @@ export default function TimelineWorkspace() {
       {selected ? (
         <div className="modal-backdrop timeline-detail-backdrop" role="presentation">
           <section
+            ref={dialogRef}
             className="timeline-detail-dialog"
             role="dialog"
             aria-modal="true"
@@ -568,7 +633,7 @@ function TimelineCard({
             <span>{itemKind(card.content.kind)}</span>
             {card.relationship === "link" ? <span>Linked message item</span> : null}
           </div>
-          <h3>{card.content.title}</h3>
+          <h4>{card.content.title}</h4>
           <p>{cardPreview(card)}</p>
         </div>
       </button>
