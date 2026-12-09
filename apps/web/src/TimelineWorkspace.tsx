@@ -490,36 +490,37 @@ export default function TimelineWorkspace() {
                           <a href={contentAssetDownloadUrl(asset.id)}>{asset.filename}</a>
                           <span>{asset.byteSize.toLocaleString()} bytes</span>
                         </li>
-                  ))}
-                </ul>
+                      ))}
+                  </ul>
                 </section>
               ) : null}
               {selected.card.sources.length ? (
                 <section className="timeline-detail-section">
                   <h3>Source history</h3>
                   <ul>
-                  {selected.card.sources.map((source) => (
-                    <li key={source.id}>
-                      <strong>{platformName(source.platform)}</strong>
-                      <span>{source.senderLabel ?? source.integration ?? "Original capture"}</span>
-                    </li>
-                  ))}
-                </ul>
+                    {selected.card.sources.map((source) => (
+                      <li key={source.id}>
+                        <strong>{platformName(source.platform)}</strong>
+                        <span>{source.senderLabel ?? source.integration ?? "Original capture"}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </section>
               ) : null}
               {selected.card.creatorAttributions.length ? (
                 <section className="timeline-detail-section">
                   <h3>Creator attribution</h3>
                   <ul>
-                  {selected.card.creatorAttributions.map((attribution) => (
-                    <li key={attribution.id}>
-                      <strong>{attribution.observedCreatorName ?? "Creator"}</strong>
-                      <span>
-                        {attribution.role.replaceAll("_", " ")} ·{" "}
-                        {attribution.confidence.replaceAll("_", " ")}
-                      </span>
-                    </li>
-                  ))}</ul>
+                    {selected.card.creatorAttributions.map((attribution) => (
+                      <li key={attribution.id}>
+                        <strong>{attribution.observedCreatorName ?? "Creator"}</strong>
+                        <span>
+                          {attribution.role.replaceAll("_", " ")} ·{" "}
+                          {attribution.confidence.replaceAll("_", " ")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </section>
               ) : null}
             </div>

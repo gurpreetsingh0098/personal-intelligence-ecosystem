@@ -3327,7 +3327,7 @@ describe("GET /api/timeline", () => {
         canonical_url_hash: url ? createHash("sha256").update(url).digest("hex") : null,
         created_at: ingestedAt, updated_at: ingestedAt,
       })
-        .execute();
+      .execute();
     }
 
     await addContent(
@@ -3365,7 +3365,7 @@ describe("GET /api/timeline", () => {
         created_at: ingestedAt,
         completed_at: ingestedAt,
       })
-        .execute();
+      .execute();
     await db
       .insertInto("whatsapp_source_messages")
       .values({
@@ -3381,7 +3381,7 @@ describe("GET /api/timeline", () => {
         fingerprint: createHash("sha256").update("timeline-message-fingerprint").digest("hex"),
         ingested_at: ingestedAt,
       })
-        .execute();
+      .execute();
     await db
       .insertInto("whatsapp_source_message_links")
       .values([
@@ -3404,7 +3404,7 @@ describe("GET /api/timeline", () => {
           created_at: ingestedAt,
         },
       ])
-        .execute();
+      .execute();
     await db
       .insertInto("source_records")
       .values([
@@ -3433,7 +3433,7 @@ describe("GET /api/timeline", () => {
           request_hash: null,
         },
       ])
-        .execute();
+      .execute();
 
     const originalAssetId = randomUUID();
     const previewAssetId = randomUUID();
@@ -3463,7 +3463,7 @@ describe("GET /api/timeline", () => {
           created_at: ingestedAt,
         },
       ])
-        .execute();
+      .execute();
     await db
       .insertInto("asset_media")
       .values({
@@ -3482,7 +3482,7 @@ describe("GET /api/timeline", () => {
         created_at: ingestedAt,
         updated_at: ingestedAt,
       })
-        .execute();
+      .execute();
 
     await addContent(genericId, "link", "Independently saved article", null, "https://example.org/article");
     await db
@@ -3499,7 +3499,7 @@ describe("GET /api/timeline", () => {
         idempotency_key: null,
         request_hash: null,
       })
-        .execute();
+      .execute();
 
     await addContent(
       unknownId,
@@ -3528,7 +3528,7 @@ describe("GET /api/timeline", () => {
         created_at: ingestedAt,
         completed_at: ingestedAt,
       })
-        .execute();
+      .execute();
     await db
       .insertInto("whatsapp_source_messages")
       .values({
@@ -3544,7 +3544,7 @@ describe("GET /api/timeline", () => {
         fingerprint: createHash("sha256").update("timeline-unknown-fingerprint").digest("hex"),
         ingested_at: new Date(ingestedAt.getTime() + 1_000),
       })
-        .execute();
+      .execute();
 
     const response = await request(app).get("/api/timeline").expect(200);
     expect(response.body.pagination).toMatchObject({ page: 1, limit: 24, total: 3, totalPages: 1 });
