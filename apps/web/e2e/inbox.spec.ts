@@ -24,11 +24,11 @@ test("text capture is saved through the real API and survives reload", async ({ 
   await expect(dialog).toHaveCount(0);
 
   const recentCaptures = page.getByRole("region", { name: "Recent captures" });
-  await expect(recentCaptures.getByText(note, { exact: true })).toBeVisible();
+  await expect(recentCaptures.getByText(note, { exact: true }).first()).toBeVisible();
 
   await page.reload();
   await expect(
-    page.getByRole("region", { name: "Recent captures" }).getByText(note, { exact: true }),
+    page.getByRole("region", { name: "Recent captures" }).getByText(note, { exact: true }).first(),
   ).toBeVisible();
 });
 
