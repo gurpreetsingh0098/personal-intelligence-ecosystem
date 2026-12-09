@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { deflateSync } from "node:zlib";
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -76,7 +77,36 @@ async function createImageCapture(request: APIRequestContext) {
   return { note, firstFilename, secondFilename };
 }
 
-async function openImageGallery(page: Page, note: string) {
+async function createVideoCapture(request: APIRequestContext) {
+  const id = randomUUID();
+  const note = `PIE local-media video E2E ${id}`;
+  const filename = `tiny-vp9-${id}.webm`;
+  const captureResponse = await request.post("/api/captures", {
+    data: { text: note },
+    headers: { "Idempotency-Key": `media-video-e2e-${id}` },
+  });
+  expect(captureResponse.status()).toBe(201);
+  const capture = (await captureResponse.json()) as { item?: { id?: string } };
+  const contentId = capture.item?.id;
+  if (typeof contentId !== "string") {
+    throw new Error("The capture API did not return a content item ID.");
+  }
+
+  const bytes = await readFile(
+    new URL("../../../services/media/tests/fixtures/tiny-vp9.webm", import.meta.url),
+  );
+  const response = await request.post(`/api/inbox/${contentId}/assets`, {
+    data: bytes,
+    headers: {
+      "Content-Type": "video/webm",
+      "X-File-Name": encodeURIComponent(filename),
+    },
+  });
+  expect(response.status()).toBe(201);
+  return { note, filename };
+}
+
+async function openMediaGallery(page: Page, note: string) {
   await page.goto("/");
   const recentCaptures = page.getByRole("region", { name: "Recent captures" });
   const captureRow = recentCaptures.getByRole("button").filter({ hasText: note });
@@ -85,7 +115,12 @@ async function openImageGallery(page: Page, note: string) {
 
   const gallery = page.getByRole("region", { name: "Local media previews" });
   await expect(gallery.getByRole("heading", { name: "Previews and playback" })).toBeVisible();
-  return page.getByRole("region", { name: "Image slideshow" });
+  return gallery;
+}
+
+async function openImageGallery(page: Page, note: string) {
+  const gallery = await openMediaGallery(page, note);
+  return gallery.getByRole("region", { name: "Image slideshow" });
 }
 
 test("local image slideshow preserves upload order and supports keyboard navigation after reload", async ({
@@ -119,6 +154,41 @@ test("local image slideshow preserves upload order and supports keyboard navigat
   await expect(reopenedViewer.getByText("1 / 2", { exact: true })).toBeVisible();
 });
 
+test("local video preview exposes native controls and waits for user-initiated playback", async ({
+  page,
+  request,
+}) => {
+  const { note, filename } = await createVideoCapture(request);
+  const gallery = await openMediaGallery(page, note);
+  const videoRecord = gallery.locator(".media-video-record");
+  const video = videoRecord.locator("video");
+  const source = video.locator("source");
+
+  await expect(videoRecord.getByText(filename)).toBeVisible();
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute("controls", "");
+  await expect(video).toHaveAttribute("playsinline", "");
+  await expect(video).toHaveAttribute("preload", "metadata");
+  await expect(video).not.toHaveAttribute("autoplay");
+  await expect(video).toHaveJSProperty("paused", true);
+  await expect(source).toHaveAttribute("type", "video/webm");
+  await expect(source).toHaveAttribute("src", /\\/api\\/assets\\/.+\\/stream/);
+
+  await video.evaluate(async (element) => {
+    const player = element as HTMLVideoElement;
+    player.muted = true;
+    await player.play();
+  });
+  await expect
+    .poll(() => video.evaluate((element) => (element as HTMLVideoElement).currentTime), {
+      message: "Expected the local VP9/WebM source to advance after playback is explicitly started",
+      timeout: 10_000,
+    })
+    .toBeGreaterThan(0);
+  await video.evaluate((element) => (element as HTMLVideoElement).pause());
+  await expect(video).toHaveJSProperty("paused", true);
+});
+
 test("local image slideshow supports touch swipe and has no responsive overflow with reduced motion", async ({
   page,
   request,
@@ -130,17 +200,32 @@ test("local image slideshow supports touch swipe and has no responsive overflow 
 
   expect(await page.evaluate(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
 
-  await viewer.evaluate((element) => {
-    const dispatchTouch = (type: "touchstart" | "touchend", clientX: number) => {
-      const event = new Event(type, { bubbles: true, cancelable: true });
-      Object.defineProperty(event, "changedTouches", {
-        value: [{ clientX }],
-      });
-      element.dispatchEvent(event);
-    };
-    dispatchTouch("touchstart", 260);
-    dispatchTouch("touchend", 180);
-  });
+  const bounds = await viewer.boundingBox();
+  if (!bounds) throw new Error("The image slideshow has no visible touch target.");
+  const touchY = bounds.y + bounds.height / 2;
+  const startX = bounds.x + bounds.width * 0.75;
+  const endX = bounds.x + bounds.width * 0.4;
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send("Emulation.setTouchEmulationEnabled", {
+      enabled: true,
+      maxTouchPoints: 1,
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: startX, y: touchY, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: endX, y: touchY, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  } finally {
+    await cdp.detach();
+  }
 
   await expect(viewer.getByRole("img", { name: secondFilename })).toBeVisible();
 
