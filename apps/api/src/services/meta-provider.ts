@@ -1,12 +1,7 @@
 const META_URL_MAX_LENGTH = 4_096;
 const META_SHORTCODE_PATTERN = /^[A-Za-z0-9_-]{4,64}$/;
 const INSTAGRAM_USERNAME_HOSTS = new Set(["instagram.com", "www.instagram.com"]);
-const THREADS_USERNAME_HOSTS = new Set([
-  "threads.com",
-  "www.threads.com",
-  "threads.net",
-  "www.threads.net",
-]);
+const THREADS_USERNAME_HOSTS = new Set(["threads.com", "www.threads.com", "threads.net", "www.threads.net"]);
 
 export type MetaProvider = "instagram" | "threads";
 export type MetaContentType = "post" | "reel" | "thread";
@@ -75,9 +70,7 @@ export function parseMetaPublicPostUrl(input: unknown): MetaPublicPostDescriptor
     };
   }
 
-  const postLink = /^\/@([A-Za-z0-9._]{1,30})\/post\/([A-Za-z0-9_-]{4,64})\/?$/.exec(
-    url.pathname,
-  );
+  const postLink = /^\/@([A-Za-z0-9._]{1,30})\/post\/([A-Za-z0-9_-]{4,64})\/?$/.exec(url.pathname);
   const username = postLink?.[1];
   const shortcode = postLink?.[2];
   if (!username || !shortcode || !META_SHORTCODE_PATTERN.test(shortcode)) return null;
