@@ -68,6 +68,8 @@ This is a **modular monolith with a separately deployable processing service**, 
 
 Docker Desktop with Docker Compose v2 is the only required runtime for the full application. Node.js and Python do not need to be installed on the host.
 
+Before the first start, configure unique MariaDB credentials and run the [local setup verifier](docs/LOCAL_SETUP.md) with Node.js 24+: `npm run verify:setup`. Add `-- --check-compose` to also validate Compose configuration without starting containers.
+
 Create the environment file once:
 
     Copy-Item infra/.env.example infra/.env

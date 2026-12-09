@@ -90,7 +90,7 @@
 - **Implementation:** dependency-free Node CLI; safe MariaDB credential checks; placeholder/weak/reused secret detection; URL, port and image syntax checks; loopback default and explicit private-LAN opt-in warning; Git ignore/tracked-example validation; optional quiet Compose configuration only.
 - **Tests:** 18 focused tests pass under available Node v22.16.0. Node 24 runtime acceptance remains pending exact-head CI.
 - **Safety:** report output never includes configured values or resolved Compose configuration; no environment files or credentials are modified and no containers are started/stopped. The actual Docker CLI check was not available in the local environment; its invocation, quiet mode, sanitized environment and missing-CLI handling are unit tested.
-- **Documentation:** `docs/LOCAL_SETUP.md`; environment template links to it. The shared `README.md` is intentionally unchanged while open Draft PR #39 also modifies it.
+- **Documentation:** `docs/LOCAL_SETUP.md`; README Docker getting-started section links to the guide and verifier command; `infra/.env.example` points to the guide. The README change is in a separate section from the workspace-description hunk in Draft PR #39.
 - **Scope boundary:** this preflight does not complete manual Windows Docker Desktop/NAS restore drills, target-PC/GPU benchmarks, or existing-database credential rotation checks.
 
 ## Verification boundaries
