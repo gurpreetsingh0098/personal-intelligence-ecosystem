@@ -18,7 +18,7 @@ x-api-environment: &api-environment
 
 services:
   mariadb:
-    image: ${MARIADB_IMAGE:-mariadb:11.8.10}
+    image: ${MARIADB_IMAGE:-mariadb:13.1.2}
     command: ["mariadbd", "--innodb-ft-enable-stopword=OFF"]
     restart: unless-stopped
     environment:
