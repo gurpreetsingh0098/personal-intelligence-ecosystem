@@ -56,6 +56,7 @@ export const timelineResponseSchema = z.object({
   }),
 });
 export type TimelineQuery = z.infer<typeof timelineQuerySchema>;
+export type TimelineMediaFilter = z.infer<typeof timelineMediaFilterSchema>;
 export type TimelineCardDto = z.infer<typeof timelineCardSchema>;
 export type TimelineGroupDto = z.infer<typeof timelineGroupSchema>;
 export type TimelineResponseDto = z.infer<typeof timelineResponseSchema>;

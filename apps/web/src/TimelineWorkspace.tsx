@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import type { TimelineCardDto, TimelineGroupDto, TimelineMediaFilter, TimelineResponseDto } from "@pie/contracts/timeline";
-import type { ContentAssetDto } from "@pie/contracts/content";
 import LocalMediaGallery from "./LocalMediaGallery";
 import { contentAssetDownloadUrl, contentAssetInlinePreviewUrl, getTimeline } from "./lib/api";
 
@@ -111,7 +110,6 @@ export default function TimelineWorkspace() {
 
   const groups = data?.groups ?? [];
   const pagination = data?.pagination;
-  const totalPages = Math.max(1, pagination?.totalPages ?? 0);
 
   return (
     <section className="timeline-workspace" aria-label="Visual Timeline">
