@@ -490,7 +490,8 @@ export default function TimelineWorkspace() {
                           <a href={contentAssetDownloadUrl(asset.id)}>{asset.filename}</a>
                           <span>{asset.byteSize.toLocaleString()} bytes</span>
                         </li>
-                  ))}</ul>
+                  ))}
+                </ul>
                 </section>
               ) : null}
               {selected.card.sources.length ? (
@@ -509,7 +510,8 @@ export default function TimelineWorkspace() {
               {selected.card.creatorAttributions.length ? (
                 <section className="timeline-detail-section">
                   <h3>Creator attribution</h3>
-                  <ul>{selected.card.creatorAttributions.map((attribution) => (
+                  <ul>
+                  {selected.card.creatorAttributions.map((attribution) => (
                     <li key={attribution.id}>
                       <strong>{attribution.observedCreatorName ?? "Creator"}</strong>
                       <span>

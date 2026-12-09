@@ -3326,7 +3326,8 @@ describe("GET /api/timeline", () => {
         canonical_url: url,
         canonical_url_hash: url ? createHash("sha256").update(url).digest("hex") : null,
         created_at: ingestedAt, updated_at: ingestedAt,
-      }).execute();
+      })
+        .execute();
     }
 
     await addContent(
@@ -3363,7 +3364,8 @@ describe("GET /api/timeline", () => {
         status: "complete",
         created_at: ingestedAt,
         completed_at: ingestedAt,
-      }).execute();
+      })
+        .execute();
     await db
       .insertInto("whatsapp_source_messages")
       .values({
@@ -3378,7 +3380,8 @@ describe("GET /api/timeline", () => {
         message_type: "user",
         fingerprint: createHash("sha256").update("timeline-message-fingerprint").digest("hex"),
         ingested_at: ingestedAt,
-      }).execute();
+      })
+        .execute();
     await db
       .insertInto("whatsapp_source_message_links")
       .values([
@@ -3400,7 +3403,8 @@ describe("GET /api/timeline", () => {
           text_offset: 32,
           created_at: ingestedAt,
         },
-      ]).execute();
+      ])
+        .execute();
     await db
       .insertInto("source_records")
       .values([
@@ -3428,7 +3432,8 @@ describe("GET /api/timeline", () => {
           idempotency_key: null,
           request_hash: null,
         },
-      ]).execute();
+      ])
+        .execute();
 
     const originalAssetId = randomUUID();
     const previewAssetId = randomUUID();
@@ -3457,7 +3462,8 @@ describe("GET /api/timeline", () => {
           sha256: "b".repeat(64),
           created_at: ingestedAt,
         },
-      ]).execute();
+      ])
+        .execute();
     await db
       .insertInto("asset_media")
       .values({
@@ -3475,15 +3481,10 @@ describe("GET /api/timeline", () => {
         sort_order: 0,
         created_at: ingestedAt,
         updated_at: ingestedAt,
-      }).execute();
+      })
+        .execute();
 
-    await addContent(
-      genericId,
-      "link",
-      "Independently saved article",
-      null,
-      "https://example.org/article",
-    );
+    await addContent(genericId, "link", "Independently saved article", null, "https://example.org/article");
     await db
       .insertInto("source_records")
       .values({
@@ -3497,7 +3498,8 @@ describe("GET /api/timeline", () => {
         captured_at: new Date("2026-12-02T09:00:00.000Z"),
         idempotency_key: null,
         request_hash: null,
-      }).execute();
+      })
+        .execute();
 
     await addContent(
       unknownId,
@@ -3525,7 +3527,8 @@ describe("GET /api/timeline", () => {
         status: "complete",
         created_at: ingestedAt,
         completed_at: ingestedAt,
-      }).execute();
+      })
+        .execute();
     await db
       .insertInto("whatsapp_source_messages")
       .values({
@@ -3540,7 +3543,8 @@ describe("GET /api/timeline", () => {
         message_type: "user",
         fingerprint: createHash("sha256").update("timeline-unknown-fingerprint").digest("hex"),
         ingested_at: new Date(ingestedAt.getTime() + 1_000),
-      }).execute();
+      })
+        .execute();
 
     const response = await request(app).get("/api/timeline").expect(200);
     expect(response.body.pagination).toMatchObject({ page: 1, limit: 24, total: 3, totalPages: 1 });
@@ -3550,19 +3554,23 @@ describe("GET /api/timeline", () => {
       unknownId,
     ]);
     expect(response.body.groups[0]).toMatchObject({
-      type: "message", platform: "whatsapp", sourceAt: sourceAt.toISOString(),
-      ingestedAt: ingestedAt.toISOString(), conversationLabel: "Design Team",
+      type: "message",
+      platform: "whatsapp",
+      sourceAt: sourceAt.toISOString(),
+      ingestedAt: ingestedAt.toISOString(),
+      conversationLabel: "Design Team",
       message: {
         senderLabel: "Asha",
         rawTimestamp: "12/3/2026, 2:30 PM",
         sourceMessageAt: sourceAt.toISOString(),
         timestampConfidence: "unambiguous-local",
       },
-      totalCardCount: 3, hasMoreCards: false,
+      totalCardCount: 3,
+      hasMoreCards: false,
     });
-    expect(
-      response.body.groups[0].cards.map((card: { content: { id: string } }) => card.content.id),
-    ).toEqual([rootId, firstLinkId, secondLinkId]);
+    expect(response.body.groups[0].cards.map((card: { content: { id: string } }) => card.content.id)).toEqual(
+      [rootId, firstLinkId, secondLinkId],
+    );
     expect(response.body.groups[0].cards[2]).toMatchObject({
       relationship: "link",
       position: 1,
@@ -3577,10 +3585,7 @@ describe("GET /api/timeline", () => {
     });
 
     const whatsappOnly = await request(app).get("/api/timeline?platform=whatsapp").expect(200);
-    expect(whatsappOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([
-      messageId,
-      unknownId,
-    ]);
+    expect(whatsappOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId, unknownId]);
     const imagesOnly = await request(app).get("/api/timeline?mediaType=image").expect(200);
     expect(imagesOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
     const dateWindow = await request(app).get("/api/timeline?from=2026-12-03&to=2026-12-03").expect(200);
