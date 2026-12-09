@@ -173,7 +173,9 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
   await page
     .locator(".timeline-wall .timeline-group")
     .filter({ hasText: conversationLabel })
-    .getByRole("button", { name: /WhatsApp message — Asha/ })
+    .locator(".timeline-card")
+    .filter({ hasText: "Happy New Year 🎉" })
+    .getByRole("button")
     .click();
   const mobileDetail = page.getByRole("dialog", { name: "WhatsApp message — Asha" });
   await expect(mobileDetail).toBeVisible();
