@@ -5,6 +5,7 @@ import CreatorWorkspace from "./CreatorWorkspace";
 import TrashWorkspace from "./TrashWorkspace";
 import LocalMediaGallery from "./LocalMediaGallery";
 import WhatsAppImportDialog from "./WhatsAppImportDialog";
+import TimelineWorkspace from "./TimelineWorkspace";
 import type { WhatsAppImportCommitResponseDto } from "@pie/contracts/whatsapp-import";
 import type { ContentAssetDto, ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
 import {
@@ -96,7 +97,7 @@ function platformLabel(platform: string): string {
 }
 
 export default function App() {
-  const [activeWorkspace, setActiveWorkspace] = useState<"inbox" | "creators" | "trash">("inbox");
+  const [activeWorkspace, setActiveWorkspace] = useState<"inbox" | "timeline" | "creators" | "trash">("inbox");
   const [items, setItems] = useState<ContentItemDto[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [inboxState, setInboxState] = useState<InboxState>("loading");
@@ -375,6 +376,18 @@ export default function App() {
             <span className="nav-count">{items.length}</span>
           </button>
           <button
+            className={`nav-item${activeWorkspace === "timeline" ? " active" : ""}`}
+            type="button"
+            aria-current={activeWorkspace === "timeline" ? "page" : undefined}
+            onClick={() => {
+              setSelectedId(null);
+              setActiveWorkspace("timeline");
+            }}
+          >
+            <span className="nav-icon" aria-hidden="true">◷</span>
+            <span>Timeline</span>
+          </button>
+          <button
             className={`nav-item${activeWorkspace === "creators" ? " active" : ""}`}
             type="button"
             aria-current={activeWorkspace === "creators" ? "page" : undefined}
@@ -422,7 +435,7 @@ export default function App() {
           <div className="breadcrumbs">
             Workspace <span aria-hidden="true">/</span>{" "}
             <strong>
-              {activeWorkspace === "inbox" ? "Inbox" : activeWorkspace === "trash" ? "Trash" : "Creators"}
+              {activeWorkspace === "inbox" ? "Inbox" : activeWorkspace === "timeline" ? "Timeline" : activeWorkspace === "trash" ? "Trash" : "Creators"}
             </strong>
           </div>
           <div className="topbar-right">
@@ -436,7 +449,9 @@ export default function App() {
         </header>
 
         <div className="content-wrap">
-          {activeWorkspace === "creators" ? (
+          {activeWorkspace === "timeline" ? (
+            <TimelineWorkspace />
+          ) : activeWorkspace === "creators" ? (
             <CreatorWorkspace />
           ) : activeWorkspace === "trash" ? (
             <TrashWorkspace onRestored={refreshInbox} />
