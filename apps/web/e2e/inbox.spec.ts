@@ -59,9 +59,7 @@ test("capture dialog supports Escape, restores focus and rejects malformed URLs"
     }
   });
 
-  expect(
-    await reopenedLinkUrl.evaluate((input) => (input as HTMLInputElement).validity.typeMismatch),
-  ).toBe(
+  expect(await reopenedLinkUrl.evaluate((input) => (input as HTMLInputElement).validity.typeMismatch)).toBe(
     true,
   );
   await reopenedDialog.getByRole("button", { name: "Save to inbox" }).click();
