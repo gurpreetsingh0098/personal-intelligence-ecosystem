@@ -23,8 +23,8 @@
   - Docker Compose build, migrations/readiness, web/API smoke, media derivative path and paired MariaDB + asset-volume backup/restore: PASS.
   - Isolated Playwright: **9/9 browser tests passed**, including `apps/web/e2e/whatsapp-import.spec.ts` (read-only preview, explicit commit and source-sender provenance).
 - **Author-side review:** inspected all 32 paths in the main-to-feature diff, migrations 011/012 and their down-migration behavior, archive path/symlink/size/ratio/time limits, preview vs explicit commit, idempotency races, attachment retry/visibility boundary, browser flow and regression tests. No outstanding PR comments or reviews were returned. Filesystem AssetStore writes and MariaDB remain explicitly documented as separate persistence boundaries, not a fictitious cross-system transaction.
-- **Issue state:** #53 acceptance criteria are all met; issue remains OPEN until PR #59 merges. Update its last acceptance checkbox and evidence after the checkpoint sync.
-- **Next action:** synchronize this checkpoint, re-run/read back Actions on the resulting exact documentation head, update PR #59 with final evidence and `Closes #53`, mark the PR ready, then enable GitHub auto-merge. Do not use an immediate merge if auto-merge rejects because no requirement is pending; ask the owner in that case.
+- **Issue state:** #53 acceptance criteria are all checked and verified; issue remains OPEN until PR #59 merges. The issue and PR descriptions record the exact code-head evidence and the checkpoint-only sync.
+- **Next action:** read back the exact documentation-head Actions run for `e6a8500e085556a2f726dc4abfd325fc8de0a86f`. Once all checks pass, refresh the final PR/issue evidence, mark PR #59 ready, then enable GitHub auto-merge. Do not use an immediate merge if auto-merge rejects because no requirement is pending; ask the owner in that case.
 - **Parallelism:** repository inspections were executed concurrently. No agent-delegation/subagent tool is available in this session; no multi-agent execution is claimed.
 - **In-flight work:** none. Any documentation-only checkpoint commit must be reconciled by exact ref/commit/Actions readback before state is changed.
 
@@ -94,11 +94,4 @@
 - Current verified code-head evidence is hosted CI #48236015036 on `256befc5c09ff14a5a58ac9701f91d54adf12f2c`; all five required workflows passed. This is not local execution evidence.
 - No local Node 24 build, Biome, API/Vitest, Docker Compose, Playwright browser, Windows host-volume crash drill, physical Android/iOS share test or live screen-reader test was run in this connected session.
 - The checkpoint-only follow-up commit must be read back from GitHub and its own exact-head Actions must pass before marking PR #59 ready or enabling auto-merge.
-- Use the precise status vocabulary from `docs/DEVELOPMENT-CONTINUITY.md`: NOT STARTED, IN PROGRESS, IMPLEMENTED — UNVERIFIED, VERIFIED — NOT MERGED, MERGED — VERIFIED, BLOCKED, UNKNOWN — RECONCILE.
-
-
-## Verification boundaries
-
-- No local Node 24 build, Biome, API/Vitest, Docker Compose, Playwright browser, Windows host-volume crash drill, physical Android/iOS share test or live screen-reader test was run in this connected session.
-- Do not claim hosted CI for PR #59 until runs report the exact final branch HEAD SHA and all required checks pass.
 - Use the precise status vocabulary from `docs/DEVELOPMENT-CONTINUITY.md`: NOT STARTED, IN PROGRESS, IMPLEMENTED — UNVERIFIED, VERIFIED — NOT MERGED, MERGED — VERIFIED, BLOCKED, UNKNOWN — RECONCILE.
