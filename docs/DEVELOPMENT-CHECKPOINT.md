@@ -10,24 +10,31 @@
 
 ## Active task guard
 
-- **Agent execution:** RUNNING — issue #53 WhatsApp export import acceptance on the existing PR #59 branch. This is the only active PIE implementation task.
-- **Scope:** complete browser acceptance on the existing importer; keep its source-message contract, ordered links, idempotency, provenance and bounded archive safety intact. Do not rebuild parser/persistence and do not implement Timeline #42, AI #54, Activity #39 or optional share #55 in this unit.
+- **Agent execution:** COMPLETE — issue #53 WhatsApp export import is implementation-complete and verified on the exact code head. PR #59 remains OPEN / DRAFT and unmerged. There is no active code-editing process.
+- **Completed scope:** preserve the existing parser, archive safety, message/source contracts, ordered links, conversation identity, idempotency and retryable attachment writes; reconcile with current #41 safe-media and #37 Playwright foundations; add import-specific browser acceptance; run full exact-head CI and perform the author-side diff/spec/security review.
 - **Branch / PR:** `feature/53-whatsapp-export-import` / [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), OPEN / DRAFT, targeting `main`.
-- **Reconciliation commit:** `96541461ba36fd9a36def4799e61fbb6f28babc2` is a two-parent merge of current `main` and the prior PR branch. It preserves the safe-media/E2E mainline and the WhatsApp implementation. GitHub reports PR #59 clean and mergeable, 0 commits behind, with 32 changed files.
-- **Current change:** added `apps/web/e2e/whatsapp-import.spec.ts` using the sanitized Android fixture. It verifies a read-only preview (same Inbox count and IDs before/after), explicit import, imported message visibility and sender provenance. Shared API/web files were three-way reconciled; no importer parser/persistence rewrite was done.
-- **Latest verification:** historical importer CI [#47851501826](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47851501826) passed 4 jobs and 106/106 API tests on the pre-reconciliation implementation head. Current-main CI [#48228590674](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48228590674) and infrastructure proof [#48228590713](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48228590713) passed on main `16474bf42363c73ee388ff6799f00442c201d924`. These do not verify the new PR head.
-- **New-head CI:** no Actions run was visible immediately after the reconciliation ref update. Wait for the exact current PR head's required checks to appear; do not claim verification until they complete.
-- **In-flight work:** no local test/build/browser process is running. The active work is GitHub-side merge review and hosted CI inspection.
-- **Parallelism:** independent GitHub inspections were run concurrently. This session exposes no subagent/delegation tool; no multi-agent execution is claimed.
-- **Next action:** inspect exact-head CI and the merged diff, fix any failures on this branch, update issue #53/PR body and checkpoint with evidence, then make the PR ready and enable auto-merge only after all protocol gates pass.
+- **Current verified code head:** `256befc5c09ff14a5a58ac9701f91d54adf12f2c`. The branch is clean and mergeable, 0 commits behind current main, with 32 changed files in the main-to-feature diff.
+- **Reconciliation:** `96541461ba36fd9a36def4799e61fbb6f28babc2` is a two-parent merge of the mainline media/Playwright foundations and the existing WhatsApp importer branch. Follow-up implementation fixes are in `256befc5c09ff14a5a58ac9701f91d54adf12f2c`.
+- **Exact-head CI:** [run #48236015036](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48236015036) completed SUCCESS on `256befc5c09ff14a5a58ac9701f91d54adf12f2c`; all five required jobs passed:
+  - TypeScript / Biome lint-format / API-web-contract typechecks and builds: PASS.
+  - MariaDB/API Vitest: **113/113 tests across five files**: PASS.
+  - Python processor Ruff/tests: PASS.
+  - Windows AssetStore filesystem regressions: PASS.
+  - Docker Compose build, migrations/readiness, web/API smoke, media derivative path and paired MariaDB + asset-volume backup/restore: PASS.
+  - Isolated Playwright: **9/9 browser tests passed**, including `apps/web/e2e/whatsapp-import.spec.ts` (read-only preview, explicit commit and source-sender provenance).
+- **Author-side review:** inspected all 32 paths in the main-to-feature diff, migrations 011/012 and their down-migration behavior, archive path/symlink/size/ratio/time limits, preview vs explicit commit, idempotency races, attachment retry/visibility boundary, browser flow and regression tests. No outstanding PR comments or reviews were returned. Filesystem AssetStore writes and MariaDB remain explicitly documented as separate persistence boundaries, not a fictitious cross-system transaction.
+- **Issue state:** #53 acceptance criteria are all met; issue remains OPEN until PR #59 merges. Update its last acceptance checkbox and evidence after the checkpoint sync.
+- **Next action:** synchronize this checkpoint, re-run/read back Actions on the resulting exact documentation head, update PR #59 with final evidence and `Closes #53`, mark the PR ready, then enable GitHub auto-merge. Do not use an immediate merge if auto-merge rejects because no requirement is pending; ask the owner in that case.
+- **Parallelism:** repository inspections were executed concurrently. No agent-delegation/subagent tool is available in this session; no multi-agent execution is claimed.
+- **In-flight work:** none. Any documentation-only checkpoint commit must be reconciled by exact ref/commit/Actions readback before state is changed.
 
 ## Repository snapshot
 
 - **Snapshot date:** 2026-12-09.
 - **Repository:** `gurpreetsingh0098/personal-intelligence-ecosystem`.
 - **Default branch:** `main`.
-- **Observed main head:** `16474bf42363c73ee388ff6799f00442c201d924` (PR #47 safe-media merge).
-- **PR #59 head after reconciliation:** `96541461ba36fd9a36def4799e61fbb6f28babc2`; a documentation-only checkpoint synchronization follows this code merge.
+- **Observed main head at reconciliation:** `16474bf42363c73ee388ff6799f00442c201d924` (PR #47 safe-media merge).
+- **PR #59 verified code head:** `256befc5c09ff14a5a58ac9701f91d54adf12f2c`; exact-head CI #48236015036 passed all five required jobs. The checkpoint synchronization below creates a documentation-only follow-up commit, which must receive its own exact-head CI readback before PR readiness.
 - **Project boundary:** this checkpoint applies only to PIE, not Folio / Local Design Library.
 
 ## Reconciled delivery state
@@ -52,12 +59,15 @@
 
 ### #52 / #53 — WhatsApp-first capture-to-visual library
 
-- **Epic #52 and issues #53/#54/#55:** OPEN; #53 and #54 are P0, #55 P1.
-- **Canonical plan:** [PR #56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), merged as `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`. Specification, ADR 0017 and Superpowers implementation plan are on main.
-- **#53 implementation:** [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59). Parser/persistence already supports sanitized Android/iOS exports, bounded ZIP parsing, source-message envelopes, ordered links, attachment provenance, conversation-scoped identity, idempotent retries and retryable partial attachment writes. Reconcile did not replace this work.
-- **Browser acceptance now added but not verified:** `apps/web/e2e/whatsapp-import.spec.ts` tests the sanitized Android fixture, dry-run preview with no Inbox mutation, explicit commit, imported message visibility and source sender history. Exact-head CI is pending.
-- **Import safety:** export-first only; no WhatsApp login/session scraping, private endpoints, cloud archive parsing, link fetching or automatic account monitoring. Archive inputs remain bounded and untrusted. Original attachments remain inert unless processed by the accepted local-media path.
-- **Remaining acceptance:** hosted exact-head checks; inspect browser assertions/results and fix any failures; issue #53 still cannot be closed until import-specific E2E and exact-head evidence pass.
+- **Epic #52 and issues #53/#54/#55:** OPEN at this snapshot; #53 is acceptance-complete but remains open until its PR merges; #54 is P0; #55 P1.
+- **Canonical plan:** [PR #56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), merged as `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`. Specification, ADR 0017/0018 and Superpowers implementation plan are in the repository.
+- **#53 status:** **VERIFIED — NOT MERGED**. [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59) contains the archive parser, source-message persistence, conversation identity correction, UI, archive-reader helper and browser acceptance. It targets `main`, is clean/mergeable and 0 commits behind at code head `256befc5c09ff14a5a58ac9701f91d54adf12f2c`.
+- **Exact-head evidence:** [CI #48236015036](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48236015036) passed all five jobs on the code head. API/MariaDB suite **113/113**; isolated Playwright **9/9**, including preview-read-only, explicit import, Inbox visibility and source sender history; Python Ruff/tests, Windows AssetStore and Docker Compose full smoke/paired backup-restore all PASS.
+- **Domain behavior:** preserve raw message bodies/order, original source timestamp separately from ingestion time, display-only sender labels, ordered URLs linked to source messages, attachment provenance and conversation-scoped deterministic idempotency. Preview is read-only; commit is explicit. Incomplete attachment batches remain retryable and hidden until completion.
+- **Import safety:** export-first only; no WhatsApp login/session scraping, private endpoints, cloud archive parsing, link/media fetching or background account monitoring. ZIP parsing is bounded by archive bytes, entry count, expanded bytes, entry size, compression ratio, path depth and processing time; traversal, symlinks, encryption, duplicate paths and unsupported compression are rejected. Imported originals remain inert and are routed through the accepted local-media path only for processing.
+- **Persistence boundary:** batch/message/link/source metadata are transacted in MariaDB; AssetStore filesystem writes are a separate persistence boundary with content-addressed checks and retryable recovery. Do not claim cross-system atomicity.
+- **Remaining acceptance:** none. The issue remains OPEN only while PR #59 is unmerged; add `Closes #53` to its PR body so GitHub closes it after merge.
+- **Dependency boundary:** #41 media and #37 Playwright foundations are merged and accepted. Do not duplicate #39 durable Activity/job work, #42 Timeline or #54 AI execution in this task.
 
 ### #39 — Durable Activity/job lifecycle
 
@@ -78,6 +88,14 @@
 
 - **PR:** [#57](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/57), OPEN / DRAFT, P1.
 - Android/PWA and iOS Shortcut device validation remains outstanding. It must not block archive import or Timeline work. No personal WhatsApp background monitoring or session automation.
+
+## Verification boundaries
+
+- Current verified code-head evidence is hosted CI #48236015036 on `256befc5c09ff14a5a58ac9701f91d54adf12f2c`; all five required workflows passed. This is not local execution evidence.
+- No local Node 24 build, Biome, API/Vitest, Docker Compose, Playwright browser, Windows host-volume crash drill, physical Android/iOS share test or live screen-reader test was run in this connected session.
+- The checkpoint-only follow-up commit must be read back from GitHub and its own exact-head Actions must pass before marking PR #59 ready or enabling auto-merge.
+- Use the precise status vocabulary from `docs/DEVELOPMENT-CONTINUITY.md`: NOT STARTED, IN PROGRESS, IMPLEMENTED — UNVERIFIED, VERIFIED — NOT MERGED, MERGED — VERIFIED, BLOCKED, UNKNOWN — RECONCILE.
+
 
 ## Verification boundaries
 
