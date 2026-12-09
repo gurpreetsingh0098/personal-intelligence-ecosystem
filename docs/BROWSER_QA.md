@@ -10,7 +10,7 @@ This guide defines the default browser workflow for the React/Vite application. 
 | Tool | Role | Adoption |
 |---|---|---|
 | [Microsoft Playwright CLI](https://github.com/microsoft/playwright-cli) + its `playwright-cli` agent skill | Interactive browser viewer, live dashboard, viewport changes, page snapshots, user-flow exploration, screenshots, console/network inspection and traces. | **Default interactive browser tool.** Apache-2.0. Reviewed CLI version `0.1.25`; Node.js >=20. |
-| [Playwright Test](https://playwright.dev/docs/intro) (`@playwright/test`) | Deterministic browser smoke tests, interaction tests, device/viewport projects and visual screenshot assertions. | **Preferred automated browser-test framework.** Apache-2.0. Reviewed stable version `1.65.2`. Add as a pinned dev dependency with a committed lockfile when the first maintained E2E suite is introduced. |
+| [Playwright Test](https://playwright.dev/docs/intro) (`@playwright/test`) | Deterministic browser smoke tests, interaction tests, device/viewport projects and visual screenshot assertions. | **Preferred automated browser-test framework.** Apache-2.0. Maintained as an exact-pinned root development dependency at `1.65.2`, with the npm-generated v3 lockfile committed. |
 | [Impeccable](https://github.com/pbakaus/impeccable) | Design critique, responsive adaptation, accessibility/performance review and visual refinement. | **Design-review companion**, not a browser automation replacement. |
 | [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) | Deep Chrome network, console, performance trace and browser diagnostics. | **Optional specialist** when Playwright CLI diagnostics are insufficient. Do not run a second browser controller by default. |
 
