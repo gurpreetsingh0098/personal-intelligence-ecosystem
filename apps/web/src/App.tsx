@@ -4,6 +4,8 @@ import type { CreateCaptureInput } from "@pie/contracts/capture";
 import CreatorWorkspace from "./CreatorWorkspace";
 import TrashWorkspace from "./TrashWorkspace";
 import LocalMediaGallery from "./LocalMediaGallery";
+import WhatsAppImportDialog from "./WhatsAppImportDialog";
+import type { WhatsAppImportCommitResponseDto } from "@pie/contracts/whatsapp-import";
 import type { ContentAssetDto, ContentDetailDto, ContentItemDto } from "@pie/contracts/content";
 import {
   checkReadiness,
@@ -114,11 +116,14 @@ export default function App() {
   const [filter, setFilter] = useState<ItemFilter>("all");
   const [search, setSearch] = useState("");
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [whatsAppImportOpen, setWhatsAppImportOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [undoContentId, setUndoContentId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const captureTriggerRef = useRef<HTMLButtonElement>(null);
   const wasCaptureOpenRef = useRef(false);
+  const whatsAppImportTriggerRef = useRef<HTMLButtonElement>(null);
+  const wasWhatsAppImportOpenRef = useRef(false);
 
   const refreshInbox = useCallback(() => {
     inboxRequestRef.current?.abort();
@@ -189,6 +194,7 @@ export default function App() {
   }, [filter, items.length, loadingMore, search, totalItems]);
 
   const closeCapture = useCallback(() => setCaptureOpen(false), []);
+  const closeWhatsAppImport = useCallback(() => setWhatsAppImportOpen(false), []);
 
   useEffect(() => {
     const timeout = window.setTimeout(refreshInbox, search.trim() ? 250 : 0);
@@ -246,6 +252,11 @@ export default function App() {
     if (!captureOpen && wasCaptureOpenRef.current) captureTriggerRef.current?.focus();
     wasCaptureOpenRef.current = captureOpen;
   }, [captureOpen]);
+
+  useEffect(() => {
+    if (!whatsAppImportOpen && wasWhatsAppImportOpenRef.current) whatsAppImportTriggerRef.current?.focus();
+    wasWhatsAppImportOpenRef.current = whatsAppImportOpen;
+  }, [whatsAppImportOpen]);
 
   const retryDetail = useCallback(() => {
     if (selectedId) loadDetail(selectedId);
@@ -312,6 +323,24 @@ export default function App() {
     );
     setCaptureOpen(false);
   }, []);
+
+  const handleWhatsAppImported = useCallback(
+    (result: WhatsAppImportCommitResponseDto) => {
+      const hadActiveFilters = Boolean(search.trim()) || filter !== "all";
+      setUndoContentId(null);
+      setSearch("");
+      setFilter("all");
+      setSelectedId(null);
+      setNotice(
+        result.duplicate
+          ? `This WhatsApp export was already imported: ${result.messageCount.toLocaleString()} messages, ${result.urlCount.toLocaleString()} links and ${result.attachmentCount.toLocaleString()} attachments.`
+          : `Imported ${result.messageCount.toLocaleString()} WhatsApp messages, ${result.urlCount.toLocaleString()} links and ${result.attachmentCount.toLocaleString()} attachments.`,
+      );
+      setWhatsAppImportOpen(false);
+      if (!hadActiveFilters) refreshInbox();
+    },
+    [filter, refreshInbox, search],
+  );
 
   return (
     <main className="app-shell">
@@ -422,14 +451,24 @@ export default function App() {
                     content and where it came from.
                   </p>
                 </div>
-                <button
-                  ref={captureTriggerRef}
-                  className="primary-button heading-capture"
-                  type="button"
-                  onClick={() => setCaptureOpen(true)}
-                >
-                  <span aria-hidden="true">＋</span> New capture
-                </button>
+                <div className="heading-actions">
+                  <button
+                    ref={whatsAppImportTriggerRef}
+                    className="secondary-button heading-import"
+                    type="button"
+                    onClick={() => setWhatsAppImportOpen(true)}
+                  >
+                    <span aria-hidden="true">↧</span> Import WhatsApp
+                  </button>
+                  <button
+                    ref={captureTriggerRef}
+                    className="primary-button heading-capture"
+                    type="button"
+                    onClick={() => setCaptureOpen(true)}
+                  >
+                    <span aria-hidden="true">＋</span> New capture
+                  </button>
+                </div>
               </section>
 
               {notice ? (
@@ -704,6 +743,9 @@ export default function App() {
       </section>
 
       {captureOpen ? <CaptureDialog onClose={closeCapture} onCreated={handleCaptureCreated} /> : null}
+      {whatsAppImportOpen ? (
+        <WhatsAppImportDialog onClose={closeWhatsAppImport} onImported={handleWhatsAppImported} />
+      ) : null}
     </main>
   );
 }

@@ -6,6 +6,7 @@ import type { DatabaseSchema } from "./db/types.js";
 import { createCapturesRouter } from "./routes/captures.js";
 import { createInboxRouter } from "./routes/inbox.js";
 import { createTrashRouter } from "./routes/trash.js";
+import { createWhatsAppImportsRouter } from "./routes/whatsapp-imports.js";
 import { createAssetsRouter } from "./routes/assets.js";
 import { createCreatorsRouter } from "./routes/creators.js";
 import { createCreatorLabelsRouter } from "./routes/creator-labels.js";
@@ -25,18 +26,12 @@ export interface AppDependencies {
 
 export function createApp(dependencies: AppDependencies) {
   const app = express();
+  const assetStorage = dependencies.assetStorage ?? new LocalAssetStore("../../.data/assets");
+  const assetMaxBytes = dependencies.assetMaxBytes ?? 512 * 1024 * 1024;
 
   app.disable("x-powered-by");
   app.use(cors({ origin: dependencies.webOrigin }));
-  app.use(
-    "/api",
-    createAssetsRouter(
-      dependencies.db,
-      dependencies.assetStorage ?? new LocalAssetStore("../../.data/assets"),
-      dependencies.assetMaxBytes ?? 512 * 1024 * 1024,
-      dependencies.mediaProcessor,
-    ),
-  );
+  app.use("/api", createAssetsRouter(dependencies.db, assetStorage, assetMaxBytes, dependencies.mediaProcessor));
   app.use(express.json({ limit: "256kb" }));
 
   app.get("/health/live", (_request, response) => {
@@ -58,6 +53,7 @@ export function createApp(dependencies: AppDependencies) {
   app.use("/api/captures", createCapturesRouter(dependencies.db));
   app.use("/api/inbox", createInboxRouter(dependencies.db, dependencies.webExtractor));
   app.use("/api/trash", createTrashRouter(dependencies.db));
+  app.use("/api/imports/whatsapp", createWhatsAppImportsRouter(dependencies.db, assetStorage, assetMaxBytes));
 
   app.use((_request, response) => {
     response.status(404).json({
@@ -69,6 +65,13 @@ export function createApp(dependencies: AppDependencies) {
     (error: unknown, _request: express.Request, response: express.Response, next: express.NextFunction) => {
       if (response.headersSent) {
         next(error);
+        return;
+      }
+
+      if (error && typeof error === "object" && "status" in error && error.status === 413) {
+        response.status(413).json({
+          error: { code: "PAYLOAD_TOO_LARGE", message: "Request body exceeds the configured size limit." },
+        });
         return;
       }
 

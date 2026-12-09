@@ -65,15 +65,15 @@
 
 **Interface:** parser input is a staged export file plus explicit attachment inputs and bounded parse options; output is a read-only preview containing conversation label, ordered source-message candidates, source timestamp/raw timestamp, display-only sender label, raw text, URL list, attachment references, warnings and fingerprint. No database writes or network requests occur during parsing.
 
-- [ ] Write fixture-driven failing tests for Android/iOS export headers and message forms, Unicode/emoji, multiline content, locale/time variants, system messages, deleted/edited placeholders, zero/multiple links and attachment names.
-- [ ] Write security tests for absolute paths, traversal, symlinks, duplicate conflicting names, unsupported compression, malformed names, oversized entries, aggregate expansion, compression ratio and archive timeout.
-- [ ] Verify the parser tests fail for missing parser behavior.
-- [ ] Implement streaming ZIP entry iteration with strict counters and a narrow allowlist of accepted file forms.
-- [ ] Implement deterministic text parsing that retains the original line content, message order and raw timestamp string.
-- [ ] Extract URLs in original appearance order; preserve exact submitted URL and separately derive normalized identity.
-- [ ] Return explicit warnings for unknown format, timezone ambiguity, missing media and uncertain attachment-to-message association.
-- [ ] Run the parser unit/fixture suite and Biome checks.
-- [ ] Review the diff for unbounded buffering, path construction from user filenames, network use and silent timestamp assumptions.
+- [x] Write fixture-driven failing tests for Android/iOS export headers and message forms, Unicode/emoji, multiline content, locale/time variants, system messages, deleted/edited placeholders, zero/multiple links and attachment names.
+- [x] Write security tests for absolute paths, traversal, symlinks, duplicate conflicting names, unsupported compression, malformed names, oversized entries, aggregate expansion, compression ratio and archive timeout.
+- [x] Verify the parser tests fail for missing parser behavior; the first tests-first exact-head run exposed the iOS U+200E header-detection gap before the parser correction.
+- [x] Implement streaming ZIP entry iteration with strict byte, entry, expansion, ratio, path-depth and monotonic-time limits; accept only the supported text/media forms.
+- [x] Implement deterministic text parsing that retains message body lines, message order and raw timestamp text while excluding only the final file-line terminator from the last message body; retain the complete original export text in the batch.
+- [x] Extract URLs in original appearance order; preserve exact submitted URL and separately derive normalized identity.
+- [x] Return explicit warnings for timezone ambiguity, missing media and uncertain attachment-to-message association; reject unsupported/empty formats with stable parser error codes.
+- [x] Run the parser unit/fixture suite and Biome checks; exact-head CI [47843499301](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47843499301) passed all 104 tests and all four required CI jobs.
+- [x] Review the diff for unbounded buffering, path construction from user filenames, network use and silent timestamp assumptions; parsing is bounded, ZIP entries are never extracted to disk, URLs are never fetched, and ambiguous timestamps remain uncertain.
 
 ## Task 2: Persist import batches and source-message bundles (#53)
 
@@ -85,16 +85,19 @@
 
 **Interface:** preview is read-only. Commit accepts a validated preview/batch token and idempotency key, persists the batch plus all source-message envelopes and message-item relations atomically, and publishes no AI work until the source data is committed.
 
-- [ ] Write MariaDB integration tests for preview non-mutation, import commit, empty messages, multiple URLs, attachment linking and rollback.
-- [ ] Write idempotency tests for same archive reimport, network retry, partial batch retry, identical same-author messages and overlapping exports.
-- [ ] Write tests asserting original source timestamp and ingestion timestamp remain separate.
-- [ ] Write tests asserting source records, source-message envelopes and asset metadata survive #40-style soft deletion/restore.
-- [ ] Implement the minimum schema: import batch, source-message envelope and ordered message-to-content relation; add indexes for chronological retrieval and external/idempotency identity.
-- [ ] Reuse the existing AssetStore for originals; publish attachment bytes only after archive validation and successful staged writes.
-- [ ] Ensure a failed commit cannot leave partially visible source-message bundles or unreferenced files that bypass the existing reconciliation rules.
-- [ ] Build a compact import preview with message/link/media counts, date range, duplicate count and warnings.
-- [ ] Run API integration tests, shared contract typecheck, API/web builds, Biome and the relevant Docker smoke.
-- [ ] Review generated SQL, indexes, locks, transaction scope and data migration rollback.
+- [x] Write MariaDB integration tests for preview non-mutation, import commit, empty/zero-message exports, multiple URLs, attachment linking and retryable partial-attachment failure/rollback visibility.
+- [x] Support one user-exported `.txt` plus separately supplied media files. Package selected files locally into a bounded standard ZIP and reuse the same preview/commit endpoints; preserve attachment filename association.
+- [x] Verify the browser-generated ZIP round-trips through the server parser, preserving the attachment filename association and exact media bytes.
+- [x] Write idempotency tests for same archive reimport with both the same key and a new request key, partial attachment retry, identical same-author messages and overlapping exports; network transport retry is represented by the same-key replay contract.
+- [x] Write tests asserting original source timestamp and ingestion timestamp remain separate.
+- [x] Write tests asserting source records, source-message envelopes and asset metadata survive #40-style per-content soft deletion/restore, including exact original asset-byte preservation.
+- [x] Implement the minimum schema: import batch, source-message envelope and ordered message-to-content relation; add indexes for chronological retrieval and external/idempotency identity (migration `011_whatsapp_imports.ts`).
+- [x] Reuse the existing AssetStore for originals; publish attachment bytes only after archive validation and successful staged writes.
+- [x] Ensure a failed commit cannot leave partially visible source-message bundles: a MariaDB integration test forces a later attachment-stage failure, verifies retryable batch content is hidden from Inbox/detail/search, then retries idempotently and verifies visibility returns without duplicating an already-stored attachment.
+- [x] Build a compact import preview with message/link/media counts, date range, duplicate count and warnings.
+- [x] Run API integration tests, shared contract typecheck, API/web builds, Biome and Docker smoke; latest exact-head CI [#47850399056](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/actions/runs/47850399056) passed all four required jobs and **106/106 tests across five files** (63 capture/import integration tests).
+- [x] Review generated SQL, indexes, locks, transaction scope and data migration rollback, including migration `012_whatsapp_conversation_identity.ts`; MariaDB integration regressions now cover identity separation, downgrade safety and down/up preservation. Exact-head CI [#47850399056](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47850399056) passed.
+- **SQL/transaction review result:** the unique `source_identity_sha256` index is the race-safe conversation-scoped deduplication constraint; raw `source_sha256` remains separately indexed for byte-integrity lookups. Batch creation, message/link envelopes, source records and idempotency mappings commit in one MariaDB transaction. Asset writes remain a separate filesystem/DB boundary: the content-addressed AssetStore and MariaDB advisory lifecycle lock make writes repeatable; failed attachment stages mark the batch `retryable` and keep its content hidden until completion rather than implying a cross-system transaction. The migrator retains `disableTransactions: true` because MariaDB DDL implicitly commits; migration `012` uses replay-safe add/backfill/update/index steps. Its downgrade checks for repeated raw checksums **before any mutation**, refuses a lossy rollback, and the MariaDB down/up test exercises container, message and URL-link source records. Verified on exact-head CI [#47850399056](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/actions/runs/47850399056).
 
 ## Task 3: Extend the visual Timeline (#42)
 
