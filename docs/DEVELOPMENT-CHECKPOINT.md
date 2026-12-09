@@ -12,13 +12,14 @@
 
 - **Agent execution:** IN PROGRESS — issue #70, local secrets and Docker setup verifier. The previous active task (#42) is reconciled as merged; no implementation is underway on another task in this repository.
 - **Task scope:** dependency-free Node.js 24 preflight CLI, deterministic unit tests, npm/CI wiring, infra/.env.example, and a focused deployment setup guide. Avoid README edits while open draft PR #39 also carries README changes; document the workflow in a new focused guide and link it from the env template instead.
-- **Branch:** `feature/70-local-setup-verifier`, created from the reconciled main head `f8d9065aaa152f39120fac028ec210f295d9ef95`. No PR has been created yet.
+- **Branch:** `feature/70-local-setup-verifier`, created from main `f8d9065aaa152f39120fac028ec210f295d9ef95`; [PR #71](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/71) is OPEN / ready for review, with squash auto-merge to be enabled only after final-head CI passes.
 - **Last verified main commit:** `f8d9065aaa152f39120fac028ec210f295d9ef95` (merge commit for PR #69).
 - **Latest main CI:** [run #48392130628](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48392130628), all five jobs completed successfully on the current main head.
 - **Previous task reconciliation:** issue #42 is CLOSED; PR #69 is MERGED as `f8d9065aaa152f39120fac028ec210f295d9ef95`. Do not duplicate Timeline API/UI work. PRs #67/#68 remain Draft parser/provenance groundwork; #39 and #57 remain Draft and are not touched by this task.
 - **Agent parallelism:** this session has no subagent/delegation runtime. Repository inspection was parallelized across independent GitHub reads; no multi-agent implementation or independent reviewer is claimed.
 - **Last confirmed activity:** 2026-12-10. No remote write is currently in flight.
-- **Next action:** inspect the complete remote diff, run exact-head CI on Node 24, self-review, and enable auto-merge only after all gates pass.
+- **Current PR head before checkpoint sync:** `3c6789d6d6020f0c32340c5666d2b4439700a1eb`. Node 24 setup tests, Biome lint/format, API/web and contracts typechecks, API/web build, API integration tests, Python tests and Windows NTFS tests passed on this code-equivalent PR head; Docker Compose and Playwright jobs were still running.
+- **Next action:** verify the final checkpoint-synced PR head through all CI jobs, then enable squash auto-merge only after every required gate passes.
 
 ## Repository snapshot
 
@@ -88,7 +89,7 @@
 - **Issue:** [#70](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/70), IN PROGRESS.
 - **Branch:** `feature/70-local-setup-verifier`.
 - **Implementation:** dependency-free Node CLI; safe MariaDB credential checks; placeholder/weak/reused secret detection; URL, port and image syntax checks; loopback default and explicit private-LAN opt-in warning; Git ignore/tracked-example validation; optional quiet Compose configuration only.
-- **Tests:** 18 focused tests pass under available Node v22.16.0. Node 24 runtime acceptance remains pending exact-head CI.
+- **Tests:** 18 focused tests pass under available Node v22.16.0. Node 24 setup tests and Biome lint/format passed in GitHub Actions, along with API/web and contracts typechecks, build, API integration tests, Python tests and Windows NTFS tests; the full Docker Compose and Playwright lanes are tracked against the active PR head.
 - **Safety:** report output never includes configured values or resolved Compose configuration; no environment files or credentials are modified and no containers are started/stopped. The actual Docker CLI check was not available in the local environment; its invocation, quiet mode, sanitized environment and missing-CLI handling are unit tested.
 - **Documentation:** `docs/LOCAL_SETUP.md`; README Docker getting-started section links to the guide and verifier command; `infra/.env.example` points to the guide. The README change is in a separate section from the workspace-description hunk in Draft PR #39.
 - **Scope boundary:** this preflight does not complete manual Windows Docker Desktop/NAS restore drills, target-PC/GPU benchmarks, or existing-database credential rotation checks.
