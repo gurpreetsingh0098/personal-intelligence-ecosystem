@@ -63,7 +63,7 @@ function iso(value: Date | string | null): string | null {
 function localWallClock(value: Date | string | null): string | null {
   if (value === null) return null;
   if (typeof value === "string") {
-    const match = /^(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?$/.exec(value.trim());
+    const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/.exec(value.trim());
     if (!match) return null;
     return `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:${match[6]}.${(match[7] ?? "0").padEnd(3, "0")}`;
   }

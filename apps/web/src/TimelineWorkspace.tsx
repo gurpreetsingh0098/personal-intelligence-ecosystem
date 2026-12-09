@@ -56,7 +56,7 @@ function itemKind(value: string): string {
   );
 }
 function parseLocalWallClock(value: string): Date | null {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})\\.(\\d{3})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{3})$/.exec(value);
   if (!match) return null;
   const [year, month, day, hour, minute, second, millisecond] = match.slice(1).map(Number);
   if (
