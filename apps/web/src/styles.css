@@ -625,6 +625,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .timeline-group { display: inline-block; width: 100%; min-width: 0; padding: 14px; margin: 0 0 16px; border: 1px solid #e5e8ed; border-radius: 13px; background: #fff; box-shadow: 0 7px 20px #24304707; break-inside: avoid; vertical-align: top; }
 .timeline-group-header { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-bottom: 11px; }
 .timeline-group-heading { display: flex; min-width: 0; align-items: center; gap: 9px; }
+.timeline-group-heading > div { min-width: 0; }
 .timeline-platform-mark { display: grid; width: 29px; height: 29px; flex: 0 0 auto; place-items: center; border: 1px solid #e5e7f6; border-radius: 9px; color: #6964c3; background: #f5f4ff; font-size: 12px; font-weight: 750; }
 .timeline-platform-mark.platform-whatsapp { border-color: #dcebe1; color: #3d8860; background: #f0f8f2; }
 .timeline-group-source { overflow: hidden; margin: 0 0 3px; color: #8b95a0; font-size: 8px; font-weight: 700; letter-spacing: .06em; text-overflow: ellipsis; white-space: nowrap; }
@@ -646,10 +647,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .timeline-card-text-preview { display: flex; min-height: 75px; gap: 7px; padding: 10px 13px 7px; border-bottom: 1px solid #edf0f3; color: #8d88d6; background: #fbfaff; }
 .timeline-card-text-preview > span { font-family: Georgia,serif; font-size: 25px; line-height: 1; }
 .timeline-card-text-preview p { display: -webkit-box; overflow: hidden; margin: 0; color: #697482; font-size: 10px; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: pre-wrap; overflow-wrap: anywhere; }
-.timeline-card-copy { display: grid; gap: 5px; padding: 10px 12px 11px; }
+.timeline-card-copy { display: grid; min-width: 0; gap: 5px; padding: 10px 12px 11px; }
 .timeline-card-meta { display: flex; flex-wrap: wrap; gap: 7px; color: #8d87d4; font-size: 8px; font-weight: 700; }
 .timeline-card-meta span + span { color: #a0a8b1; font-weight: 550; }
-.timeline-card-copy h4 { overflow: hidden; margin: 0; color: #3d4754; font-size: 10px; font-weight: 700; line-height: 1.45; text-overflow: ellipsis; }
+.timeline-card-copy h4 { min-width: 0; overflow: hidden; margin: 0; color: #3d4754; font-size: 10px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; text-overflow: ellipsis; }
 .timeline-card-copy p { display: -webkit-box; overflow: hidden; margin: 0; color: #8a949f; font-size: 9px; line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .timeline-card-source { display: block; padding: 0 12px 9px; color: #7771ca; font-size: 8px; }
 .timeline-card-source:hover { text-decoration: underline; }
