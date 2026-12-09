@@ -3321,13 +3321,21 @@ describe("GET /api/timeline", () => {
       rawText: string | null,
       url: string | null,
     ) {
-      await db.insertInto("content_items").values({
-        id, kind, status: "received", title, summary: null, raw_text: rawText,
-        canonical_url: url,
-        canonical_url_hash: url ? createHash("sha256").update(url).digest("hex") : null,
-        created_at: ingestedAt, updated_at: ingestedAt,
-      })
-      .execute();
+      await db
+        .insertInto("content_items")
+        .values({
+          id,
+          kind,
+          status: "received",
+          title,
+          summary: null,
+          raw_text: rawText,
+          canonical_url: url,
+          canonical_url_hash: url ? createHash("sha256").update(url).digest("hex") : null,
+          created_at: ingestedAt,
+          updated_at: ingestedAt,
+        })
+        .execute();
     }
 
     await addContent(

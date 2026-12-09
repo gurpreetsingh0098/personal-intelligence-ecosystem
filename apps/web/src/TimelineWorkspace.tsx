@@ -542,19 +542,10 @@ function TimelineCard({
   const url = cardUrl(card);
   return (
     <article className="timeline-card">
-      <button
-        className="timeline-card-open"
-        type="button"
-        onClick={(event) => onOpen(event.currentTarget)}
-      >
+      <button className="timeline-card-open" type="button" onClick={(event) => onOpen(event.currentTarget)}>
         {media ? (
           <div className={`timeline-card-media ${media.media.mediaKind}`}>
-            <img
-              src={contentAssetInlinePreviewUrl(media.asset.id)}
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
+            <img src={contentAssetInlinePreviewUrl(media.asset.id)} alt="" loading="lazy" decoding="async" />
             {media.media.mediaKind === "video" ? (
               <span className="timeline-video-mark" aria-hidden="true">
                 ▶

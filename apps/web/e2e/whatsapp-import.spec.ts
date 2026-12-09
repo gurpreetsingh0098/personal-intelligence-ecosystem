@@ -117,7 +117,7 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
     .filter({ hasText: conversationLabel })
     .filter({ hasText: "Happy New Year 🎉" });
   await expect(messageGroup).toBeVisible();
-  await expect(messageGroup.getByRole("heading", { name: "Asha" })).toBeVisible();
+  await expect(messageGroup.locator(".timeline-group-header").getByRole("heading", { name: "Asha" })).toBeVisible();
   await expect(messageGroup.getByText("Happy New Year 🎉", { exact: true })).toBeVisible();
   await expect(messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ })).toBeVisible();
 
