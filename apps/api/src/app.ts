@@ -31,7 +31,10 @@ export function createApp(dependencies: AppDependencies) {
 
   app.disable("x-powered-by");
   app.use(cors({ origin: dependencies.webOrigin }));
-  app.use("/api", createAssetsRouter(dependencies.db, assetStorage, assetMaxBytes, dependencies.mediaProcessor));
+  app.use(
+    "/api",
+    createAssetsRouter(dependencies.db, assetStorage, assetMaxBytes, dependencies.mediaProcessor),
+  );
   app.use(express.json({ limit: "256kb" }));
 
   app.get("/health/live", (_request, response) => {

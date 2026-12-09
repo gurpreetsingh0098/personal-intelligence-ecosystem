@@ -584,5 +584,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .whatsapp-preview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .whatsapp-attachment-row, .whatsapp-message-row > div { align-items: flex-start; flex-direction: column; gap: 4px; }
   .whatsapp-message-row small { text-align: left; }
+}
 @media (prefers-reduced-motion: reduce) {
   .whatsapp-dropzone { transition: none; }
+}

@@ -66,10 +66,7 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
 
   const previewResponsePromise = page.waitForResponse((response) => {
     const responseUrl = new URL(response.url());
-    return (
-      response.request().method() === "POST" &&
-      responseUrl.pathname === "/api/imports/whatsapp/preview"
-    );
+    return response.request().method() === "POST" && responseUrl.pathname === "/api/imports/whatsapp/preview";
   });
   await dialog.getByRole("button", { name: "Preview export" }).click();
   const previewResponse = await previewResponsePromise;
@@ -83,7 +80,9 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
   await expect(preview).toBeVisible();
   await expect(preview.getByRole("heading", { name: conversationLabel })).toBeVisible();
   await expect(preview.getByText("Happy New Year 🎉")).toBeVisible();
-  await expect(preview.getByText("Compare https://example.com/one, then https://example.com/two.")).toBeVisible();
+  await expect(
+    preview.getByText("Compare https://example.com/one, then https://example.com/two."),
+  ).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Import 8 messages" })).toBeEnabled();
 
   // Preview must not write source messages, content items or assets.
@@ -93,10 +92,7 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
 
   const commitResponsePromise = page.waitForResponse((response) => {
     const responseUrl = new URL(response.url());
-    return (
-      response.request().method() === "POST" &&
-      responseUrl.pathname === "/api/imports/whatsapp/commit"
-    );
+    return response.request().method() === "POST" && responseUrl.pathname === "/api/imports/whatsapp/commit";
   });
   await dialog.getByRole("button", { name: "Import 8 messages" }).click();
   const commitResponse = await commitResponsePromise;
