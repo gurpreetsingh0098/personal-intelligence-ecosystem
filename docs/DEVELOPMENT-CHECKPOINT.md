@@ -10,16 +10,19 @@
 
 ## Active task guard
 
-- **Agent execution:** IN PROGRESS — issue #43 fixture-driven Meta provider URL adapter on `feature/43-meta-provider-adapter`. This is independent of the waiting #44 branch and does not touch #39/#53 shared integration files or #42 UI.
-- **Affected paths:** new `apps/api/src/services/meta-provider.ts`, new `apps/api/tests/meta-provider.test.ts`, and sanitized fixture `apps/api/tests/fixtures/meta-provider-url-cases.json`. Do not modify shared contracts, DB migrations/types, capture service, app routes, UI/CSP or lockfiles in this slice.
-- **Branch / PR:** `feature/43-meta-provider-adapter` created from main `cfc4711f491c8f2e34c088a4ef269a4e77923750`; no PR yet. Issue #43 has the implementation-time Meta endpoint/policy/reuse review appended.
-- **Scope boundary:** classify public Instagram `/p/{shortcode}` (posts/carousels) and `/reel/{shortcode}` and public Threads `/@username/post/{code}` and `/t/{code}` forms. Preserve original URL and produce canonical provider URL. No external API requests or returned HTML parsing in CI.
-- **Current Meta constraints:** tokenless public oEmbed access became available 2026-06-15, with 1,000 requests/endpoint/hour; removed oEmbed author/thumbnail fields are not dependable. Keep the HTML field untrusted and do not inject it. Shared Threads contract changes are deferred because the #53 integration will change the same contracts.
-- **#44 status:** adapter-only code is verified on `871f5883f47f6d0f090d2179da05702e8d60f09a` by [CI #48208885517](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48208885517), all five jobs passed. [PR #67](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/67) remains Draft; a checkpoint-only head `7795e889fa0f0d10f437deca35039a41e3f7ebae` is currently re-verifying. Final embed UI remains blocked on #42.
+## Active task guard
+
+- **Agent execution:** IN PROGRESS — issue #43 fixture-driven Meta provider URL adapter on `feature/43-meta-provider-adapter`; draft [PR #68](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/68) now exists.
+- **Scope:** isolated parser/canonicalizer for public Instagram post/carousel and Reel URLs, plus current/legacy Threads post and short-link URLs. Preserve submitted and canonical URLs; do not add shared `threads` enum, DB schema, app routes, UI/CSP or embed HTML parsing in this slice.
+- **Affected paths:** `apps/api/src/services/meta-provider.ts`, `apps/api/tests/meta-provider.test.ts`, `apps/api/tests/fixtures/meta-provider-url-cases.json`, and this checkpoint. No overlap with #39/#53 shared contract, capture, route, migration or UI work.
+- **TDD evidence:** exact-head CI [#48209476868](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48209476868) ran the tests and failed only because `meta-provider.ts` did not yet exist. The three pre-existing API test files passed; Python/Ruff, Windows AssetStore, Docker/media/backup-restore and Playwright jobs passed. This is the intended red phase, not final acceptance.
+- **Current Meta constraints:** tokenless public oEmbed access has been available since 2026-06-15 with a 1,000-request-per-endpoint/hour limit; legacy author/thumbnail fields are no longer available. Treat provider `html` as untrusted. The current adapter makes no live provider requests and does not render it.
+- **#44 status:** adapter slice verified on `871f5883f47f6d0f090d2179da05702e8d60f09a`, CI [#48208885517](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48208885517) 5/5 passed. Checkpoint-only follow-up head `7795e889fa0f0d10f437deca35039a41e3f7ebae` CI [#48209195974](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48209195974) has completed 5/5; [PR #67](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/67) remains Draft pending #42 integration.
 - **#41 status:** VERIFIED — NOT MERGED. [PR #47](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/47) is READY / CLEAN, exact-head CI #48205234312 and infrastructure proof #48205234384 green. GitHub rejected auto-merge because PR is already clean; repository protocol requires owner authorization for immediate merge.
-- **TDD operation:** add fixture-first tests, allow CI to verify expected missing-module failure, then implement the parser in the isolated new module and re-run exact-head CI.
-- **Next action:** inspect the red API test failure, implement the minimal parser/canonicalizer, verify full exact-head checks and self-review this slice. Keep final #43 oEmbed UI integration gated on #42.
+- **In-flight operation:** implement parser, rerun exact-head CI; only fix failures supported by actual logs.
+- **Next action:** inspect corrected exact-head Actions results, then perform final full-diff/security self-review. Keep #43's embed/UI integration gated on #42; defer the shared `threads` contract/persistence update until #53 integration.
  
+
 ## Repository snapshot
 
 - **Snapshot date:** 2026-12-09.
