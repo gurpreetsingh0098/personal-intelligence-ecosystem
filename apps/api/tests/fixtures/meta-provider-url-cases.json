@@ -1,0 +1,145 @@
+{
+  "supported": [
+    {
+      "name": "Instagram public image post",
+      "input": "https://www.instagram.com/p/ABCdEf_1234/",
+      "provider": "instagram",
+      "contentType": "post",
+      "id": "ABCdEf_1234"
+    },
+    {
+      "name": "Instagram carousel post URL",
+      "input": "https://instagram.com/p/ABCdEf_1234?igsh=sharetoken",
+      "provider": "instagram",
+      "contentType": "post",
+      "id": "ABCdEf_1234"
+    },
+    {
+      "name": "Instagram Reel URL",
+      "input": "https://www.instagram.com/reel/C9xYz_12345/?utm_source=copy_link",
+      "provider": "instagram",
+      "contentType": "reel",
+      "id": "C9xYz_12345"
+    },
+    {
+      "name": "Instagram HTTP URL canonicalizes to HTTPS",
+      "input": "http://instagram.com/p/ABCdEf_1234",
+      "provider": "instagram",
+      "contentType": "post",
+      "id": "ABCdEf_1234"
+    },
+    {
+      "name": "Threads canonical post URL",
+      "input": "https://www.threads.com/@threads/post/DWjTI0cgH5O/",
+      "provider": "threads",
+      "contentType": "thread",
+      "id": "DWjTI0cgH5O"
+    },
+    {
+      "name": "Threads post URL without leading www",
+      "input": "https://threads.com/@Meta/post/DYZ80_hDVCA?xmt=AQG",
+      "provider": "threads",
+      "contentType": "thread",
+      "id": "DYZ80_hDVCA"
+    },
+    {
+      "name": "Legacy Threads dot-net post URL",
+      "input": "https://www.threads.net/@username/post/ABCdEf-12345/",
+      "provider": "threads",
+      "contentType": "thread",
+      "id": "ABCdEf-12345"
+    },
+    {
+      "name": "Threads short post URL",
+      "input": "https://www.threads.com/t/DWjTI0cgH5O/",
+      "provider": "threads",
+      "contentType": "thread",
+      "id": "DWjTI0cgH5O"
+    },
+    {
+      "name": "Legacy Threads short post URL",
+      "input": "https://threads.net/t/DWjTI0cgH5O?xmt=token",
+      "provider": "threads",
+      "contentType": "thread",
+      "id": "DWjTI0cgH5O"
+    }
+  ],
+  "rejected": [
+    {
+      "name": "invalid URL text",
+      "input": "not a URL"
+    },
+    {
+      "name": "unsupported provider host",
+      "input": "https://example.com/p/ABCdEf_1234/"
+    },
+    {
+      "name": "Instagram lookalike suffix",
+      "input": "https://www.instagram.com.evil.example/p/ABCdEf_1234/"
+    },
+    {
+      "name": "Threads lookalike suffix",
+      "input": "https://threads.com.evil.example/@user/post/DWjTI0cgH5O"
+    },
+    {
+      "name": "Threads net lookalike suffix",
+      "input": "https://threads.net.attacker.test/t/DWjTI0cgH5O"
+    },
+    {
+      "name": "Instagram profile URL",
+      "input": "https://www.instagram.com/username/"
+    },
+    {
+      "name": "Instagram stories URL",
+      "input": "https://www.instagram.com/stories/username/12345/"
+    },
+    {
+      "name": "Instagram unknown post path",
+      "input": "https://www.instagram.com/tv/ABCdEf_1234/"
+    },
+    {
+      "name": "Instagram missing shortcode",
+      "input": "https://www.instagram.com/p/"
+    },
+    {
+      "name": "Instagram extra path segment",
+      "input": "https://www.instagram.com/p/ABCdEf_1234/extra"
+    },
+    {
+      "name": "Threads missing post ID",
+      "input": "https://www.threads.com/@username/post/"
+    },
+    {
+      "name": "Threads invalid username",
+      "input": "https://www.threads.com/@bad%2Fuser/post/DWjTI0cgH5O"
+    },
+    {
+      "name": "Threads shortcode below minimum length",
+      "input": "https://www.threads.com/@username/post/abc"
+    },
+    {
+      "name": "Threads extra path segment",
+      "input": "https://www.threads.com/@username/post/DWjTI0cgH5O/replies"
+    },
+    {
+      "name": "Threads malformed short path",
+      "input": "https://www.threads.com/t/"
+    },
+    {
+      "name": "credentials in source URL",
+      "input": "https://user:pass@www.instagram.com/p/ABCdEf_1234/"
+    },
+    {
+      "name": "non-default port",
+      "input": "https://www.instagram.com:8443/p/ABCdEf_1234/"
+    },
+    {
+      "name": "FTP scheme",
+      "input": "ftp://www.threads.com/@username/post/DWjTI0cgH5O"
+    },
+    {
+      "name": "numeric input",
+      "input": 42
+    }
+  ]
+}
