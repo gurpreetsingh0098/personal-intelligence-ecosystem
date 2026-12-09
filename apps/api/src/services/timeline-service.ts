@@ -55,12 +55,6 @@ function itemDto(row: { id: string; kind: string; status: string; title: string;
     createdAt: asDate(row.created_at).toISOString(), updatedAt: asDate(row.updated_at).toISOString(),
   };
 }
-function sourceDto(row: { id: string; platform: string; original_url: string | null; integration: string | null; sender_label: string | null; captured_at: Date | string }) {
-  return {
-    id: row.id, platform: row.platform, originalUrl: row.original_url, integration: row.integration,
-    senderLabel: row.sender_label, capturedAt: asDate(row.captured_at).toISOString(),
-  };
-}
 function searchExpression(query: string): string {
   const tokens = query.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
   return [...new Set(tokens)].map((token) => `+${token}*`).join(" ");

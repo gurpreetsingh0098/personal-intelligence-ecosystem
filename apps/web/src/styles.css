@@ -595,7 +595,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 /* Visual Timeline */
 .timeline-workspace { min-width: 0; }
 .timeline-page-heading { align-items: flex-end; }
-.timeline-view-switch { display: inline-flex; flex: 0 0 auto; gap: 3px; padding: 3px; border: 1px solid #e4e7ed; border-radius: 9px; background: #f9fafb; }
+.timeline-view-switch { display: inline-flex; min-width: 0; margin: 0; flex: 0 0 auto; gap: 3px; padding: 3px; border: 1px solid #e4e7ed; border-radius: 9px; background: #f9fafb; }
 .timeline-view-switch button { min-height: 32px; padding: 0 11px; border: 1px solid transparent; border-radius: 6px; color: #798490; background: transparent; font-size: 10px; font-weight: 650; }
 .timeline-view-switch button.selected { border-color: #e1dffb; color: #5e58c5; background: #fff; box-shadow: 0 1px 3px #252a350c; }
 .timeline-filter-panel { display: grid; grid-template-columns: minmax(210px, 1.4fr) repeat(2, minmax(120px, .7fr)) repeat(2, minmax(135px, .7fr)) auto; align-items: end; gap: 9px; padding: 13px; margin-top: 23px; border: 1px solid #e5e8ed; border-radius: 12px; background: #fff; box-shadow: 0 5px 16px #24304706; }
@@ -702,3 +702,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (prefers-reduced-motion: reduce) {
   .timeline-loading span { animation: none; }
 }
+
+.timeline-view-legend { padding: 0 5px; color: #87919c; font-size: 8px; }

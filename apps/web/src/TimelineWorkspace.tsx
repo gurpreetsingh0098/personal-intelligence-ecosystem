@@ -83,7 +83,7 @@ export default function TimelineWorkspace() {
         setError(requestError instanceof Error ? requestError.message : "The Timeline could not be loaded.");
         setState("error");
       });
-    }, query.trim() ? 220 : 0);
+    }, query.trim() && retryKey === 0 ? 220 : 0);
     return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [from, mediaType, page, platform, query, retryKey, to]);
 
@@ -119,10 +119,11 @@ export default function TimelineWorkspace() {
           <h1>Timeline</h1>
           <p className="page-description">Browse saved links, media and message context in the order they were originally shared.</p>
         </div>
-        <div className="timeline-view-switch" role="group" aria-label="Timeline layout">
+        <fieldset className="timeline-view-switch">
+          <legend className="timeline-view-legend">Timeline layout</legend>
           <button type="button" aria-pressed={layout === "wall"} className={layout === "wall" ? "selected" : ""} onClick={() => setLayout("wall")}>▦ Wall</button>
           <button type="button" aria-pressed={layout === "list"} className={layout === "list" ? "selected" : ""} onClick={() => setLayout("list")}>☷ List</button>
-        </div>
+        </fieldset>
       </header>
 
       <section className="timeline-filter-panel" aria-label="Timeline filters">
@@ -216,7 +217,7 @@ export default function TimelineWorkspace() {
       ) : null}
 
       {selected ? (
-        <div className="modal-backdrop timeline-detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null); }}>
+        <div className="modal-backdrop timeline-detail-backdrop" role="presentation">
           <section className="timeline-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="timeline-detail-title">
             <header className="timeline-detail-header">
               <div>
