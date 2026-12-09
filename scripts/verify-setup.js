@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-"use strict";
-
 const fs = require("node:fs");
 const net = require("node:net");
 const path = require("node:path");
@@ -8,10 +6,7 @@ const { spawnSync } = require("node:child_process");
 const { parseArgs, parseEnv } = require("node:util");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
-const APPROVED_ENV_EXAMPLES = new Set([
-  "infra/.env.example",
-  "infra/.env.e2e.example",
-]);
+const APPROVED_ENV_EXAMPLES = new Set(["infra/.env.example", "infra/.env.e2e.example"]);
 const ENV_ASSIGNMENT = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/;
 const DEFAULTS = {
   APP_BIND_ADDRESS: "127.0.0.1",
@@ -91,7 +86,13 @@ function parseEnvFile(content) {
     if (value.startsWith("'") || value.startsWith('"')) {
       const quote = value[0];
       const closingIndex = quote === '"' ? findClosingDoubleQuote(value) : value.indexOf("'", 1);
-      if (closingIndex < 0 || value.slice(closingIndex + 1).trim().replace(/^#.*$/, "") !== "") {
+      if (
+        closingIndex < 0 ||
+        value
+          .slice(closingIndex + 1)
+          .trim()
+          .replace(/^#.*$/, "") !== ""
+      ) {
         errors.push(
           `Malformed quoted value for ${key} on line ${index + 1}. Keep values on one line and close the quote.`,
         );
@@ -172,12 +173,7 @@ function validateSecret(name, value, errors, comparisonValues) {
   }
 
   const hasRepeatedPattern = /(.{1,4})\1{3,}/u.test(value);
-  if (
-    value.length < 24 ||
-    new Set(value).size < 10 ||
-    hasRepeatedPattern ||
-    hasObviousSequentialRun(value)
-  ) {
+  if (value.length < 24 || new Set(value).size < 10 || hasRepeatedPattern || hasObviousSequentialRun(value)) {
     errors.push(`${name} is too weak. Use a randomly generated unique value with at least 24 characters.`);
     return;
   }
@@ -291,8 +287,7 @@ function validateConfiguration(values) {
 
     const originHost = parsedOrigin.hostname.toLowerCase();
     const hostMatchesBind =
-      originHost === bindAddress.toLowerCase() ||
-      (bindAddress === "127.0.0.1" && originHost === "localhost");
+      originHost === bindAddress.toLowerCase() || (bindAddress === "127.0.0.1" && originHost === "localhost");
     if (!hostMatchesBind) {
       errors.push("APP_ORIGIN host must match APP_BIND_ADDRESS (localhost is also allowed for 127.0.0.1).");
     }
@@ -503,15 +498,17 @@ function main(args = process.argv.slice(2), dependencies = {}) {
   }
 
   if (parsedArgs.values.help) {
-    process.stdout.write([
-      "Verify local PIE environment configuration without changing files or starting containers.",
-      "",
-      "Options:",
-      "  --env-file path   Environment file to validate (default: infra/.env)",
-      "  --check-compose   Also run docker compose config --quiet; no services are started",
-      "  --help            Show this help",
-      "",
-    ].join("\n"));
+    process.stdout.write(
+      [
+        "Verify local PIE environment configuration without changing files or starting containers.",
+        "",
+        "Options:",
+        "  --env-file path   Environment file to validate (default: infra/.env)",
+        "  --check-compose   Also run docker compose config --quiet; no services are started",
+        "  --help            Show this help",
+        "",
+      ].join("\n"),
+    );
     return 0;
   }
 
