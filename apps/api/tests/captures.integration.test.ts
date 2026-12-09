@@ -3582,9 +3582,7 @@ describe("GET /api/timeline", () => {
         timestamp_confidence: "unknown",
         sender_label: "Ravi",
         message_type: "user",
-        fingerprint: createHash("sha256")
-          .update("timeline-second-unknown-fingerprint")
-          .digest("hex"),
+        fingerprint: createHash("sha256").update("timeline-second-unknown-fingerprint").digest("hex"),
         ingested_at: new Date(ingestedAt.getTime() + 1_000),
       })
       .execute();

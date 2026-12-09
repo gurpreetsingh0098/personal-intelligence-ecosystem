@@ -60,15 +60,25 @@ function parseLocalWallClock(value: string): Date | null {
   if (!match) return null;
   const [year, month, day, hour, minute, second, millisecond] = match.slice(1).map(Number);
   if (
-    year === undefined || month === undefined || day === undefined ||
-    hour === undefined || minute === undefined || second === undefined || millisecond === undefined
-  ) return null;
+    year === undefined ||
+    month === undefined ||
+    day === undefined ||
+    hour === undefined ||
+    minute === undefined ||
+    second === undefined ||
+    millisecond === undefined
+  )
+    return null;
   const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second, millisecond));
   if (
-    date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day || date.getUTCHours() !== hour ||
-    date.getUTCMinutes() !== minute || date.getUTCSeconds() !== second
-  ) return null;
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day ||
+    date.getUTCHours() !== hour ||
+    date.getUTCMinutes() !== minute ||
+    date.getUTCSeconds() !== second
+  )
+    return null;
   return date;
 }
 

@@ -9,9 +9,7 @@ import {
 import { creatorAttributionSchema } from "./creator.js";
 
 export const timelineMediaFilterSchema = z.enum(["all", "image", "video", "file", "link", "text"]);
-const timelineLocalWallClockSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/);
+const timelineLocalWallClockSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}$/);
 const timelineSourceDateTimeSchema = z.union([z.iso.datetime(), timelineLocalWallClockSchema]);
 export const timelineQuerySchema = z
   .object({
