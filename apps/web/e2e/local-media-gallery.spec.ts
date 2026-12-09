@@ -196,18 +196,22 @@ test("local image slideshow supports touch swipe and has no responsive overflow 
   page,
   request,
 }) => {
-  const { note, secondFilename } = await createImageCapture(request);
+  const { note, firstFilename, secondFilename } = await createImageCapture(request);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const viewer = await openImageGallery(page, note);
 
   expect(await page.evaluate(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
 
-  const bounds = await viewer.boundingBox();
-  if (!bounds) throw new Error("The image slideshow has no visible touch target.");
+  const image = viewer.getByRole("img", { name: firstFilename });
+  await image.scrollIntoViewIfNeeded();
+  await expect(image).toBeVisible();
+  const bounds = await image.boundingBox();
+  if (!bounds) throw new Error("The visible slideshow image has no touch target.");
   const touchY = bounds.y + bounds.height / 2;
-  const startX = bounds.x + bounds.width * 0.75;
-  const endX = bounds.x + bounds.width * 0.4;
+  const startX = bounds.x + bounds.width * 0.82;
+  const middleX = bounds.x + bounds.width * 0.6;
+  const endX = bounds.x + bounds.width * 0.3;
   const cdp = await page.context().newCDPSession(page);
   try {
     await cdp.send("Emulation.setTouchEmulationEnabled", {
@@ -217,6 +221,10 @@ test("local image slideshow supports touch swipe and has no responsive overflow 
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [{ x: startX, y: touchY, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: middleX, y: touchY, id: 1, radiusX: 1, radiusY: 1, force: 1 }],
     });
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchMove",

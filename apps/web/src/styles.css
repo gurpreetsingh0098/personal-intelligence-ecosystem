@@ -512,7 +512,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .local-media-gallery { margin: 22px 0 28px; padding: 16px; border: 1px solid #e5e8ed; border-radius: 13px; background: #fff; }
 .local-media-gallery-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .local-media-gallery-header h3 { margin: 4px 0 0; color: #3a4553; font-size: 13px; font-weight: 700; }
-.media-image-viewer { outline: none; }
+.media-image-viewer { outline: none; touch-action: pan-y; }
 .media-image-stage { display: grid; min-height: 220px; max-height: 620px; place-items: center; overflow: hidden; border-radius: 9px; background: #f5f6f8; }
 .media-image-stage img { display: block; width: 100%; max-height: 620px; object-fit: contain; user-select: none; }
 .media-image-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
