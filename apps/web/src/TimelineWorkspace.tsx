@@ -102,9 +102,7 @@ function groupTimelineByDate(groups: readonly TimelineGroupDto[]): TimelineDayGr
     if (!day) {
       day = {
         key,
-        label: date
-          ? new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(date)
-          : "Date unknown",
+        label: date ? new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(date) : "Date unknown",
         groups: [],
       };
       days.set(key, day);
@@ -404,7 +402,10 @@ export default function TimelineWorkspace() {
                   <article className="timeline-group" key={group.id}>
                     <header className="timeline-group-header">
                       <div className="timeline-group-heading">
-                        <span className={`timeline-platform-mark platform-${group.platform}`} aria-hidden="true">
+                        <span
+                          className={`timeline-platform-mark platform-${group.platform}`}
+                          aria-hidden="true"
+                        >
                           {group.platform === "whatsapp" ? "W" : group.platform === "web" ? "↗" : "•"}
                         </span>
                         <div>
@@ -420,15 +421,18 @@ export default function TimelineWorkspace() {
                           </h3>
                         </div>
                       </div>
-                      <time dateTime={group.sourceAt ?? undefined} className={group.sourceAt ? "" : "date-unknown"}>
+                      <time
+                          dateTime={group.sourceAt ?? undefined}
+                          className={group.sourceAt ? "" : "date-unknown"}
+                        >
                         {formatSourceDate(group)}
                       </time>
                     </header>
                     {group.message ? <p className="timeline-message-text">{group.message.text}</p> : null}
                     {!group.sourceAt && group.type === "message" ? (
                       <p className="timeline-undated-note">
-                        Original time is uncertain. Imported {formatImportDate(group.ingestedAt)}; import time is
-                        not used for chronology.
+                        Original time is uncertain. Imported {formatImportDate(group.ingestedAt)}; import time
+                        is not used for chronology.
                       </p>
                     ) : null}
                     <div className="timeline-card-grid">
@@ -441,8 +445,8 @@ export default function TimelineWorkspace() {
                       ))}
                       {group.hasMoreCards ? (
                         <p className="timeline-more-cards">
-                          {group.totalCardCount - group.cards.length} additional linked items are grouped under
-                          this message.
+                          {group.totalCardCount - group.cards.length} additional linked items are grouped
+                          under this message.
                         </p>
                       ) : null}
                     </div>

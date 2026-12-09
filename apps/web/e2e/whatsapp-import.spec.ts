@@ -117,12 +117,8 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
     .filter({ hasText: conversationLabel })
     .filter({ hasText: "Happy New Year 🎉" });
   await expect(messageGroup).toBeVisible();
-  await expect(
-    page.locator(".timeline-day-header").filter({ hasText: "December 31, 2025" }),
-  ).toBeVisible();
-  await expect(
-    page.locator(".timeline-day-header").filter({ hasText: "January 1, 2026" }),
-  ).toBeVisible();
+  await expect(page.locator(".timeline-day-header").filter({ hasText: "December 31, 2025" })).toBeVisible();
+  await expect(page.locator(".timeline-day-header").filter({ hasText: "January 1, 2026" })).toBeVisible();
   await expect(
     messageGroup.locator(".timeline-group-header").getByRole("heading", { name: "Asha" }),
   ).toBeVisible();
