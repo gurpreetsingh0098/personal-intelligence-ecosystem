@@ -6,6 +6,7 @@ x-api-environment: &api-environment
   PORT: "3001"
   WEB_ORIGIN: ${APP_ORIGIN:-http://127.0.0.1:8080}
   PROCESSOR_URL: http://processor:8100
+  MEDIA_PROCESSOR_URL: http://media:8101
   MARIADB_HOST: mariadb
   MARIADB_PORT: "3306"
   MARIADB_DATABASE: ${MARIADB_DATABASE:-personal_intelligence}
@@ -74,6 +75,8 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+      media:
+        condition: service_healthy
     volumes:
       - asset_data:/app/data/assets
     read_only: true
@@ -95,6 +98,49 @@ services:
       start_period: 15s
     networks:
       - backend
+      - processor_internal
+
+  media:
+    image: personal-intelligence-media:${APP_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: services/media/Dockerfile
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.13-slim-bookworm}
+    restart: unless-stopped
+    environment:
+      ASSET_STORAGE_ROOT: /app/data/assets
+      MEDIA_MAX_IMAGE_BYTES: ${MEDIA_MAX_IMAGE_BYTES:-52428800}
+      MEDIA_MAX_VIDEO_BYTES: ${MEDIA_MAX_VIDEO_BYTES:-536870912}
+      MEDIA_MAX_IMAGE_PIXELS: ${MEDIA_MAX_IMAGE_PIXELS:-40000000}
+      MEDIA_MAX_IMAGE_SIDE: ${MEDIA_MAX_IMAGE_SIDE:-12000}
+      MEDIA_MAX_VIDEO_PIXELS: ${MEDIA_MAX_VIDEO_PIXELS:-8294400}
+      MEDIA_MAX_VIDEO_SIDE: ${MEDIA_MAX_VIDEO_SIDE:-3840}
+      MEDIA_MAX_VIDEO_DURATION_SECONDS: ${MEDIA_MAX_VIDEO_DURATION_SECONDS:-3600}
+      MEDIA_VIDEO_CODECS: ${MEDIA_VIDEO_CODECS:-h264,vp8,vp9,av1}
+    volumes:
+      - asset_data:/app/data/assets:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=640m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    cpus: "1.0"
+    pids_limit: 64
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8101), timeout=2).close()"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
       - processor_internal
 
   processor:

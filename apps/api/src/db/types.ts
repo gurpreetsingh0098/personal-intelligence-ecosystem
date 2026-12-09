@@ -42,6 +42,23 @@ export interface AssetsTable {
   created_at: Generated<Date>;
 }
 
+export interface AssetMediaTable {
+  id: string;
+  content_id: string;
+  original_asset_id: string;
+  preview_asset_id: string | null;
+  media_kind: "image" | "video" | "unsupported";
+  processing_status: "ready" | "unsupported" | "failed";
+  detected_media_type: string | null;
+  width: number | null;
+  height: number | null;
+  duration_ms: number | null;
+  codec: string | null;
+  sort_order: number;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface AssetGcCandidatesTable {
   storage_key: string;
   first_seen_at: DateTimeColumn;
@@ -183,6 +200,7 @@ export interface DatabaseSchema {
   content_items: ContentItemsTable;
   source_records: SourceRecordsTable;
   assets: AssetsTable;
+  asset_media: AssetMediaTable;
   asset_gc_candidates: AssetGcCandidatesTable;
   web_extractions: WebExtractionsTable;
 }

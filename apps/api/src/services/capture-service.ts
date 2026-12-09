@@ -443,6 +443,14 @@ export async function getContent(
     .orderBy("id", "asc")
     .execute();
 
+  const mediaAssets = await db
+    .selectFrom("asset_media")
+    .selectAll()
+    .where("content_id", "=", id)
+    .orderBy("sort_order", "asc")
+    .orderBy("id", "asc")
+    .execute();
+
   const extractions = await db
     .selectFrom("web_extractions")
     .selectAll()
@@ -464,13 +472,29 @@ export async function getContent(
       senderLabel: source.sender_label,
       capturedAt: source.captured_at.toISOString(),
     })),
-    assets: assets.map((asset) => ({
+    assets: assets
+      .filter((asset) => asset.role === "original" || asset.role === "transcript")
+      .map((asset) => ({
+        id: asset.id,
+        role: asset.role,
+        filename: asset.original_filename,
+        mediaType: asset.media_type,
+        byteSize: asset.byte_size,
+        sha256: asset.sha256,
+        createdAt: asset.created_at.toISOString(),
+      })),
+    mediaAssets: mediaAssets.map((asset) => ({
       id: asset.id,
-      role: asset.role,
-      filename: asset.original_filename,
-      mediaType: asset.media_type,
-      byteSize: asset.byte_size,
-      sha256: asset.sha256,
+      originalAssetId: asset.original_asset_id,
+      previewAssetId: asset.preview_asset_id,
+      mediaKind: asset.media_kind,
+      processingStatus: asset.processing_status,
+      detectedMediaType: asset.detected_media_type,
+      width: asset.width,
+      height: asset.height,
+      durationMs: asset.duration_ms,
+      codec: asset.codec,
+      sortOrder: asset.sort_order,
       createdAt: asset.created_at.toISOString(),
     })),
     extractions: extractions.map((extraction) => ({

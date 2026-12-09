@@ -10,24 +10,27 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — issue #37's browser smoke implementation and acceptance have passed exact-code-head verification on `63650f4f898af044b9927f8854b5d2039cf8f5c1`. The remaining work is final verification of this checkpoint-only documentation synchronization, then mark PR #66 ready and enable the repository's squash auto-merge path.
-- **Scope completed:** dedicated E2E Compose isolation; pinned `@playwright/test@1.65.2` with npm-generated lockfile v3; Chromium-only Playwright configuration; strict E2E TypeScript project; five Inbox browser scenarios; isolated CI lifecycle; local Windows PowerShell instructions.
-- **Exact code-head evidence:** CI [run #48192466055](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48192466055) passed all five jobs on `63650f4f898af044b9927f8854b5d2039cf8f5c1`. Its Playwright step reports **5 passed (3.9s)**: Inbox shell; text capture persisted through the real Docker/Nginx/API/MariaDB path and visible after reload; dialog Escape/focus restoration/native URL validation; deterministic Inbox failure/retry; phone/tablet/desktop overflow. E2E teardown completed successfully; failure logs/artifact upload were correctly skipped.
-- **Full CI:** the same exact-head run passed TypeScript lint, format, API/web/contracts typechecks, application builds, API integration tests, Python Ruff/tests, Windows AssetStore regression tests, Docker Compose image build/start/readiness, web/API liveness/readiness, and paired MariaDB+asset backup/restore smoke. Infrastructure proof [run #48192466434](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48192466434) passed all three jobs (MariaDB/Kysely migrations, MariaDB vector, BullMQ/Valkey recovery).
-- **Red/green evidence:** the first browser run exposed a strict-mode ambiguity because the same note is intentionally rendered as title and preview. The locator was narrowed to the visible title entry in commit `63650f4`; the final exact-code-head run passed all five tests. No application behavior was weakened.
-- **Safety and review:** 12 changed files, 486 additions / 42 deletions. Playwright is a root development-only dependency; lockfile v3 is npm-generated. The E2E job uses unique run/attempt project and MariaDB/asset volume prefixes, loopback port 8081, test-only credentials, failure-only diagnostics, and an always-run fail-closed teardown using the same explicit project/env/Compose pair. Configuration smoke asserts normal Compose retains `personal-intelligence_*` volume names. No production image/service/runtime dependency, application route, migration, or user data changed. No branch protection or permission was changed. No local Windows browser run is claimed; documented PowerShell path is provided.
-- **Branch / PR:** `test/37-e2e-compose-isolation-20261208` / [PR #66](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/66), OPEN / DRAFT, targeting `main` at `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`. The PR is 19 commits ahead / 0 behind main. The last code commit is `63650f4`; later branch commits align documentation and this checkpoint only. Preserve planning branch `test/playwright-browser-smoke`.
-- **In-flight operation:** checkpoint synchronization and fresh exact-head Actions verification for this documentation-only update. Implementation is complete; do not start unrelated #41 or #53 browser acceptance on this PR.
-- **Next action:** verify the CI and infrastructure workflows on the new checkpoint commit. If green, update PR #66's description/title to reflect the completed #37 scope and close the issue on merge, mark the PR ready for review, enable GitHub squash auto-merge, and report whether it is queued or merged. Do not use an immediate merge or bypass protection.
+- **Agent execution:** WAITING — EXTERNAL — issue #41 implementation and acceptance are complete on PR #47. No coding work remains in this task; the only remaining integration step is the protected merge.
+- **Scope completed:** safe image/video ingestion; immutable original bytes; isolated no-egress media worker; bounded image/video processing; validated inline derivatives; bounded single-range video streaming; ordered image slideshow; keyboard, touch, reduced-motion and responsive browser acceptance.
+- **Branch / PR:** `feature/41-safe-local-media` / [PR #47](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/47), OPEN / READY FOR REVIEW, targeting `main`.
+- **Exact implementation head before this checkpoint synchronization:** `d1d0b1b9edbccc5b20b2f1304438f3387135f7f5`. It contains current `main` (`cfc4711f491c8f2e34c088a4ef269a4e77923750`) and is 67 commits ahead / 0 behind.
+- **Exact-head CI:** [run #48205234312](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48205234312) passed all five jobs on the exact implementation head: TypeScript lint/format/typechecks/build/API integration, Python Ruff/tests, Windows AssetStore regression, Docker Compose media-worker + paired database/asset backup/restore smoke, and isolated Playwright E2E.
+- **Infrastructure proof:** [run #48205234384](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48205234384) passed all three jobs (MariaDB/Kysely migrations, native vector search, and BullMQ/Valkey AOF upgrade/recovery).
+- **Browser acceptance:** Playwright covers ordered image upload, keyboard navigation, persistence after reload, actual touch swipe, reduced-motion emulation, native video controls, paused-by-default playback with explicit activation, and phone/tablet/desktop overflow. The earlier 7/8 run exposed a test-coordinate issue; the visible-image touch correction passed on the final exact implementation head.
+- **Safety / limitations:** originals remain immutable; only validated derivatives are served inline; no destructive asset deletion or remote media fetching was introduced. Manual Windows Docker Desktop/NAS crash-and-restore, physical touch-device and live screen-reader checks remain unperformed and are not represented as CI evidence.
+- **Merge state:** PR #47 is non-draft, clean and mergeable. The prior GitHub auto-merge attempt was rejected because the PR was already clean with no pending requirements. Per repository policy, do not substitute an immediate merge without explicit owner authorization; do not add artificial branch-protection requirements or bypass protection.
+- **In-flight operation:** this commit only synchronizes this recovery checkpoint. Fresh exact-head CI for the documentation-only synchronization must be checked before calling the new branch head fully verified.
+- **Next action:** verify CI on this checkpoint commit. Keep PR #47 ready; after the owner authorizes the clean-PR immediate merge alternative, merge using the repository's allowed squash method and verify the resulting `main` commit and checks. Do not advance #42 until #41 is merged and verified.
+
 
 
 ## Repository snapshot
 
 - **Snapshot date:** 2026-12-09.
 - **Default branch:** `main`.
-- **Observed main head:** `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`.
-- **Merged foundation:** PRs #49, #50, #51, #46, #58 and #56 are merged. #46 delivered recoverable removal; #58 made human review optional; #56 made the WhatsApp-first P0 roadmap canonical.
-- **Canonical main roadmap:** Priority 0 — WhatsApp-first visual personal library. The specification, ADR 0017 and implementation plan are on main from PR #56.
+- **Observed main head:** `cfc4711f491c8f2e34c088a4ef269a4e77923750`.
+- **Merged foundation:** PRs #49, #50, #51, #46, #58, #56 and #66 are merged. #66 delivered isolated Playwright E2E infrastructure and #37 browser smoke acceptance.
+- **Canonical main roadmap:** Priority 0 — WhatsApp-first visual personal library. Its specification, ADR 0017 and implementation plan are canonical on main from PR #56.
 - **Repository boundary:** this checkpoint belongs only to PIE, not Folio / Local Design Library.
 
 ## Reconciled delivery state
@@ -42,31 +45,29 @@
 ### #41 — Safe local image/video processing
 
 - **PR:** [#47](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/47), branch `feature/41-safe-local-media`, OPEN / DRAFT.
-- **Current checkpoint head:** `8e3f284ac2b99e07b1e70fb5ce1fbc7632d2242a`; the PR body records its reconciliation to current main `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`.
-- **Exact-head CI:** [#47935430936](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/actions/runs/47935430936) passed.
-- **Infrastructure proof:** [#47935430664](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/actions/runs/47935430664) passed.
-- **Remaining acceptance:** browser slideshow, responsive and accessibility evidence depends on #37. Originals remain immutable; unsupported originals remain attachments. Do not start #42 until #41 acceptance is complete.
+- **Implementation scope:** isolated no-egress media worker, immutable original uploads, bounded Pillow/FFmpeg processing, derivative metadata, fixed-MIME inline JPEG previews, bounded single-range video playback and ordered slideshow controls.
+- **Verified implementation-base evidence:** exact-head CI [#48200053614](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48200053614) passed all five jobs; infrastructure POC [#48200053815](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48200053815) passed all three jobs. Docker Compose CI verified media-worker isolation, read-only asset volume, real image/VP9-WebM derivative processing, immutable original SHA-256, video byte-range delivery and paired backup/restore smoke.
+- **Browser-acceptance attempt:** exact-head CI [#48204016627](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48204016627) passed 7/8 Playwright tests. The keyboard/reload image-order test and real fixture-backed VP9/WebM playback test passed; the touch test targeted coordinates derived from an offscreen container, so the expected second slide was not selected. TypeScript, Python/Ruff, Windows AssetStore and Docker Compose all passed; infrastructure POC [#48204016616](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48204016616) passed all three jobs.
+- **Corrective change in progress:** derive swipe coordinates from the visible image after `scrollIntoViewIfNeeded()`, use progressive touch movement and declare `touch-action: pan-y` on the slideshow. Fresh exact-head checks are required.
+- **Remaining gate:** fresh CI/infrastructure evidence on the visible-image touch fix, followed by full diff/spec/security review. No local Windows Docker, NAS durability, physical touch-device or live screen-reader check is claimed. Keep #42 gated until #41 is merged and verified.
+
 
 ### #37 — Playwright browser smoke coverage
 
-- **Issue:** [#37](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/37), OPEN / P2 pending PR merge. Design and plan remain on `test/playwright-browser-smoke`; preserve that branch.
-- **Implementation PR:** [#66](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/66), branch `test/37-e2e-compose-isolation-20261208`, OPEN / DRAFT. Implementation and acceptance are verified on exact code head `63650f4f898af044b9927f8854b5d2039cf8f5c1`.
-- **Implementation:** E2E-only Compose override and ignored local environment template; npm-pinned root dev dependency `@playwright/test@1.65.2` with npm-generated v3 lockfile; Chromium config and strict E2E TS config; five Inbox browser tests; root scripts; dedicated E2E CI job; Windows PowerShell guide. Successful note creation is a real API/database flow. Only the first Inbox GET failure is intercepted for retry testing.
-- **Browser acceptance:** [CI #48192466055](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48192466055) reports 5/5 Chromium tests passed in 3.9s on exact code head. This includes shell, persisted capture/reload, Escape/focus/URL validation, transient error/retry, and no horizontal overflow at 390×844, 768×1024, and 1440×900.
-- **Safety acceptance:** isolated project/volume prefix per run and attempt; loopback port 8081; test-only credentials; normal application volume names asserted unchanged; same explicit Compose/env/project used for fail-closed always cleanup; failure diagnostics only on failure. Playwright remains development-only. No app/runtime/production service changes and no branch ruleset changes.
-- **Full verification:** the same exact-head CI run passed all five jobs (TypeScript, Docker Compose + paired MariaDB/asset backup-restore, Python, Windows AssetStore and Playwright). Infrastructure proof [#48192466434](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48192466434) passed all three jobs. The first browser execution found an ambiguous duplicate title/preview locator; it was corrected, then all five passed. Local Windows browser execution was not run; instructions are documented.
-- **Diff review:** 12 files, 486 additions / 42 deletions. No production runtime dependency/image/service, application route, migration, user data or protected branch setting changed. The npm lock entry is pinned 1.65.2, Apache-2.0, integrity-verified.
-- **Remaining operation:** verify fresh CI on this checkpoint-only documentation update; then mark PR #66 ready and enable squash auto-merge. Keep #37 open until PR merges; close it through the PR's `Closes #37` reference.
-
+- **Issue:** [#37](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/37), CLOSED 2026-12-09.
+- **Implementation PR:** [#66](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/66), MERGED 2026-12-09 as `cfc4711f491c8f2e34c088a4ef269a4e77923750`.
+- **Browser acceptance:** [CI #48192466055](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48192466055) passed all five Inbox browser tests on its exact code head. Current main-head CI [#48193528146](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48193528146) and infrastructure proof [#48193528150](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48193528150) passed.
+- **Current use:** preserve the isolated Compose/E2E configuration for subsequent browser acceptance. Do not run E2E against normal application volumes.
 
 
 ### #52 / #53 — WhatsApp-first capture-to-visual library
 
 - **#52 epic and #53/#54/#55 tickets:** OPEN. #53 import is P0; #54 local constrained AI is P0 after #53/#39; #55 optional live intake is P1.
-- **Plan PR:** [#56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), MERGED as `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf` on 2026-12-07. Its WhatsApp-first specification, ADR 0017 and implementation plan are canonical on main.
-- **#53 implementation:** [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), branch `feature/53-whatsapp-export-import`, OPEN / DRAFT, head `cf7ed4f240a4b9fafc551f7bab61fbc11f831335`. Task 1 parser and Task 2 persistence/conversation identity are marked complete in the branch checkpoint; exact-head CI [#47851501826](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47851501826) passed all four jobs (106/106 tests across five files). Broader #53 acceptance remains open.
-- **Safety:** preserve export-only acquisition; no WhatsApp session scraping, private endpoints or cloud archive parsing. ZIP parsing remains bounded; preview is read-only; original media remains inert attachment data until #41 accepts safe inline processing.
-- **#42:** keep gated on accepted #40/#41 foundations and the stable #53 source-message contract.
+- **Plan PR:** [#56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), merged as `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf` on 2026-12-07. Its specification, ADR 0017 and implementation plan are canonical on main.
+- **#53 implementation:** [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), branch `feature/53-whatsapp-export-import`, OPEN / DRAFT, head `cf7ed4f240a4b9fafc551f7bab61fbc11f831335`. Parser and batch persistence/conversation identity are implemented; exact-head CI [#47851501826](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/47851501826) passed four jobs and 106/106 tests. Broader acceptance and current-main reconciliation remain open.
+- **Safety:** export-only acquisition; no WhatsApp session scraping, private endpoints or cloud archive parsing. ZIP parsing is bounded; preview is read-only; original media remains inert until #41 is accepted.
+- **#42:** keep gated on #40/#41 and the stable #53 source-message contract.
+
 
 ## Other open work
 
