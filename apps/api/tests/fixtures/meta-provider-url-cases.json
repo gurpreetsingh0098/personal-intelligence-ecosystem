@@ -114,8 +114,8 @@
       "input": "https://www.threads.com/@bad%2Fuser/post/DWjTI0cgH5O"
     },
     {
-      "name": "Threads invalid post ID",
-      "input": "https://www.threads.com/@username/post/short"
+      "name": "Threads shortcode below minimum length",
+      "input": "https://www.threads.com/@username/post/abc"
     },
     {
       "name": "Threads extra path segment",
