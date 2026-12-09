@@ -1,4 +1,6 @@
 import type { CaptureResultDto, CreateCaptureInput } from "@pie/contracts/capture";
+import type { TimelineResponseDto, TimelineMediaFilter } from "@pie/contracts/timeline";
+import { timelineResponseSchema } from "@pie/contracts/timeline";
 import type {
   WhatsAppImportCommitResponseDto,
   WhatsAppImportPreviewResponseDto,
@@ -100,6 +102,32 @@ export interface InboxQuery {
   kind?: "link" | "text";
   limit?: number;
   offset?: number;
+}
+
+export interface TimelineRequest {
+  page?: number;
+  limit?: number;
+  query?: string;
+  platform?: string;
+  mediaType?: TimelineMediaFilter;
+  from?: string;
+  to?: string;
+}
+
+export function getTimeline(
+  options: TimelineRequest = {},
+  signal?: AbortSignal,
+): Promise<TimelineResponseDto> {
+  const params = new URLSearchParams({
+    page: String(options.page ?? 1),
+    limit: String(options.limit ?? 24),
+    mediaType: options.mediaType ?? "all",
+  });
+  if (options.query?.trim()) params.set("query", options.query.trim());
+  if (options.platform) params.set("platform", options.platform);
+  if (options.from) params.set("from", options.from);
+  if (options.to) params.set("to", options.to);
+  return request(`/api/timeline?${params.toString()}`, timelineResponseSchema, { signal });
 }
 
 export function getInbox(options: InboxQuery = {}, signal?: AbortSignal): Promise<InboxResponseDto> {

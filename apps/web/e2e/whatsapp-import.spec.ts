@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
+test.use({ timezoneId: "Asia/Kolkata" });
+
 interface InboxSnapshot {
   total: number;
   ids: string[];
@@ -109,4 +111,78 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
   await importedMessage.click();
   await expect(page.getByRole("heading", { name: "Source history" })).toBeVisible();
   await expect(page.getByText("From Asha")).toBeVisible();
+
+  await page.getByRole("button", { name: /Timeline/ }).click();
+  await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
+  const messageGroup = page
+    .locator(".timeline-group")
+    .filter({ hasText: conversationLabel })
+    .filter({ hasText: "Happy New Year 🎉" });
+  await expect(messageGroup).toBeVisible();
+  await expect(page.locator(".timeline-day-header").filter({ hasText: "December 31, 2025" })).toBeVisible();
+  await expect(page.locator(".timeline-day-header").filter({ hasText: "January 1, 2026" })).toBeVisible();
+  await expect(
+    messageGroup.locator(".timeline-group-header").getByRole("heading", { name: "Asha" }),
+  ).toBeVisible();
+  await expect(messageGroup.locator(".timeline-message-text")).toContainText("Happy New Year 🎉");
+  await expect(messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ })).toBeVisible();
+
+  const wallGroupCount = await page.locator(".timeline-wall .timeline-group").count();
+  const wallCardCount = await page.locator(".timeline-wall .timeline-card").count();
+  await page.getByRole("button", { name: /List/ }).click();
+  await expect(page.locator(".timeline-list").first()).toBeVisible();
+  await expect(page.locator(".timeline-list .timeline-group")).toHaveCount(wallGroupCount);
+  await expect(page.locator(".timeline-list .timeline-card")).toHaveCount(wallCardCount);
+  await page.getByRole("button", { name: /Wall/ }).click();
+  await expect(page.locator(".timeline-wall").first()).toBeVisible();
+  await expect(page.locator(".timeline-wall .timeline-group")).toHaveCount(wallGroupCount);
+  await expect(page.locator(".timeline-wall .timeline-card")).toHaveCount(wallCardCount);
+
+  await messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ }).click();
+  const timelineDetail = page.getByRole("dialog", { name: "WhatsApp message — Asha" });
+  await expect(timelineDetail).toBeVisible();
+  const sourceDate = timelineDetail.locator(".timeline-detail-header > div > p").last();
+  await expect(sourceDate).toContainText("9:41 PM");
+  await expect(sourceDate).toContainText("timezone not provided");
+  const originalSourceMessage = timelineDetail.getByRole("region", { name: "Original source message" });
+  await expect(originalSourceMessage.getByText("Happy New Year 🎉", { exact: true })).toBeVisible();
+  await expect(timelineDetail.locator(".timeline-detail-text")).toHaveCount(0);
+  const closeTimelineDetail = timelineDetail.getByRole("button", { name: "Close Timeline detail" });
+  await expect(closeTimelineDetail).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(closeTimelineDetail).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(timelineDetail).toHaveCount(0);
+  await expect(messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ })).toBeFocused();
+
+  const viewports = [
+    { name: "desktop", width: 1440, height: 900 },
+    { name: "tablet", width: 768, height: 1024 },
+    { name: "mobile", width: 390, height: 844 },
+  ];
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await expect(page.getByRole("button", { name: /Timeline/ })).toBeVisible();
+    await expect(page.locator(".timeline-workspace")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      `Timeline should not overflow horizontally at ${viewport.name} width (${viewport.width}px).`,
+    ).toBe(true);
+  }
+
+  await page
+    .locator(".timeline-wall .timeline-group")
+    .filter({ hasText: conversationLabel })
+    .locator(".timeline-card")
+    .filter({ hasText: "Happy New Year 🎉" })
+    .getByRole("button")
+    .click();
+  const mobileDetail = page.getByRole("dialog", { name: "WhatsApp message — Asha" });
+  await expect(mobileDetail).toBeVisible();
+  const mobileDialogBounds = await mobileDetail.boundingBox();
+  if (!mobileDialogBounds) throw new Error("Timeline detail dialog has no visible bounds.");
+  expect(mobileDialogBounds.x).toBeGreaterThanOrEqual(0);
+  expect(mobileDialogBounds.x + mobileDialogBounds.width).toBeLessThanOrEqual(391);
+  await page.keyboard.press("Escape");
+  await expect(mobileDetail).toHaveCount(0);
 });
