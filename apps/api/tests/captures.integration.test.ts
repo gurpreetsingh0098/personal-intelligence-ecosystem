@@ -3300,3 +3300,127 @@ describe("Creator collections API", () => {
     ).toHaveLength(0);
   });
 });
+
+
+describe("GET /api/timeline", () => {
+  it("groups WhatsApp messages with ordered links and sorts by source time rather than import time", async () => {
+    const ingestedAt = new Date("2026-12-09T08:00:00.000Z");
+    const sourceAt = new Date("2026-12-03T14:30:00.000Z");
+    const messageId = randomUUID();
+    const batchId = randomUUID();
+    const rootId = randomUUID();
+    const firstLinkId = randomUUID();
+    const secondLinkId = randomUUID();
+    const genericId = randomUUID();
+    const unknownId = randomUUID();
+    const unknownBatchId = randomUUID();
+
+    async function addContent(id: string, kind: "link" | "text", title: string, rawText: string | null, url: string | null) {
+      await db.insertInto("content_items").values({
+        id, kind, status: "received", title, summary: null, raw_text: rawText,
+        canonical_url: url,
+        canonical_url_hash: url ? createHash("sha256").update(url).digest("hex") : null,
+        created_at: ingestedAt, updated_at: ingestedAt,
+      }).execute();
+    }
+
+    await addContent(rootId, "text", "WhatsApp message from Asha", "Design references for the new landing page.", null);
+    await addContent(firstLinkId, "link", "First design reference", null, "https://example.com/first-design");
+    await addContent(secondLinkId, "link", "Second design reference", null, "https://example.com/second-design");
+    await db.insertInto("whatsapp_import_batches").values({
+      id: batchId, container_content_id: rootId,
+      source_sha256: createHash("sha256").update("timeline-source").digest("hex"),
+      source_identity_sha256: createHash("sha256").update("timeline-identity").digest("hex"),
+      source_format: "text", source_filename: "WhatsApp Chat with Design Team.txt",
+      conversation_label: "Design Team", source_byte_size: 128, raw_export_text: "sanitized",
+      message_count: 1, url_count: 2, attachment_count: 0, duplicate_message_count: 0,
+      status: "complete", created_at: ingestedAt, completed_at: ingestedAt,
+    }).execute();
+    await db.insertInto("whatsapp_source_messages").values({
+      id: messageId, batch_id: batchId, content_id: rootId, sequence_no: 0,
+      raw_timestamp: "12/3/2026, 2:30 PM", source_message_at: sourceAt,
+      timestamp_confidence: "unambiguous-local", sender_label: "Asha", message_type: "user",
+      fingerprint: createHash("sha256").update("timeline-message-fingerprint").digest("hex"),
+      ingested_at: ingestedAt,
+    }).execute();
+    await db.insertInto("whatsapp_source_message_links").values([
+      { id: randomUUID(), source_message_id: messageId, content_id: firstLinkId, position: 0, submitted_url: "https://example.com/first-design", text_offset: 0, created_at: ingestedAt },
+      { id: randomUUID(), source_message_id: messageId, content_id: secondLinkId, position: 1, submitted_url: "https://example.com/second-design", text_offset: 32, created_at: ingestedAt },
+    ]).execute();
+    await db.insertInto("source_records").values([
+      { id: randomUUID(), content_id: firstLinkId, platform: "whatsapp", original_url: "https://example.com/first-design", integration: "whatsapp_export", external_message_id: "timeline:link:0", sender_label: "Asha", captured_at: ingestedAt, idempotency_key: null, request_hash: null },
+      { id: randomUUID(), content_id: secondLinkId, platform: "whatsapp", original_url: "https://example.com/second-design", integration: "whatsapp_export", external_message_id: "timeline:link:1", sender_label: "Asha", captured_at: ingestedAt, idempotency_key: null, request_hash: null },
+    ]).execute();
+
+    const originalAssetId = randomUUID();
+    const previewAssetId = randomUUID();
+    await db.insertInto("assets").values([
+      { id: originalAssetId, content_id: firstLinkId, role: "original", storage_key: "objects/sha256/aa/timeline-original", original_filename: "design.png", media_type: "image/png", byte_size: 128, sha256: "a".repeat(64), created_at: ingestedAt },
+      { id: previewAssetId, content_id: firstLinkId, role: "preview", storage_key: "objects/sha256/bb/timeline-preview", original_filename: "design-preview.jpg", media_type: "image/jpeg", byte_size: 64, sha256: "b".repeat(64), created_at: ingestedAt },
+    ]).execute();
+    await db.insertInto("asset_media").values({
+      id: randomUUID(), content_id: firstLinkId, original_asset_id: originalAssetId, preview_asset_id: previewAssetId,
+      media_kind: "image", processing_status: "ready", detected_media_type: "image/png",
+      width: 800, height: 600, duration_ms: null, codec: null, sort_order: 0,
+      created_at: ingestedAt, updated_at: ingestedAt,
+    }).execute();
+
+    await addContent(genericId, "link", "Independently saved article", null, "https://example.org/article");
+    await db.insertInto("source_records").values({
+      id: randomUUID(), content_id: genericId, platform: "web", original_url: "https://example.org/article",
+      integration: null, external_message_id: null, sender_label: null,
+      captured_at: new Date("2026-12-02T09:00:00.000Z"), idempotency_key: null, request_hash: null,
+    }).execute();
+
+    await addContent(unknownId, "text", "WhatsApp message with unknown date", "Original date is uncertain.", null);
+    await db.insertInto("whatsapp_import_batches").values({
+      id: unknownBatchId, container_content_id: unknownId,
+      source_sha256: createHash("sha256").update("timeline-unknown-source").digest("hex"),
+      source_identity_sha256: createHash("sha256").update("timeline-unknown-identity").digest("hex"),
+      source_format: "text", source_filename: "WhatsApp Chat with Design Team.txt",
+      conversation_label: "Design Team", source_byte_size: 64, raw_export_text: "sanitized",
+      message_count: 1, url_count: 0, attachment_count: 0, duplicate_message_count: 0,
+      status: "complete", created_at: ingestedAt, completed_at: ingestedAt,
+    }).execute();
+    await db.insertInto("whatsapp_source_messages").values({
+      id: randomUUID(), batch_id: unknownBatchId, content_id: unknownId, sequence_no: 0,
+      raw_timestamp: "unknown locale", source_message_at: null, timestamp_confidence: "unknown",
+      sender_label: "Mina", message_type: "user",
+      fingerprint: createHash("sha256").update("timeline-unknown-fingerprint").digest("hex"),
+      ingested_at: new Date(ingestedAt.getTime() + 1_000),
+    }).execute();
+
+    const response = await request(app).get("/api/timeline").expect(200);
+    expect(response.body.pagination).toMatchObject({ page: 1, limit: 24, total: 3, totalPages: 1 });
+    expect(response.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId, genericId, unknownId]);
+    expect(response.body.groups[0]).toMatchObject({
+      type: "message", platform: "whatsapp", sourceAt: sourceAt.toISOString(),
+      ingestedAt: ingestedAt.toISOString(), conversationLabel: "Design Team",
+      message: { senderLabel: "Asha", rawTimestamp: "12/3/2026, 2:30 PM", sourceMessageAt: sourceAt.toISOString(), timestampConfidence: "unambiguous-local" },
+      totalCardCount: 3, hasMoreCards: false,
+    });
+    expect(response.body.groups[0].cards.map((card: { content: { id: string } }) => card.content.id)).toEqual([rootId, firstLinkId, secondLinkId]);
+    expect(response.body.groups[0].cards[2]).toMatchObject({ relationship: "link", position: 1, submittedUrl: "https://example.com/second-design" });
+    expect(response.body.groups[0].cards[1].mediaAssets).toMatchObject([{ mediaKind: "image", previewAssetId, processingStatus: "ready" }]);
+    expect(response.body.groups[2]).toMatchObject({ sourceAt: null, message: { timestampConfidence: "unknown", rawTimestamp: "unknown locale" } });
+
+    const whatsappOnly = await request(app).get("/api/timeline?platform=whatsapp").expect(200);
+    expect(whatsappOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId, unknownId]);
+    const imagesOnly = await request(app).get("/api/timeline?mediaType=image").expect(200);
+    expect(imagesOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
+    const dateWindow = await request(app).get("/api/timeline?from=2026-12-03&to=2026-12-03").expect(200);
+    expect(dateWindow.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
+    const search = await request(app).get("/api/timeline?q=Design").expect(200);
+    expect(search.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
+    const nextPage = await request(app).get("/api/timeline?page=2&limit=1").expect(200);
+    expect(nextPage.body.groups[0].id).toBe(genericId);
+    expect(nextPage.body.pagination).toMatchObject({ page: 2, limit: 1, total: 3, totalPages: 3 });
+  });
+
+  it("rejects invalid date ranges and requests over the bounded page size", async () => {
+    const range = await request(app).get("/api/timeline?from=2026-12-05&to=2026-12-01").expect(400);
+    expect(range.body.error.code).toBe("VALIDATION_ERROR");
+    const limit = await request(app).get("/api/timeline?limit=49").expect(400);
+    expect(limit.body.error.code).toBe("VALIDATION_ERROR");
+  });
+});
