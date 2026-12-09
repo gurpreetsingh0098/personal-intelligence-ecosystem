@@ -376,7 +376,9 @@ export async function getTimeline(
   ): TimelineCardDto {
     const id = item.id;
     return {
-      relationship, position, submittedUrl,
+      relationship,
+      position,
+      submittedUrl,
       content: itemDto(item),
       sources: (sourcesById.get(id) ?? []).map((s) => ({
         id: s.id,

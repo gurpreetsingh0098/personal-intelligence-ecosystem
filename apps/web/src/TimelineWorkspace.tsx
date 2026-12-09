@@ -61,8 +61,9 @@ function formatSourceDate(group: TimelineGroupDto): string {
       ? `Date not interpreted · ${group.message.rawTimestamp}`
       : "Source date unknown";
   const date = new Date(group.sourceAt);
-  return Number.isNaN(date.getTime()) ? "Source date unavailable" :
-    new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+  return Number.isNaN(date.getTime())
+    ? "Source date unavailable"
+    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 function formatImportDate(value: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
@@ -73,11 +74,7 @@ function cardPreview(card: TimelineCardDto): string {
   return card.content.summary ?? card.content.rawText ?? card.content.canonicalUrl ?? "Saved item";
 }
 function cardUrl(card: TimelineCardDto): string | null {
-  return (
-    card.content.canonicalUrl ??
-    card.sources.find((source) => source.originalUrl)?.originalUrl ??
-    null
-  );
+  return card.content.canonicalUrl ?? card.sources.find((source) => source.originalUrl)?.originalUrl ?? null;
 }
 function mediaPreview(card: TimelineCardDto) {
   for (const media of card.mediaAssets) {
@@ -132,9 +129,7 @@ export default function TimelineWorkspace() {
           .catch((requestError: unknown) => {
             if (abortError(requestError)) return;
             setError(
-              requestError instanceof Error
-                ? requestError.message
-                : "The Timeline could not be loaded.",
+              requestError instanceof Error ? requestError.message : "The Timeline could not be loaded.",
             );
             setState("error");
           });
@@ -274,7 +269,10 @@ export default function TimelineWorkspace() {
             type="date"
             value={from}
             max={to || undefined}
-            onChange={(event) => { setFrom(event.target.value); setPage(1); }}
+            onChange={(event) => {
+              setFrom(event.target.value);
+              setPage(1);
+            }}
           />
         </label>
         <label className="timeline-filter-field timeline-date-field">
@@ -283,7 +281,10 @@ export default function TimelineWorkspace() {
             type="date"
             value={to}
             min={from || undefined}
-            onChange={(event) => { setTo(event.target.value); setPage(1); }}
+            onChange={(event) => {
+              setTo(event.target.value);
+              setPage(1);
+            }}
           />
         </label>
         <button
@@ -312,7 +313,9 @@ export default function TimelineWorkspace() {
         </div>
       ) : state === "error" ? (
         <section className="timeline-state-card" role="alert">
-          <span className="timeline-state-symbol" aria-hidden="true">!</span>
+          <span className="timeline-state-symbol" aria-hidden="true">
+            !
+          </span>
           <h2>Timeline unavailable</h2>
           <p>{error}</p>
           <button
@@ -325,14 +328,12 @@ export default function TimelineWorkspace() {
         </section>
       ) : groups.length === 0 ? (
         <section className="timeline-state-card">
-          <span className="timeline-state-symbol" aria-hidden="true">⌕</span>
+          <span className="timeline-state-symbol" aria-hidden="true">
+            ⌕
+          </span>
           <h2>No matching timeline entries</h2>
           <p>Try broadening your search or clearing one of the filters.</p>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={clearFilters}
-          >
+          <button type="button" className="secondary-button" onClick={clearFilters}>
             Clear filters
           </button>
         </section>
@@ -342,37 +343,31 @@ export default function TimelineWorkspace() {
             <article className="timeline-group" key={group.id}>
               <header className="timeline-group-header">
                 <div className="timeline-group-heading">
-                  <span
-                    className={`timeline-platform-mark platform-${group.platform}`}
-                    aria-hidden="true"
-                  >
+                  <span className={`timeline-platform-mark platform-${group.platform}`} aria-hidden="true">
                     {group.platform === "whatsapp" ? "W" : group.platform === "web" ? "↗" : "•"}
                   </span>
                   <div>
                     <p className="timeline-group-source">
                       {group.type === "message"
-                        ? group.conversationLabel ?? "WhatsApp conversation"
+                        ? (group.conversationLabel ?? "WhatsApp conversation")
                         : platformName(group.platform)}
                     </p>
                     <h2>
                       {group.type === "message"
-                        ? group.message?.senderLabel ?? "Unknown sender"
+                        ? (group.message?.senderLabel ?? "Unknown sender")
                         : group.cards[0]?.content.title}
                     </h2>
                   </div>
                 </div>
-                <time
-                  dateTime={group.sourceAt ?? undefined}
-                  className={group.sourceAt ? "" : "date-unknown"}
-                >
+                <time dateTime={group.sourceAt ?? undefined} className={group.sourceAt ? "" : "date-unknown"}>
                   {formatSourceDate(group)}
                 </time>
               </header>
               {group.message ? <p className="timeline-message-text">{group.message.text}</p> : null}
               {!group.sourceAt && group.type === "message" ? (
                 <p className="timeline-undated-note">
-                  Original time is uncertain. Imported {formatImportDate(group.ingestedAt)}; import time
-                  is not used for chronology.
+                  Original time is uncertain. Imported {formatImportDate(group.ingestedAt)}; import time is
+                  not used for chronology.
                 </p>
               ) : null}
               <div className="timeline-card-grid">
@@ -385,8 +380,8 @@ export default function TimelineWorkspace() {
                 ))}
                 {group.hasMoreCards ? (
                   <p className="timeline-more-cards">
-                    {group.totalCardCount - group.cards.length} additional linked items are grouped
-                    under this message.
+                    {group.totalCardCount - group.cards.length} additional linked items are grouped under this
+                    message.
                   </p>
                 ) : null}
               </div>
@@ -405,7 +400,9 @@ export default function TimelineWorkspace() {
           >
             ← Previous
           </button>
-          <span>Page {pagination.page} of {pagination.totalPages}</span>
+          <span>
+            Page {pagination.page} of {pagination.totalPages}
+          </span>
           <button
             type="button"
             className="secondary-button"
@@ -462,10 +459,7 @@ export default function TimelineWorkspace() {
             ) : null}
             <div className="timeline-detail-body">
               {selected.card.mediaAssets.length ? (
-                <LocalMediaGallery
-                  mediaAssets={selected.card.mediaAssets}
-                  assets={selected.card.assets}
-                />
+                <LocalMediaGallery mediaAssets={selected.card.mediaAssets} assets={selected.card.assets} />
               ) : null}
               {selected.card.content.summary ? (
                 <p className="timeline-detail-summary">{selected.card.content.summary}</p>
@@ -502,12 +496,14 @@ export default function TimelineWorkspace() {
               {selected.card.sources.length ? (
                 <section className="timeline-detail-section">
                   <h3>Source history</h3>
-                  <ul>{selected.card.sources.map((source) => (
+                  <ul>
+                  {selected.card.sources.map((source) => (
                     <li key={source.id}>
                       <strong>{platformName(source.platform)}</strong>
                       <span>{source.senderLabel ?? source.integration ?? "Original capture"}</span>
                     </li>
-                  ))}</ul>
+                  ))}
+                </ul>
                 </section>
               ) : null}
               {selected.card.creatorAttributions.length ? (
