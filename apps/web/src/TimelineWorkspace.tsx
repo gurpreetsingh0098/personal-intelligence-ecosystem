@@ -55,11 +55,38 @@ function itemKind(value: string): string {
     )[value] ?? "Item"
   );
 }
+function parseLocalWallClock(value: string): Date | null {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})\\.(\\d{3})$/.exec(value);
+  if (!match) return null;
+  const [year, month, day, hour, minute, second, millisecond] = match.slice(1).map(Number);
+  if (
+    year === undefined || month === undefined || day === undefined ||
+    hour === undefined || minute === undefined || second === undefined || millisecond === undefined
+  ) return null;
+  const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second, millisecond));
+  if (
+    date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day || date.getUTCHours() !== hour ||
+    date.getUTCMinutes() !== minute || date.getUTCSeconds() !== second
+  ) return null;
+  return date;
+}
+
 function formatSourceDate(group: TimelineGroupDto): string {
   if (!group.sourceAt)
     return group.message?.rawTimestamp
       ? `Date not interpreted · ${group.message.rawTimestamp}`
       : "Source date unknown";
+  if (group.type === "message") {
+    const date = parseLocalWallClock(group.sourceAt);
+    return date
+      ? `${new Intl.DateTimeFormat(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "UTC",
+        }).format(date)} · source local time (timezone not provided)`
+      : "Source date unavailable";
+  }
   const date = new Date(group.sourceAt);
   return Number.isNaN(date.getTime())
     ? "Source date unavailable"

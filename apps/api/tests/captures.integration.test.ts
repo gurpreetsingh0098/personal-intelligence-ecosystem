@@ -3313,6 +3313,8 @@ describe("GET /api/timeline", () => {
     const genericId = randomUUID();
     const unknownId = randomUUID();
     const unknownMessageId = randomUUID();
+    const secondUnknownId = randomUUID();
+    const secondUnknownMessageId = randomUUID();
     const deletedLinkId = randomUUID();
     const unknownBatchId = randomUUID();
 
@@ -3518,6 +3520,13 @@ describe("GET /api/timeline", () => {
       "Original date is uncertain.",
       null,
     );
+    await addContent(
+      secondUnknownId,
+      "text",
+      "Second WhatsApp message with unknown date",
+      "This message follows the first in the source export.",
+      null,
+    );
     await addContent(deletedLinkId, "link", "Deleted linked item", null, "https://example.com/deleted");
     await db
       .updateTable("content_items")
@@ -3536,7 +3545,7 @@ describe("GET /api/timeline", () => {
         conversation_label: "Design Team",
         source_byte_size: 64,
         raw_export_text: "sanitized",
-        message_count: 1,
+        message_count: 2,
         url_count: 0,
         attachment_count: 0,
         duplicate_message_count: 0,
@@ -3562,6 +3571,24 @@ describe("GET /api/timeline", () => {
       })
       .execute();
     await db
+      .insertInto("whatsapp_source_messages")
+      .values({
+        id: secondUnknownMessageId,
+        batch_id: unknownBatchId,
+        content_id: secondUnknownId,
+        sequence_no: 1,
+        raw_timestamp: "second unknown locale",
+        source_message_at: null,
+        timestamp_confidence: "unknown",
+        sender_label: "Ravi",
+        message_type: "user",
+        fingerprint: createHash("sha256")
+          .update("timeline-second-unknown-fingerprint")
+          .digest("hex"),
+        ingested_at: new Date(ingestedAt.getTime() + 1_000),
+      })
+      .execute();
+    await db
       .insertInto("whatsapp_source_message_links")
       .values({
         id: randomUUID(),
@@ -3575,22 +3602,23 @@ describe("GET /api/timeline", () => {
       .execute();
 
     const response = await request(app).get("/api/timeline").expect(200);
-    expect(response.body.pagination).toMatchObject({ page: 1, limit: 24, total: 3, totalPages: 1 });
+    expect(response.body.pagination).toMatchObject({ page: 1, limit: 24, total: 4, totalPages: 1 });
     expect(response.body.groups.map((group: { id: string }) => group.id)).toEqual([
       messageId,
       genericId,
       unknownMessageId,
+      secondUnknownMessageId,
     ]);
     expect(response.body.groups[0]).toMatchObject({
       type: "message",
       platform: "whatsapp",
-      sourceAt: sourceAt.toISOString(),
+      sourceAt: "2026-12-03T14:30:00.000",
       ingestedAt: ingestedAt.toISOString(),
       conversationLabel: "Design Team",
       message: {
         senderLabel: "Asha",
         rawTimestamp: "12/3/2026, 2:30 PM",
-        sourceMessageAt: sourceAt.toISOString(),
+        sourceMessageAt: "2026-12-03T14:30:00.000",
         timestampConfidence: "unambiguous-local",
       },
       totalCardCount: 3,
@@ -3612,11 +3640,17 @@ describe("GET /api/timeline", () => {
       message: { timestampConfidence: "unknown", rawTimestamp: "unknown locale" },
     });
     expect(response.body.groups[2].cards[0].content.id).toBe(unknownId);
+    expect(response.body.groups[3]).toMatchObject({
+      sourceAt: null,
+      message: { timestampConfidence: "unknown", rawTimestamp: "second unknown locale" },
+    });
+    expect(response.body.groups[3].cards[0].content.id).toBe(secondUnknownId);
 
     const whatsappOnly = await request(app).get("/api/timeline?platform=whatsapp").expect(200);
     expect(whatsappOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([
       messageId,
       unknownMessageId,
+      secondUnknownMessageId,
     ]);
     const imagesOnly = await request(app).get("/api/timeline?mediaType=image").expect(200);
     expect(imagesOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
@@ -3628,7 +3662,7 @@ describe("GET /api/timeline", () => {
     expect(search.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
     const nextPage = await request(app).get("/api/timeline?page=2&limit=1").expect(200);
     expect(nextPage.body.groups[0].id).toBe(genericId);
-    expect(nextPage.body.pagination).toMatchObject({ page: 2, limit: 1, total: 3, totalPages: 3 });
+    expect(nextPage.body.pagination).toMatchObject({ page: 2, limit: 1, total: 4, totalPages: 4 });
   });
 
   it("rejects invalid date ranges and requests over the bounded page size", async () => {

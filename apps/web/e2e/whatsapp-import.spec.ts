@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
+test.use({ timezoneId: "Asia/Kolkata" });
+
 interface InboxSnapshot {
   total: number;
   ids: string[];
@@ -133,6 +135,9 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
   await messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ }).click();
   const timelineDetail = page.getByRole("dialog", { name: "WhatsApp message — Asha" });
   await expect(timelineDetail).toBeVisible();
+  const sourceDate = timelineDetail.locator(".timeline-detail-header > div > p").last();
+  await expect(sourceDate).toContainText("9:41 PM");
+  await expect(sourceDate).toContainText("timezone not provided");
   await expect(timelineDetail.getByText("Happy New Year 🎉", { exact: true })).toBeVisible();
   const closeTimelineDetail = timelineDetail.getByRole("button", { name: "Close Timeline detail" });
   await expect(closeTimelineDetail).toBeFocused();

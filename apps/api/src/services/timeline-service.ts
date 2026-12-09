@@ -16,6 +16,7 @@ interface EntryRow {
   platform: TimelineGroupDto["platform"];
   source_at: Date | string | null;
   ingested_at: Date | string;
+  source_sequence: number | null;
   conversation_label: string | null;
   sender_label: string | null;
   raw_timestamp: string | null;
@@ -52,6 +53,23 @@ function iso(value: Date | string | null): string | null {
   if (value === null) return null;
   const date = asDate(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/**
+ * WhatsApp exports contain local wall-clock timestamps without a timezone.
+ * mysql2 parses DATETIME as a Date using the pool's UTC setting, so use UTC
+ * accessors to preserve those stored clock fields without claiming they are UTC.
+ */
+function localWallClock(value: Date | string | null): string | null {
+  if (value === null) return null;
+  if (typeof value === "string") {
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?$/.exec(value.trim());
+    if (!match) return null;
+    return `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:${match[6]}.${(match[7] ?? "0").padEnd(3, "0")}`;
+  }
+  if (Number.isNaN(value.getTime())) return null;
+  const pad = (part: number, size = 2) => String(part).padStart(size, "0");
+  return `${pad(value.getUTCFullYear(), 4)}-${pad(value.getUTCMonth() + 1)}-${pad(value.getUTCDate())}T${pad(value.getUTCHours())}:${pad(value.getUTCMinutes())}:${pad(value.getUTCSeconds())}.${pad(value.getUTCMilliseconds(), 3)}`;
 }
 function itemDto(row: {
   id: string;
@@ -188,6 +206,7 @@ export async function getTimeline(
         'whatsapp' AS platform,
         m.source_message_at AS source_at,
         m.ingested_at AS ingested_at,
+        m.sequence_no AS source_sequence,
         b.conversation_label AS conversation_label,
         m.sender_label AS sender_label,
         m.raw_timestamp AS raw_timestamp,
@@ -213,6 +232,7 @@ export async function getTimeline(
         COALESCE(latest.platform, 'manual') AS platform,
         COALESCE(latest.captured_at, c.created_at) AS source_at,
         c.created_at AS ingested_at,
+        NULL AS source_sequence,
         NULL AS conversation_label,
         latest.sender_label AS sender_label,
         NULL AS raw_timestamp,
@@ -262,6 +282,8 @@ export async function getTimeline(
       (entries.source_at IS NULL) ASC,
       entries.source_at DESC,
       entries.ingested_at DESC,
+      entries.conversation_label ASC,
+      entries.source_sequence ASC,
       entries.entry_id DESC
     LIMIT ${options.limit} OFFSET ${offset}
   `.execute(db);
@@ -470,7 +492,7 @@ export async function getTimeline(
       id: entry.entry_id,
       type: "message",
       platform: "whatsapp",
-      sourceAt: iso(entry.source_at),
+      sourceAt: localWallClock(entry.source_at),
       ingestedAt: asDate(entry.ingested_at).toISOString(),
       conversationLabel: entry.conversation_label,
       message: {
@@ -478,7 +500,7 @@ export async function getTimeline(
         senderLabel: entry.sender_label,
         text: entry.root_raw_text ?? "",
         rawTimestamp: entry.raw_timestamp,
-        sourceMessageAt: iso(entry.source_at),
+        sourceMessageAt: localWallClock(entry.source_at),
         timestampConfidence: entry.timestamp_confidence ?? "unknown",
       },
       cards: [

@@ -9,6 +9,10 @@ import {
 import { creatorAttributionSchema } from "./creator.js";
 
 export const timelineMediaFilterSchema = z.enum(["all", "image", "video", "file", "link", "text"]);
+const timelineLocalWallClockSchema = z
+  .string()
+  .regex(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}$/);
+const timelineSourceDateTimeSchema = z.union([z.iso.datetime(), timelineLocalWallClockSchema]);
 export const timelineQuerySchema = z
   .object({
     page: z.coerce.number().int().min(1).max(10_000).default(1),
@@ -44,14 +48,14 @@ export const timelineMessageSchema = z.object({
   senderLabel: z.string().nullable(),
   text: z.string(),
   rawTimestamp: z.string().nullable(),
-  sourceMessageAt: z.iso.datetime().nullable(),
+  sourceMessageAt: timelineLocalWallClockSchema.nullable(),
   timestampConfidence: z.enum(["unambiguous-local", "ambiguous", "invalid", "unknown"]),
 });
 export const timelineGroupSchema = z.object({
   id: z.uuid(),
   type: z.enum(["message", "content"]),
   platform: contentPlatformSchema,
-  sourceAt: z.iso.datetime().nullable(),
+  sourceAt: timelineSourceDateTimeSchema.nullable(),
   ingestedAt: z.iso.datetime(),
   conversationLabel: z.string().nullable(),
   message: timelineMessageSchema.nullable(),
