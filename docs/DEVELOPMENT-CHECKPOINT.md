@@ -10,31 +10,23 @@
 
 ## Active task guard
 
-- **Agent execution:** COMPLETE — issue #53 WhatsApp export import is implementation-complete and verified on the exact code head. PR #59 remains OPEN / DRAFT and unmerged. There is no active code-editing process.
-- **Completed scope:** preserve the existing parser, archive safety, message/source contracts, ordered links, conversation identity, idempotency and retryable attachment writes; reconcile with current #41 safe-media and #37 Playwright foundations; add import-specific browser acceptance; run full exact-head CI and perform the author-side diff/spec/security review.
-- **Branch / PR:** `feature/53-whatsapp-export-import` / [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59), OPEN / DRAFT, targeting `main`.
-- **Current verified code head:** `256befc5c09ff14a5a58ac9701f91d54adf12f2c`. The branch is clean and mergeable, 0 commits behind current main, with 32 changed files in the main-to-feature diff.
-- **Reconciliation:** `96541461ba36fd9a36def4799e61fbb6f28babc2` is a two-parent merge of the mainline media/Playwright foundations and the existing WhatsApp importer branch. Follow-up implementation fixes are in `256befc5c09ff14a5a58ac9701f91d54adf12f2c`.
-- **Exact-head CI:** [run #48236015036](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48236015036) completed SUCCESS on `256befc5c09ff14a5a58ac9701f91d54adf12f2c`; all five required jobs passed:
-  - TypeScript / Biome lint-format / API-web-contract typechecks and builds: PASS.
-  - MariaDB/API Vitest: **113/113 tests across five files**: PASS.
-  - Python processor Ruff/tests: PASS.
-  - Windows AssetStore filesystem regressions: PASS.
-  - Docker Compose build, migrations/readiness, web/API smoke, media derivative path and paired MariaDB + asset-volume backup/restore: PASS.
-  - Isolated Playwright: **9/9 browser tests passed**, including `apps/web/e2e/whatsapp-import.spec.ts` (read-only preview, explicit commit and source-sender provenance).
-- **Author-side review:** inspected all 32 paths in the main-to-feature diff, migrations 011/012 and their down-migration behavior, archive path/symlink/size/ratio/time limits, preview vs explicit commit, idempotency races, attachment retry/visibility boundary, browser flow and regression tests. No outstanding PR comments or reviews were returned. Filesystem AssetStore writes and MariaDB remain explicitly documented as separate persistence boundaries, not a fictitious cross-system transaction.
-- **Issue state:** #53 acceptance criteria are all checked and verified; issue remains OPEN until PR #59 merges. The issue and PR descriptions record the exact code-head evidence and the checkpoint-only sync.
-- **Next action:** read back the exact documentation-head Actions run for `e6a8500e085556a2f726dc4abfd325fc8de0a86f`. Once all checks pass, refresh the final PR/issue evidence, mark PR #59 ready, then enable GitHub auto-merge. Do not use an immediate merge if auto-merge rejects because no requirement is pending; ask the owner in that case.
-- **Parallelism:** repository inspections were executed concurrently. No agent-delegation/subagent tool is available in this session; no multi-agent execution is claimed.
-- **In-flight work:** none. Any documentation-only checkpoint commit must be reconciled by exact ref/commit/Actions readback before state is changed.
+- **Agent execution:** IN PROGRESS — issue #42 Visual Timeline. This is the single active PIE implementation work unit.
+- **Scope:** media-aware bounded API; message-bundle grouping using the merged #53 source-message contract; source-time chronology with uncertainty retained; Wall/List views; composable platform/media/date/search filters; stable page pagination; responsive card detail/lightbox with media, source and creator provenance; tests and browser evidence.
+- **Branch / PR:** `feature/42-visual-timeline` / PR not created yet; base is `main`.
+- **Base commit:** `77aa9830a9db9d4e74ce2f06bf841975fd4cb7e4` (merge PR #59).
+- **Main post-merge CI:** [run #48237900185](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48237900185) was IN PROGRESS at task start; reconcile exact-main CI before completion.
+- **Dependencies:** #41 safe media (PR #47) and #37 Playwright infrastructure (PR #66) are merged. #53 source-message import is merged via PR #59; issue #53 is CLOSED. No #42 prerequisite remains blocked.
+- **Reuse decision:** no new masonry/virtualization dependency initially. The API and UI use bounded page-based pagination (max 48 entries/page), so DOM and detail queries stay bounded per request. Reviewed MIT candidates `@virtuoso.dev/masonry@1.4.3` and `masonic@4.1.0`; defer until an npm/Node 24 lockfile regeneration can be run, rather than hand-editing `package-lock.json`. Existing CSS columns supply the first responsive masonry layout; semantic DOM order and accessible List mode remain canonical.
+- **Agent parallelism:** no subagent/delegation runtime is exposed in this session. Independent repository inspections were run concurrently; no multi-agent execution is claimed. Keep #39/#54 and #43/#44 out of this branch because their dependency/file contracts overlap or are intentionally gated behind #42.
+- **In-flight work:** issue and checkpoint reconciliation committed on this branch; code changes not yet committed.
+- **Next action:** implement shared Timeline Zod contracts, batched API service/route, responsive TimelineWorkspace, API integration tests and isolated Playwright scenarios; inspect exact-head CI; perform full diff/query/security/accessibility review.
 
 ## Repository snapshot
 
 - **Snapshot date:** 2026-12-09.
 - **Repository:** `gurpreetsingh0098/personal-intelligence-ecosystem`.
 - **Default branch:** `main`.
-- **Observed main head at reconciliation:** `16474bf42363c73ee388ff6799f00442c201d924` (PR #47 safe-media merge).
-- **PR #59 verified code head:** `256befc5c09ff14a5a58ac9701f91d54adf12f2c`; exact-head CI #48236015036 passed all five required jobs. The checkpoint synchronization below creates a documentation-only follow-up commit, which must receive its own exact-head CI readback before PR readiness.
+- **Current observed main head:** `77aa9830a9db9d4e74ce2f06bf841975fd4cb7e4` (PR #59 merged).
 - **Project boundary:** this checkpoint applies only to PIE, not Folio / Local Design Library.
 
 ## Reconciled delivery state
@@ -59,14 +51,14 @@
 
 ### #52 / #53 — WhatsApp-first capture-to-visual library
 
-- **Epic #52 and issues #53/#54/#55:** OPEN at this snapshot; #53 is acceptance-complete but remains open until its PR merges; #54 is P0; #55 P1.
+- **Epic #52:** OPEN. Issue #53 is CLOSED after PR #59 merged; #54 remains P0 and #55 P1.
 - **Canonical plan:** [PR #56](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/56), merged as `5182fbd43f23fb299b22ff2533c4a6a3d63f8aaf`. Specification, ADR 0017/0018 and Superpowers implementation plan are in the repository.
-- **#53 status:** **VERIFIED — NOT MERGED**. [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59) contains the archive parser, source-message persistence, conversation identity correction, UI, archive-reader helper and browser acceptance. It targets `main`, is clean/mergeable and 0 commits behind at code head `256befc5c09ff14a5a58ac9701f91d54adf12f2c`.
+- **#53 status:** **MERGED — VERIFIED**. [PR #59](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/59) merged to main on 2026-12-09 as `77aa9830a9db9d4e74ce2f06bf841975fd4cb7e4`; issue #53 is CLOSED.
 - **Exact-head evidence:** [CI #48236015036](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48236015036) passed all five jobs on the code head. API/MariaDB suite **113/113**; isolated Playwright **9/9**, including preview-read-only, explicit import, Inbox visibility and source sender history; Python Ruff/tests, Windows AssetStore and Docker Compose full smoke/paired backup-restore all PASS.
 - **Domain behavior:** preserve raw message bodies/order, original source timestamp separately from ingestion time, display-only sender labels, ordered URLs linked to source messages, attachment provenance and conversation-scoped deterministic idempotency. Preview is read-only; commit is explicit. Incomplete attachment batches remain retryable and hidden until completion.
 - **Import safety:** export-first only; no WhatsApp login/session scraping, private endpoints, cloud archive parsing, link/media fetching or background account monitoring. ZIP parsing is bounded by archive bytes, entry count, expanded bytes, entry size, compression ratio, path depth and processing time; traversal, symlinks, encryption, duplicate paths and unsupported compression are rejected. Imported originals remain inert and are routed through the accepted local-media path only for processing.
 - **Persistence boundary:** batch/message/link/source metadata are transacted in MariaDB; AssetStore filesystem writes are a separate persistence boundary with content-addressed checks and retryable recovery. Do not claim cross-system atomicity.
-- **Remaining acceptance:** none. The issue remains OPEN only while PR #59 is unmerged; add `Closes #53` to its PR body so GitHub closes it after merge.
+- **Acceptance:** all #53 criteria are met; 113/113 API tests, 9/9 Playwright tests, Python, Windows AssetStore and full Docker/paired restore checks passed on pre-merge code head `256befc5c09ff14a5a58ac9701f91d54adf12f2c` in CI #48236015036; the PR merged with `Closes #53`.
 - **Dependency boundary:** #41 media and #37 Playwright foundations are merged and accepted. Do not duplicate #39 durable Activity/job work, #42 Timeline or #54 AI execution in this task.
 
 ### #39 — Durable Activity/job lifecycle
@@ -77,7 +69,7 @@
 ### #42 — Visual Timeline wall/list
 
 - **Issue:** [#42](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/42), OPEN / P0.
-- **Next product milestone after #53:** build on accepted #41 media and #53 message envelope. Keep Wall/List on the existing Inbox/content model; chronology must use original source-message time, not import time. Use bounded queries and prove no N+1 access.
+- **Next product milestone after #53:** **IN PROGRESS** on branch `feature/42-visual-timeline`. Build on accepted #41 media and #53 message envelopes. Keep Wall/List on the existing Inbox/content model; chronology must use original source-message time, not import time. Use bounded queries and prove no N+1 access.
 
 ### #43 / #44 — Official provider adapters
 
