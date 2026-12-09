@@ -10,7 +10,9 @@ export function createTimelineRouter(db: Kysely<DatabaseSchema>): Router {
   router.get("/", async (request: Request, response: Response) => {
     const parsed = timelineQuerySchema.safeParse(request.query);
     if (!parsed.success) {
-      response.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Timeline query is invalid." } });
+      response
+        .status(400)
+        .json({ error: { code: "VALIDATION_ERROR", message: "Timeline query is invalid." } });
       return;
     }
     response.status(200).json(timelineResponseSchema.parse(await getTimeline(db, parsed.data)));

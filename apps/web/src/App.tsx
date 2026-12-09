@@ -97,7 +97,9 @@ function platformLabel(platform: string): string {
 }
 
 export default function App() {
-  const [activeWorkspace, setActiveWorkspace] = useState<"inbox" | "timeline" | "creators" | "trash">("inbox");
+  const [activeWorkspace, setActiveWorkspace] = useState<
+    "inbox" | "timeline" | "creators" | "trash"
+  >("inbox");
   const [items, setItems] = useState<ContentItemDto[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [inboxState, setInboxState] = useState<InboxState>("loading");
@@ -384,7 +386,9 @@ export default function App() {
               setActiveWorkspace("timeline");
             }}
           >
-            <span className="nav-icon" aria-hidden="true">◷</span>
+            <span className="nav-icon" aria-hidden="true">
+              ◷
+            </span>
             <span>Timeline</span>
           </button>
           <button
@@ -435,7 +439,13 @@ export default function App() {
           <div className="breadcrumbs">
             Workspace <span aria-hidden="true">/</span>{" "}
             <strong>
-              {activeWorkspace === "inbox" ? "Inbox" : activeWorkspace === "timeline" ? "Timeline" : activeWorkspace === "trash" ? "Trash" : "Creators"}
+              {activeWorkspace === "inbox"
+                ? "Inbox"
+                : activeWorkspace === "timeline"
+                  ? "Timeline"
+                  : activeWorkspace === "trash"
+                    ? "Trash"
+                    : "Creators"}
             </strong>
           </div>
           <div className="topbar-right">

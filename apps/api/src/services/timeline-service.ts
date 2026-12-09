@@ -1,6 +1,11 @@
 import { sql, type Kysely } from "kysely";
 import type { DatabaseSchema } from "../db/types.js";
-import type { TimelineCardDto, TimelineGroupDto, TimelineQuery, TimelineResponseDto } from "@pie/contracts/timeline";
+import type {
+  TimelineCardDto,
+  TimelineGroupDto,
+  TimelineQuery,
+  TimelineResponseDto,
+} from "@pie/contracts/timeline";
 
 const MAX_LINK_CARDS_PER_MESSAGE = 20;
 
@@ -48,53 +53,96 @@ function iso(value: Date | string | null): string | null {
   const date = asDate(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
-function itemDto(row: { id: string; kind: string; status: string; title: string; summary: string | null; raw_text: string | null; canonical_url: string | null; created_at: Date | string; updated_at: Date | string }) {
+function itemDto(row: {
+  id: string;
+  kind: string;
+  status: string;
+  title: string;
+  summary: string | null;
+  raw_text: string | null;
+  canonical_url: string | null;
+  created_at: Date | string;
+  updated_at: Date | string;
+}) {
   return {
-    id: row.id, kind: row.kind, status: row.status, title: row.title, summary: row.summary,
-    rawText: row.raw_text, canonicalUrl: row.canonical_url,
-    createdAt: asDate(row.created_at).toISOString(), updatedAt: asDate(row.updated_at).toISOString(),
+    id: row.id,
+    kind: row.kind,
+    status: row.status,
+    title: row.title,
+    summary: row.summary,
+    rawText: row.raw_text,
+    canonicalUrl: row.canonical_url,
+    createdAt: asDate(row.created_at).toISOString(),
+    updatedAt: asDate(row.updated_at).toISOString(),
   };
 }
 function searchExpression(query: string): string {
-  const tokens = query.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+  const tokens =
+    query
+      .normalize("NFKC")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]{3,}/gu) ?? [];
   return [...new Set(tokens)].map((token) => `+${token}*`).join(" ");
 }
 function mediaFilter(filter: TimelineQuery["mediaType"]) {
   if (filter === "all") return sql`1 = 1`;
-  if (filter === "image" || filter === "video") return sql`(
+  if (filter === "image" || filter === "video")
+    return sql`(
     EXISTS (SELECT 1 FROM asset_media m WHERE m.content_id = entries.root_id AND m.media_kind = ${filter})
     OR EXISTS (
       SELECT 1 FROM whatsapp_source_message_links l
       INNER JOIN asset_media m ON m.content_id = l.content_id
-      WHERE entries.group_type = 'message' AND l.source_message_id = entries.entry_id AND m.media_kind = ${filter}
+      WHERE entries.group_type = 'message'
+        AND l.source_message_id = entries.entry_id
+        AND m.media_kind = ${filter}
     )
   )`;
-  if (filter === "file") return sql`(
+  if (filter === "file")
+    return sql`(
     EXISTS (SELECT 1 FROM assets a WHERE a.content_id = entries.root_id AND a.role = 'original')
     OR EXISTS (
       SELECT 1 FROM whatsapp_source_message_links l
       INNER JOIN assets a ON a.content_id = l.content_id
-      WHERE entries.group_type = 'message' AND l.source_message_id = entries.entry_id AND a.role = 'original'
+      WHERE entries.group_type = 'message'
+        AND l.source_message_id = entries.entry_id
+        AND a.role = 'original'
     )
   )`;
-  if (filter === "link") return sql`(
+  if (filter === "link")
+    return sql`(
     entries.root_kind = 'link'
-    OR EXISTS (SELECT 1 FROM whatsapp_source_message_links l WHERE entries.group_type = 'message' AND l.source_message_id = entries.entry_id)
+    OR EXISTS (
+      SELECT 1 FROM whatsapp_source_message_links l
+      WHERE entries.group_type = 'message'
+        AND l.source_message_id = entries.entry_id
+    )
   )`;
   return sql`entries.root_kind = 'text'`;
 }
 
-export async function getTimeline(db: Kysely<DatabaseSchema>, options: TimelineQuery): Promise<TimelineResponseDto> {
+export async function getTimeline(
+  db: Kysely<DatabaseSchema>,
+  options: TimelineQuery,
+): Promise<TimelineResponseDto> {
   const offset = (options.page - 1) * options.limit;
   const expression = searchExpression(options.query);
   if (options.query.trim() && !expression) {
-    return { groups: [], pagination: { page: options.page, limit: options.limit, total: 0, totalPages: 0 } };
+    return {
+      groups: [],
+      pagination: {
+        page: options.page,
+        limit: options.limit,
+        total: 0,
+        totalPages: 0,
+      },
+    };
   }
 
   let where = sql`1 = 1`;
   if (options.platform) where = sql`${where} AND entries.platform = ${options.platform}`;
   if (options.from) where = sql`${where} AND entries.source_at >= STR_TO_DATE(${options.from}, '%Y-%m-%d')`;
-  if (options.to) where = sql`${where} AND entries.source_at < DATE_ADD(STR_TO_DATE(${options.to}, '%Y-%m-%d'), INTERVAL 1 DAY)`;
+  if (options.to)
+    where = sql`${where} AND entries.source_at < DATE_ADD(STR_TO_DATE(${options.to}, '%Y-%m-%d'), INTERVAL 1 DAY)`;
   if (options.mediaType !== "all") where = sql`${where} AND ${mediaFilter(options.mediaType)}`;
   if (expression) {
     where = sql`${where} AND EXISTS (
@@ -207,11 +255,17 @@ export async function getTimeline(db: Kysely<DatabaseSchema>, options: TimelineQ
     ${cte}
     SELECT entries.* FROM timeline_entries entries
     WHERE ${where}
-    ORDER BY (entries.source_at IS NULL) ASC, entries.source_at DESC, entries.ingested_at DESC, entries.entry_id DESC
+    ORDER BY
+      (entries.source_at IS NULL) ASC,
+      entries.source_at DESC,
+      entries.ingested_at DESC,
+      entries.entry_id DESC
     LIMIT ${options.limit} OFFSET ${offset}
   `.execute(db);
   const entries = page.rows;
-  const messageIds = entries.filter((entry) => entry.group_type === "message").map((entry) => entry.entry_id);
+  const messageIds = entries
+    .filter((entry) => entry.group_type === "message")
+    .map((entry) => entry.entry_id);
   let links: LinkRow[] = [];
   if (messageIds.length) {
     const ids = sql.join(messageIds.map((id) => sql`${id}`));
@@ -234,17 +288,61 @@ export async function getTimeline(db: Kysely<DatabaseSchema>, options: TimelineQ
     links = result.rows;
   }
 
-  const contentIds = [...new Set([...entries.map((entry) => entry.root_id), ...links.map((link) => link.content_id)])];
+  const contentIds = [
+    ...new Set([...entries.map((entry) => entry.root_id), ...links.map((link) => link.content_id)]),
+  ];
   const [sources, assets, media, attributions] = contentIds.length
     ? await Promise.all([
-        db.selectFrom("source_records").select(["id", "content_id", "platform", "original_url", "integration", "sender_label", "captured_at"])
-          .where("content_id", "in", contentIds).orderBy("content_id").orderBy("captured_at", "desc").orderBy("id", "desc").execute(),
-        db.selectFrom("assets").select(["id", "content_id", "role", "original_filename", "media_type", "byte_size", "sha256", "created_at"])
-          .where("content_id", "in", contentIds).orderBy("content_id").orderBy("created_at").orderBy("id").execute(),
-        db.selectFrom("asset_media").selectAll().where("content_id", "in", contentIds)
-          .orderBy("content_id").orderBy("sort_order").orderBy("id").execute(),
-        db.selectFrom("content_creator_attributions").selectAll().where("content_id", "in", contentIds)
-          .orderBy("content_id").orderBy("observed_at", "desc").orderBy("created_at", "desc").orderBy("id", "desc").execute(),
+        db
+          .selectFrom("source_records")
+          .select([
+            "id",
+            "content_id",
+            "platform",
+            "original_url",
+            "integration",
+            "sender_label",
+            "captured_at",
+          ])
+          .where("content_id", "in", contentIds)
+          .orderBy("content_id")
+          .orderBy("captured_at", "desc")
+          .orderBy("id", "desc")
+          .execute(),
+        db
+          .selectFrom("assets")
+          .select([
+            "id",
+            "content_id",
+            "role",
+            "original_filename",
+            "media_type",
+            "byte_size",
+            "sha256",
+            "created_at",
+          ])
+          .where("content_id", "in", contentIds)
+          .orderBy("content_id")
+          .orderBy("created_at")
+          .orderBy("id")
+          .execute(),
+        db
+          .selectFrom("asset_media")
+          .selectAll()
+          .where("content_id", "in", contentIds)
+          .orderBy("content_id")
+          .orderBy("sort_order")
+          .orderBy("id")
+          .execute(),
+        db
+          .selectFrom("content_creator_attributions")
+          .selectAll()
+          .where("content_id", "in", contentIds)
+          .orderBy("content_id")
+          .orderBy("observed_at", "desc")
+          .orderBy("created_at", "desc")
+          .orderBy("id", "desc")
+          .execute(),
       ])
     : [[], [], [], []];
 
@@ -263,7 +361,17 @@ export async function getTimeline(db: Kysely<DatabaseSchema>, options: TimelineQ
   const attributionsById = byContent(attributions);
 
   function card(
-    item: { id: string; kind: string; status: string; title: string; summary: string | null; raw_text: string | null; canonical_url: string | null; created_at: Date | string; updated_at: Date | string },
+    item: {
+      id: string;
+      kind: string;
+      status: string;
+      title: string;
+      summary: string | null;
+      raw_text: string | null;
+      canonical_url: string | null;
+      created_at: Date | string;
+      updated_at: Date | string;
+    },
     relationship: TimelineCardDto["relationship"],
     position: number | null,
     submittedUrl: string | null,
@@ -273,25 +381,50 @@ export async function getTimeline(db: Kysely<DatabaseSchema>, options: TimelineQ
       relationship, position, submittedUrl,
       content: itemDto(item),
       sources: (sourcesById.get(id) ?? []).map((s) => ({
-        id: s.id, platform: s.platform, originalUrl: s.original_url,
-        integration: s.integration, senderLabel: s.sender_label, capturedAt: asDate(s.captured_at).toISOString(),
+        id: s.id,
+        platform: s.platform,
+        originalUrl: s.original_url,
+        integration: s.integration,
+        senderLabel: s.sender_label,
+        capturedAt: asDate(s.captured_at).toISOString(),
       })),
       assets: (assetsById.get(id) ?? []).map((a) => ({
-        id: a.id, role: a.role, filename: a.original_filename, mediaType: a.media_type,
-        byteSize: Number(a.byte_size), sha256: a.sha256, createdAt: asDate(a.created_at).toISOString(),
+        id: a.id,
+        role: a.role,
+        filename: a.original_filename,
+        mediaType: a.media_type,
+        byteSize: Number(a.byte_size),
+        sha256: a.sha256,
+        createdAt: asDate(a.created_at).toISOString(),
       })),
       mediaAssets: (mediaById.get(id) ?? []).map((m) => ({
-        id: m.id, originalAssetId: m.original_asset_id, previewAssetId: m.preview_asset_id,
-        mediaKind: m.media_kind, processingStatus: m.processing_status, detectedMediaType: m.detected_media_type,
-        width: m.width, height: m.height, durationMs: m.duration_ms, codec: m.codec,
-        sortOrder: m.sort_order, createdAt: asDate(m.created_at).toISOString(),
+        id: m.id,
+        originalAssetId: m.original_asset_id,
+        previewAssetId: m.preview_asset_id,
+        mediaKind: m.media_kind,
+        processingStatus: m.processing_status,
+        detectedMediaType: m.detected_media_type,
+        width: m.width,
+        height: m.height,
+        durationMs: m.duration_ms,
+        codec: m.codec,
+        sortOrder: m.sort_order,
+        createdAt: asDate(m.created_at).toISOString(),
       })),
       creatorAttributions: (attributionsById.get(id) ?? []).map((a) => ({
-        id: a.id, contentId: a.content_id, creatorAccountId: a.creator_account_id,
-        profileSnapshotId: a.profile_snapshot_id, sourceRecordId: a.source_record_id, role: a.role,
-        observedCreatorName: a.observed_creator_name, observedProfileUrl: a.observed_profile_url,
-        extractionMethod: a.extraction_method, confidence: a.confidence, evidenceLocator: a.evidence_locator,
-        observedAt: asDate(a.observed_at).toISOString(), createdAt: asDate(a.created_at).toISOString(),
+        id: a.id,
+        contentId: a.content_id,
+        creatorAccountId: a.creator_account_id,
+        profileSnapshotId: a.profile_snapshot_id,
+        sourceRecordId: a.source_record_id,
+        role: a.role,
+        observedCreatorName: a.observed_creator_name,
+        observedProfileUrl: a.observed_profile_url,
+        extractionMethod: a.extraction_method,
+        confidence: a.confidence,
+        evidenceLocator: a.evidence_locator,
+        observedAt: asDate(a.observed_at).toISOString(),
+        createdAt: asDate(a.created_at).toISOString(),
       })),
     };
   }
@@ -304,34 +437,67 @@ export async function getTimeline(db: Kysely<DatabaseSchema>, options: TimelineQ
 
   const groups: TimelineGroupDto[] = entries.map((entry) => {
     const root = {
-      id: entry.root_id, kind: entry.root_kind, status: entry.root_status, title: entry.root_title,
-      summary: entry.root_summary, raw_text: entry.root_raw_text, canonical_url: entry.root_canonical_url,
-      created_at: entry.root_created_at, updated_at: entry.root_updated_at,
+      id: entry.root_id,
+      kind: entry.root_kind,
+      status: entry.root_status,
+      title: entry.root_title,
+      summary: entry.root_summary,
+      raw_text: entry.root_raw_text,
+      canonical_url: entry.root_canonical_url,
+      created_at: entry.root_created_at,
+      updated_at: entry.root_updated_at,
     };
     if (entry.group_type === "content") {
       return {
-        id: entry.entry_id, type: "content", platform: entry.platform, sourceAt: iso(entry.source_at),
-        ingestedAt: asDate(entry.ingested_at).toISOString(), conversationLabel: null, message: null,
-        cards: [card(root, "content", null, null)], totalCardCount: 1, hasMoreCards: false,
+        id: entry.entry_id,
+        type: "content",
+        platform: entry.platform,
+        sourceAt: iso(entry.source_at),
+        ingestedAt: asDate(entry.ingested_at).toISOString(),
+        conversationLabel: null,
+        message: null,
+        cards: [card(root, "content", null, null)],
+        totalCardCount: 1,
+        hasMoreCards: false,
       };
     }
     const messageLinks = linksByMessage.get(entry.entry_id) ?? [];
     const totalLinks = Number(messageLinks[0]?.total_card_count ?? 0);
     return {
-      id: entry.entry_id, type: "message", platform: "whatsapp", sourceAt: iso(entry.source_at),
-      ingestedAt: asDate(entry.ingested_at).toISOString(), conversationLabel: entry.conversation_label,
+      id: entry.entry_id,
+      type: "message",
+      platform: "whatsapp",
+      sourceAt: iso(entry.source_at),
+      ingestedAt: asDate(entry.ingested_at).toISOString(),
+      conversationLabel: entry.conversation_label,
       message: {
-        id: entry.entry_id, senderLabel: entry.sender_label, text: entry.root_raw_text ?? "",
-        rawTimestamp: entry.raw_timestamp, sourceMessageAt: iso(entry.source_at),
+        id: entry.entry_id,
+        senderLabel: entry.sender_label,
+        text: entry.root_raw_text ?? "",
+        rawTimestamp: entry.raw_timestamp,
+        sourceMessageAt: iso(entry.source_at),
         timestampConfidence: entry.timestamp_confidence ?? "unknown",
       },
       cards: [
         card(root, "message", null, null),
-        ...messageLinks.map((l) => card({
-          id: l.content_id, kind: l.kind, status: l.status, title: l.title,
-          summary: l.summary, raw_text: l.raw_text, canonical_url: l.canonical_url,
-          created_at: l.created_at, updated_at: l.updated_at,
-        }, "link", l.position, l.submitted_url)),
+        ...messageLinks.map((l) =>
+          card(
+            {
+              id: l.content_id,
+              kind: l.kind,
+              status: l.status,
+              title: l.title,
+              summary: l.summary,
+              raw_text: l.raw_text,
+              canonical_url: l.canonical_url,
+              created_at: l.created_at,
+              updated_at: l.updated_at,
+            },
+            "link",
+            l.position,
+            l.submitted_url,
+          ),
+        ),
       ],
       totalCardCount: 1 + totalLinks,
       hasMoreCards: totalLinks > messageLinks.length,
@@ -339,6 +505,11 @@ export async function getTimeline(db: Kysely<DatabaseSchema>, options: TimelineQ
   });
   return {
     groups,
-    pagination: { page: options.page, limit: options.limit, total, totalPages: Math.ceil(total / options.limit) },
+    pagination: {
+      page: options.page,
+      limit: options.limit,
+      total,
+      totalPages: Math.ceil(total / options.limit),
+    },
   };
 }

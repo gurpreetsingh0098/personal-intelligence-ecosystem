@@ -1,9 +1,16 @@
 import { z } from "zod";
-import { contentAssetSchema, contentItemSchema, contentMediaAssetSchema, contentPlatformSchema, contentSourceSchema } from "./content.js";
+import {
+  contentAssetSchema,
+  contentItemSchema,
+  contentMediaAssetSchema,
+  contentPlatformSchema,
+  contentSourceSchema,
+} from "./content.js";
 import { creatorAttributionSchema } from "./creator.js";
 
 export const timelineMediaFilterSchema = z.enum(["all", "image", "video", "file", "link", "text"]);
-export const timelineQuerySchema = z.object({
+export const timelineQuerySchema = z
+  .object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   limit: z.coerce.number().int().min(1).max(48).default(24),
   query: z.string().trim().max(120).default(""),
@@ -11,9 +18,14 @@ export const timelineQuerySchema = z.object({
   mediaType: timelineMediaFilterSchema.default("all"),
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
-}).superRefine((value, context) => {
+  })
+  .superRefine((value, context) => {
   if (value.from && value.to && value.from > value.to) {
-    context.addIssue({ code: "custom", message: "The start date must be on or before the end date.", path: ["from"] });
+      context.addIssue({
+        code: "custom",
+        message: "The start date must be on or before the end date.",
+        path: ["from"],
+      });
   }
 });
 export const timelineCardSchema = z.object({
