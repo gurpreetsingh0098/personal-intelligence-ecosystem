@@ -3620,7 +3620,7 @@ describe("GET /api/timeline", () => {
     expect(linksOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId, genericId]);
     const dateWindow = await request(app).get("/api/timeline?from=2026-12-03&to=2026-12-03").expect(200);
     expect(dateWindow.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
-    const search = await request(app).get("/api/timeline?q=Design").expect(200);
+    const search = await request(app).get("/api/timeline?query=Design").expect(200);
     expect(search.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
     const nextPage = await request(app).get("/api/timeline?page=2&limit=1").expect(200);
     expect(nextPage.body.groups[0].id).toBe(genericId);
