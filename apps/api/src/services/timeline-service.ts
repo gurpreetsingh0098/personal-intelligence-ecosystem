@@ -16,6 +16,7 @@ interface EntryRow {
   platform: TimelineGroupDto["platform"];
   source_at: Date | string | null;
   ingested_at: Date | string;
+  source_batch_id: string | null;
   source_sequence: number | null;
   conversation_label: string | null;
   sender_label: string | null;
@@ -206,6 +207,7 @@ export async function getTimeline(
         'whatsapp' AS platform,
         m.source_message_at AS source_at,
         m.ingested_at AS ingested_at,
+        m.batch_id AS source_batch_id,
         m.sequence_no AS source_sequence,
         b.conversation_label AS conversation_label,
         m.sender_label AS sender_label,
@@ -232,6 +234,7 @@ export async function getTimeline(
         COALESCE(latest.platform, 'manual') AS platform,
         COALESCE(latest.captured_at, c.created_at) AS source_at,
         c.created_at AS ingested_at,
+        NULL AS source_batch_id,
         NULL AS source_sequence,
         NULL AS conversation_label,
         latest.sender_label AS sender_label,
@@ -281,10 +284,9 @@ export async function getTimeline(
     ORDER BY
       (entries.source_at IS NULL) ASC,
       entries.source_at DESC,
-      entries.ingested_at DESC,
-      entries.conversation_label ASC,
+      entries.source_batch_id ASC,
       entries.source_sequence ASC,
-      entries.entry_id DESC
+      entries.entry_id ASC
     LIMIT ${options.limit} OFFSET ${offset}
   `.execute(db);
   const entries = page.rows;

@@ -3567,7 +3567,7 @@ describe("GET /api/timeline", () => {
         sender_label: "Mina",
         message_type: "user",
         fingerprint: createHash("sha256").update("timeline-unknown-fingerprint").digest("hex"),
-        ingested_at: new Date(ingestedAt.getTime() + 1_000),
+        ingested_at: new Date(ingestedAt.getTime() - 1_000),
       })
       .execute();
     await db
