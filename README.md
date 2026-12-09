@@ -66,7 +66,7 @@ This is a **modular monolith with a separately deployable processing service**, 
 
 ### Recommended: Docker deployment
 
-Docker Desktop with Docker Compose v2 is the only required runtime for the full application. Node.js and Python do not need to be installed on the host.
+Docker Desktop with Docker Compose v2 runs the full application stack. Node.js and Python are not needed to run the stack; Node.js 24+ is needed only for the optional setup verifier and host-native development commands.
 
 Before the first start, configure unique MariaDB credentials and run the [local setup verifier](docs/LOCAL_SETUP.md) with Node.js 24+: `npm run verify:setup`. Add `-- --check-compose` to also validate Compose configuration without starting containers.
 
