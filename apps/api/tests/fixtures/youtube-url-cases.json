@@ -1,0 +1,101 @@
+{
+  "supported": [
+    {
+      "name": "desktop watch URL",
+      "input": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "videoId": "dQw4w9WgXcQ"
+    },
+    {
+      "name": "root host watch URL with timestamp",
+      "input": "https://youtube.com/watch?v=aqz-KE-bpKQ&t=42s",
+      "videoId": "aqz-KE-bpKQ"
+    },
+    {
+      "name": "short share URL with tracking query",
+      "input": "https://youtu.be/ScMzIvxBSi4?si=fixture-share-token",
+      "videoId": "ScMzIvxBSi4"
+    },
+    {
+      "name": "Shorts URL",
+      "input": "https://www.youtube.com/shorts/5NV6Rdv1a3I",
+      "videoId": "5NV6Rdv1a3I"
+    },
+    {
+      "name": "mobile watch URL",
+      "input": "https://m.youtube.com/watch?v=ysz5S6PUM-U",
+      "videoId": "ysz5S6PUM-U"
+    },
+    {
+      "name": "music watch URL",
+      "input": "https://music.youtube.com/watch?v=jfKfPfyJRdk",
+      "videoId": "jfKfPfyJRdk"
+    },
+    {
+      "name": "HTTP short URL canonicalizes to HTTPS",
+      "input": "http://youtu.be/aqz-KE-bpKQ",
+      "videoId": "aqz-KE-bpKQ"
+    }
+  ],
+  "rejected": [
+    {
+      "name": "plain text",
+      "input": "not a URL"
+    },
+    {
+      "name": "unrecognized host",
+      "input": "https://example.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "name": "host suffix spoof",
+      "input": "https://www.youtube.com.evil.example/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "name": "youtu.be suffix spoof",
+      "input": "https://youtu.be.evil.example/dQw4w9WgXcQ"
+    },
+    {
+      "name": "missing watch ID",
+      "input": "https://www.youtube.com/watch"
+    },
+    {
+      "name": "duplicate watch IDs",
+      "input": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&v=aqz-KE-bpKQ"
+    },
+    {
+      "name": "wrong watch ID length",
+      "input": "https://www.youtube.com/watch?v=short"
+    },
+    {
+      "name": "invalid ID characters",
+      "input": "https://www.youtube.com/watch?v=abc%2Fdefghi"
+    },
+    {
+      "name": "extra Shorts path segment",
+      "input": "https://www.youtube.com/shorts/dQw4w9WgXcQ/extra"
+    },
+    {
+      "name": "multiple short-link path segments",
+      "input": "https://youtu.be/dQw4w9WgXcQ/extra"
+    },
+    {
+      "name": "credentials",
+      "input": "https://user:pass@www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "name": "non-standard port",
+      "input": "https://www.youtube.com:8443/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "name": "unsupported player embed path as a source URL",
+      "input": "https://www.youtube.com/embed/dQw4w9WgXcQ"
+    },
+    {
+      "name": "FTP scheme",
+      "input": "ftp://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    },
+    {
+      "name": "invalid URL type",
+      "input": 42
+    }
+  ]
+}
