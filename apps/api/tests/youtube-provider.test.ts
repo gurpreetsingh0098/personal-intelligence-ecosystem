@@ -1,11 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import {
-  buildYouTubeEmbedUrl,
-  parseYouTubeUrl,
-  YOUTUBE_EMBED_ORIGIN,
-  YOUTUBE_IFRAME_REFERRER_POLICY,
-} from "../src/services/youtube-provider.js";
+import { buildYouTubeEmbedTarget, parseYouTubeUrl } from "../src/services/youtube-provider.js";
 
 interface YouTubeUrlFixture {
   supported: Array<{ name: string; input: string; videoId: string }>;
@@ -47,26 +42,26 @@ describe("parseYouTubeUrl", () => {
   });
 });
 
-describe("buildYouTubeEmbedUrl", () => {
-  it("uses only the official privacy-enhanced player origin and a validated video ID", () => {
-    const embedUrl = buildYouTubeEmbedUrl("dQw4w9WgXcQ");
-    expect(embedUrl).not.toBeNull();
+describe("buildYouTubeEmbedTarget", () => {
+  it("targets the official privacy-enhanced player and preserves native playback defaults", () => {
+    const target = buildYouTubeEmbedTarget("dQw4w9WgXcQ");
 
-    const parsed = new URL(embedUrl as string);
-    expect(parsed.origin).toBe(YOUTUBE_EMBED_ORIGIN);
+    expect(target).toEqual({
+      src: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?playsinline=1",
+      referrerPolicy: "strict-origin-when-cross-origin",
+    });
+
+    const parsed = new URL(target?.src ?? "");
+    expect(parsed.origin).toBe("https://www.youtube-nocookie.com");
     expect(parsed.pathname).toBe("/embed/dQw4w9WgXcQ");
     expect(parsed.searchParams.get("playsinline")).toBe("1");
     expect(parsed.searchParams.has("autoplay")).toBe(false);
     expect(parsed.searchParams.has("controls")).toBe(false);
   });
 
-  it("does not build player URLs from malformed IDs", () => {
+  it("does not build player targets from malformed IDs", () => {
     for (const invalidId of ["short", "dQw4w9WgXcQ/extra", "dQw4w9WgXc!", ""]) {
-      expect(buildYouTubeEmbedUrl(invalidId)).toBeNull();
+      expect(buildYouTubeEmbedTarget(invalidId)).toBeNull();
     }
-  });
-
-  it("requires a referrer policy that preserves the origin for YouTube playback", () => {
-    expect(YOUTUBE_IFRAME_REFERRER_POLICY).toBe("strict-origin-when-cross-origin");
   });
 });
