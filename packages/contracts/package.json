@@ -19,6 +19,10 @@
     "./whatsapp-import": {
       "types": "./dist/whatsapp-import.d.ts",
       "import": "./dist/whatsapp-import.js"
+    },
+    "./timeline": {
+      "types": "./dist/timeline.d.ts",
+      "import": "./dist/timeline.js"
     }
   },
   "dependencies": {

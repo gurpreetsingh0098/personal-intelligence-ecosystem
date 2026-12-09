@@ -5,6 +5,7 @@ import { pingDatabase } from "./db/database.js";
 import type { DatabaseSchema } from "./db/types.js";
 import { createCapturesRouter } from "./routes/captures.js";
 import { createInboxRouter } from "./routes/inbox.js";
+import { createTimelineRouter } from "./routes/timeline.js";
 import { createTrashRouter } from "./routes/trash.js";
 import { createWhatsAppImportsRouter } from "./routes/whatsapp-imports.js";
 import { createAssetsRouter } from "./routes/assets.js";
@@ -55,6 +56,7 @@ export function createApp(dependencies: AppDependencies) {
   app.use("/api/creator-collections", createCreatorCollectionsRouter(dependencies.db));
   app.use("/api/captures", createCapturesRouter(dependencies.db));
   app.use("/api/inbox", createInboxRouter(dependencies.db, dependencies.webExtractor));
+  app.use("/api/timeline", createTimelineRouter(dependencies.db));
   app.use("/api/trash", createTrashRouter(dependencies.db));
   app.use("/api/imports/whatsapp", createWhatsAppImportsRouter(dependencies.db, assetStorage, assetMaxBytes));
 
