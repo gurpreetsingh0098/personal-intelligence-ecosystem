@@ -16,7 +16,11 @@
       "types": "./dist/creator.d.ts",
       "import": "./dist/creator.js"
     },
-    "./timeline": {\n      "types": "./dist/timeline.d.ts",\n      "import": "./dist/timeline.js"\n    },\n    "./whatsapp-import": {
+    "./timeline": {
+      "types": "./dist/timeline.d.ts",
+      "import": "./dist/timeline.js"
+    },
+    "./whatsapp-import": {
       "types": "./dist/whatsapp-import.d.ts",
       "import": "./dist/whatsapp-import.js"
     }
