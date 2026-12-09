@@ -203,9 +203,9 @@ jobs:
         shell: bash
         run: |
           project_name="pie-e2e-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          echo "E2E_PROJECT_NAME=$project_name" >> "$GITHUB_ENV"
           cp infra/.env.e2e.example infra/.env.e2e
           sed -i "s/^E2E_VOLUME_PREFIX=.*/E2E_VOLUME_PREFIX=$project_name/" infra/.env.e2e
-          echo "E2E_PROJECT_NAME=$project_name" >> "$GITHUB_ENV"
 
       - name: Validate isolated E2E Compose configuration
         run: >-
@@ -234,7 +234,7 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          if [[ -f infra/.env.e2e ]]; then
+          if [[ -f infra/.env.e2e && -n "${E2E_PROJECT_NAME:-}" ]]; then
             docker compose \
               --project-name "$E2E_PROJECT_NAME" \
               --env-file infra/.env.e2e \
@@ -258,7 +258,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          if [[ -f infra/.env.e2e ]]; then
+          if [[ -f infra/.env.e2e && -n "${E2E_PROJECT_NAME:-}" ]]; then
             docker compose \
               --project-name "$E2E_PROJECT_NAME" \
               --env-file infra/.env.e2e \
