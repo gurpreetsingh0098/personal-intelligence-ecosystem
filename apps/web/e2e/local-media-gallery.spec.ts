@@ -128,9 +128,7 @@ test("local image slideshow supports touch swipe and has no responsive overflow 
   await page.emulateMedia({ reducedMotion: "reduce" });
   const viewer = await openImageGallery(page, note);
 
-  expect(
-    await page.evaluate(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches),
-  ).toBe(true);
+  expect(await page.evaluate(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
 
   await viewer.evaluate((element) => {
     const dispatchTouch = (type: "touchstart" | "touchend", clientX: number) => {
@@ -157,10 +155,7 @@ test("local image slideshow supports touch swipe and has no responsive overflow 
       .poll(
         () =>
           page.evaluate(() => {
-            const documentWidth = Math.max(
-              document.documentElement.scrollWidth,
-              document.body.scrollWidth,
-            );
+            const documentWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
             return documentWidth <= window.innerWidth;
           }),
         { message: `Expected no horizontal overflow at the ${viewport.name} viewport` },
