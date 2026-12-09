@@ -170,14 +170,17 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
     ).toBe(true);
   }
 
-  await page.locator(".timeline-wall .timeline-group").filter({ hasText: conversationLabel })
-    .getByRole("button", { name: /WhatsApp message — Asha/ }).click();
+  await page
+    .locator(".timeline-wall .timeline-group")
+    .filter({ hasText: conversationLabel })
+    .getByRole("button", { name: /WhatsApp message — Asha/ })
+    .click();
   const mobileDetail = page.getByRole("dialog", { name: "WhatsApp message — Asha" });
   await expect(mobileDetail).toBeVisible();
   const mobileDialogBounds = await mobileDetail.boundingBox();
-  expect(mobileDialogBounds).not.toBeNull();
-  expect(mobileDialogBounds!.x).toBeGreaterThanOrEqual(0);
-  expect(mobileDialogBounds!.x + mobileDialogBounds!.width).toBeLessThanOrEqual(391);
+  if (!mobileDialogBounds) throw new Error("Timeline detail dialog has no visible bounds.");
+  expect(mobileDialogBounds.x).toBeGreaterThanOrEqual(0);
+  expect(mobileDialogBounds.x + mobileDialogBounds.width).toBeLessThanOrEqual(391);
   await page.keyboard.press("Escape");
   await expect(mobileDetail).toHaveCount(0);
 });
