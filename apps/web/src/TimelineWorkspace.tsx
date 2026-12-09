@@ -422,9 +422,9 @@ export default function TimelineWorkspace() {
                         </div>
                       </div>
                       <time
-                          dateTime={group.sourceAt ?? undefined}
-                          className={group.sourceAt ? "" : "date-unknown"}
-                        >
+                        dateTime={group.sourceAt ?? undefined}
+                        className={group.sourceAt ? "" : "date-unknown"}
+                      >
                         {formatSourceDate(group)}
                       </time>
                     </header>
