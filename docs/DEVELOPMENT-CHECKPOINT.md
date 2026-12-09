@@ -10,24 +10,23 @@
 
 ## Active task guard
 
-- **Agent execution:** WAITING — EXTERNAL — issue #42 Visual Timeline. Implementation and author-side acceptance/security review are complete; no agent implementation or write is in progress. PR #69 is OPEN / READY (not draft) at head `44846653030cc6f3703d039a5b44063f83f85e2c`. All five exact-head CI jobs passed in [run #48385918340](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48385918340). GitHub reports the PR clean and mergeable, but the auto-merge mutation has not persisted; the immediate-merge alternative remains gated on explicit owner authorization.
-- **Scope delivered:** media-aware bounded Timeline API; WhatsApp source-message bundles with original-time chronology and uncertainty retained; bounded ordered child cards; Wall/List views; platform/media/date/text filters; stable page pagination; responsive detail dialog with local media, source and creator provenance; loading/error/empty states and keyboard focus behavior.
-- **Branch / PR:** `feature/42-visual-timeline` / [PR #69](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/69), OPEN / READY (not draft), head `44846653030cc6f3703d039a5b44063f83f85e2c`; base is `main`.
-- **Base commit:** `77aa9830a9db9d4e74ce2f06bf841975fd4cb7e4` (merge PR #59).
-- **Main post-merge CI:** [run #48237900185](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48237900185) completed successfully on the current main head.
-- **Dependencies:** #41 safe media (PR #47) and #37 Playwright infrastructure (PR #66) are merged. #53 source-message import is merged via PR #59; issue #53 is CLOSED. No #42 prerequisite remains blocked.
-- **Reuse decision:** no new masonry/virtualization dependency or runtime package. The API uses bounded page-based pagination (max 48 entries/page) and returns at most 20 linked child cards per message. Existing CSS columns supply the responsive wall; semantic DOM order and accessible List mode remain canonical.
-- **Agent parallelism:** no subagent/delegation runtime is exposed in this session; independent repository inspections were run concurrently, and no multi-agent execution is claimed. PRs #67/#68 contain fixture-only #44/#43 URL-adapter groundwork; final embed integration remains sequenced after #42. Do not duplicate #39/#54 or #55: #39 overlaps shared API/migration work and needs migration renumber/reconciliation; #55 still requires physical Android/iOS validation.
-- **Prior exact-head failures:** runs [#48287799658](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48287799658), [#48296667779](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48296667779) and [#48302069307](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48302069307) exposed, in sequence, mobile horizontal overflow, a hidden sender heading, and a non-shrinking source-time label.
-- **Latest exact-head verification:** run [#48385918340](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48385918340) on `44846653030cc6f3703d039a5b44063f83f85e2c` completed **SUCCESS** across all five jobs. The underlying implementation evidence remains run [#48384387796](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48384387796) on code head `b81646494162b1a8f1da07cf699006450ca4ba7e`: TypeScript/Biome and API/MariaDB integration **115/115 tests**; isolated Playwright **9/9 tests**, including WhatsApp import-to-Timeline, keyboard dismissal/focus restoration and desktop/tablet/390×844 responsive checks; Python Ruff/tests **42 passed**; Windows NTFS AssetStore **11/11 tests**; Docker Compose health checks, real media derivative path and paired MariaDB + asset-volume backup/restore passed, including byte-for-byte asset verification.
-- **Final browser correction:** commit `b81646494162b1a8f1da07cf699006450ca4ba7e` scopes the mobile detail action to the specific WhatsApp message card containing `Happy New Year 🎉`, eliminating the ambiguous conversation-wide locator.
+- **Agent execution:** IN PROGRESS — issue #70, local secrets and Docker setup verifier. The previous active task (#42) is reconciled as merged; no implementation is underway on another task in this repository.
+- **Task scope:** dependency-free Node.js 24 preflight CLI, deterministic unit tests, npm/CI wiring, infra/.env.example, and a focused deployment setup guide. Avoid README edits while open draft PR #39 also carries README changes; document the workflow in a new focused guide and link it from the env template instead.
+- **Branch:** `feature/70-local-setup-verifier`, created from main `f8d9065aaa152f39120fac028ec210f295d9ef95`; [PR #71](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/71) is OPEN / ready for review, with squash auto-merge to be enabled only after final-head CI passes.
+- **Last verified main commit:** `f8d9065aaa152f39120fac028ec210f295d9ef95` (merge commit for PR #69).
+- **Latest main CI:** [run #48392130628](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48392130628), all five jobs completed successfully on the current main head.
+- **Previous task reconciliation:** issue #42 is CLOSED; PR #69 is MERGED as `f8d9065aaa152f39120fac028ec210f295d9ef95`. Do not duplicate Timeline API/UI work. PRs #67/#68 remain Draft parser/provenance groundwork; #39 and #57 remain Draft and are not touched by this task.
+- **Agent parallelism:** this session has no subagent/delegation runtime. Repository inspection was parallelized across independent GitHub reads; no multi-agent implementation or independent reviewer is claimed.
+- **Last confirmed activity:** 2026-12-10. No remote write is currently in flight.
+- **Current PR head before checkpoint sync:** `3c6789d6d6020f0c32340c5666d2b4439700a1eb`. Node 24 setup tests, Biome lint/format, API/web and contracts typechecks, API/web build, API integration tests, Python tests and Windows NTFS tests passed on this code-equivalent PR head; Docker Compose and Playwright jobs were still running.
+- **Next action:** verify the final checkpoint-synced PR head through all CI jobs, then enable squash auto-merge only after every required gate passes.
 
 ## Repository snapshot
 
 - **Snapshot date:** 2026-12-10 (reconciled after exact-head verification of PR #69).
 - **Repository:** `gurpreetsingh0098/personal-intelligence-ecosystem`.
 - **Default branch:** `main`.
-- **Current observed main head:** `77aa9830a9db9d4e74ce2f06bf841975fd4cb7e4` (PR #59 merged; PR #69 is ready, verified and not yet merged).
+- **Current observed main head:** `f8d9065aaa152f39120fac028ec210f295d9ef95` (PR #69 merged; current main push CI run #48392130628 passed all five jobs).
 - **Project boundary:** this checkpoint applies only to PIE, not Folio / Local Design Library.
 
 ## Reconciled delivery state
@@ -69,24 +68,37 @@
 
 ### #42 — Visual Timeline wall/list
 
-- **Issue:** [#42](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/42), OPEN / P0 pending PR merge.
-- **PR:** [#69](https://github.com/gurpreetsing0098/personal-intelligence-ecosystem/pull/69), `feature/42-visual-timeline`, OPEN / READY (not draft), verified exact head `44846653030cc6f3703d039a5b44063f83f85e2c`; all five CI lanes passed in [#48385918340](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48385918340).
+- **Issue:** [#42](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/42), CLOSED.
+- **PR:** [#69](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/69), MERGED as `f8d9065aaa152f39120fac028ec210f295d9ef95` to `main`.
+- **Verification:** main push CI [#48392130628](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48392130628) passed all five jobs on the merge commit.
 - **Delivered:** bounded source-aware Timeline API; original message chronology, unknown timestamp retention, ordered WhatsApp bundles, Wall/List views, composable filters/search/pagination, local media preview, source/creator provenance and accessible detail dialog. No new runtime dependency or DB migration.
-- **Acceptance evidence:** API/MariaDB 115/115, Playwright 9/9, Python 42 passed, Windows AssetStore 11/11, Docker health/media/paired backup-restore passed. Keep provider embeds (#43/#44) separate.
+- **Acceptance:** issue #42 is complete and merged. Its renderer is now available as the integration foundation for official provider cards; do not recreate it.
 
 ### #43 / #44 — Official provider adapters
 
 - **PRs:** [#68 Meta](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/68) and [#67 YouTube](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/67), both OPEN / DRAFT with parser/provenance groundwork.
-- Keep drafts until #42's renderer is stable. Official embeds only; no scraping, audiovisual copying or arbitrary remote embeds.
+- #42's renderer dependency is now satisfied. Keep these adapter-only drafts separate from final embed integration; follow the roadmap's #54-before-#43/#44 sequence and use official embeds only.
 
 ### #55 — Optional phone-to-PIE intake
 
 - **PR:** [#57](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/57), OPEN / DRAFT, P1.
 - Android/PWA and iOS Shortcut device validation remains outstanding. It must not block archive import or Timeline work. No personal WhatsApp background monitoring or session automation.
 
+### #70 — Local secrets and Docker setup verifier
+
+- **Issue:** [#70](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/70), IN PROGRESS.
+- **Branch:** `feature/70-local-setup-verifier`.
+- **Implementation:** dependency-free Node CLI; safe MariaDB credential checks; placeholder/weak/reused secret detection; URL, port and image syntax checks; loopback default and explicit private-LAN opt-in warning; Git ignore/tracked-example validation; optional quiet Compose configuration only.
+- **Tests:** 18 focused tests pass under available Node v22.16.0. Node 24 setup tests and Biome lint/format passed in GitHub Actions, along with API/web and contracts typechecks, build, API integration tests, Python tests and Windows NTFS tests; the full Docker Compose and Playwright lanes are tracked against the active PR head.
+- **Safety:** report output never includes configured values or resolved Compose configuration; no environment files or credentials are modified and no containers are started/stopped. The actual Docker CLI check was not available in the local environment; its invocation, quiet mode, sanitized environment and missing-CLI handling are unit tested.
+- **Documentation:** `docs/LOCAL_SETUP.md`; README Docker getting-started section links to the guide and verifier command; `infra/.env.example` points to the guide. The README change is in a separate section from the workspace-description hunk in Draft PR #39.
+- **Scope boundary:** this preflight does not complete manual Windows Docker Desktop/NAS restore drills, target-PC/GPU benchmarks, or existing-database credential rotation checks.
+
 ## Verification boundaries
 
-- Current verified #42 PR-head evidence is hosted CI [#48385918340](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48385918340) on `44846653030cc6f3703d039a5b44063f83f85e2c`; all five jobs passed, including browser E2E. The prior code-head evidence remains #48384387796 on `b81646494162b1a8f1da07cf699006450ca4ba7e`.
-- CI is hosted evidence, not local Windows Docker Desktop/NAS durability evidence. No local Node 24 build, Biome, API/Vitest, Docker Compose, Playwright browser, Windows host-volume crash drill, physical Android/iOS share test or live screen-reader test was run in this connected session.
-- Do not mark issue #42 MERGED — VERIFIED or begin implementation of #70 until PR #69 is actually merged and the main head has been reconciled. Next roadmap candidate: issue #70 (local secrets and Docker setup verifier). Immediate merge remains blocked until owner authorization because GitHub reports PR #69 clean/mergeable and the auto-merge request was rejected. #43/#44 remain sequenced after the stable renderer; #54 remains dependent on #39 and its local queue validation; #55 still needs physical device validation.
+- **Current main:** `f8d9065aaa152f39120fac028ec210f295d9ef95`; PR #69 merged and issue #42 closed.
+- **Main exact-head evidence:** [CI #48392130628](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48392130628) completed successfully across TypeScript, Python, Docker Compose, Windows AssetStore and Playwright jobs.
+- **Current task:** issue #70 is IN PROGRESS on `feature/70-local-setup-verifier`. Local setup verification is independent of Timeline/provider UI and the durable-job migrations. The task's acceptance evidence must be tied to the final PR head.
+- **Environment limits:** this session has no local repository checkout because outbound DNS to GitHub is unavailable. The available local Node runtime is v22.16.0, not the repository's required Node 24; Node 24 acceptance must therefore be verified in GitHub Actions. No local Docker Desktop, target NAS, physical mobile device or screen-reader validation is claimed.
+- Keep the manual Windows Docker Desktop/NAS restore drill, target-PC/GPU benchmarks and other Phase 0 validation items open; a static setup verifier does not complete them.
 - Use the precise status vocabulary from `docs/DEVELOPMENT-CONTINUITY.md`: NOT STARTED, IN PROGRESS, IMPLEMENTED — UNVERIFIED, VERIFIED — NOT MERGED, MERGED — VERIFIED, BLOCKED, UNKNOWN — RECONCILE.

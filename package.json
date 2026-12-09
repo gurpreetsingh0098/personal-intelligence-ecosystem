@@ -17,14 +17,16 @@
     "dev:api": "npm run dev --workspace @pie/api",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "lint": "biome lint apps packages",
-    "format": "biome format --write apps packages",
-    "format:check": "biome format apps packages",
+    "lint": "biome lint apps packages scripts",
+    "format": "biome format --write apps packages scripts",
+    "format:check": "biome format apps packages scripts",
     "typecheck:contracts": "tsc --noEmit -p packages/contracts/tsconfig.json",
     "db:migrate": "npm run migrate --workspace @pie/api",
     "test:api": "npm run test --workspace @pie/api",
     "test:e2e": "playwright test --config apps/web/playwright.config.ts",
-    "typecheck:e2e": "tsc --noEmit -p apps/web/tsconfig.e2e.json"
+    "typecheck:e2e": "tsc --noEmit -p apps/web/tsconfig.e2e.json",
+    "test:setup": "node --test scripts/verify-setup.test.js",
+    "verify:setup": "node scripts/verify-setup.js"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
