@@ -127,10 +127,16 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
   await expect(messageGroup.locator(".timeline-message-text")).toContainText("Happy New Year 🎉");
   await expect(messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ })).toBeVisible();
 
+  const wallGroupCount = await page.locator(".timeline-wall .timeline-group").count();
+  const wallCardCount = await page.locator(".timeline-wall .timeline-card").count();
   await page.getByRole("button", { name: /List/ }).click();
   await expect(page.locator(".timeline-list").first()).toBeVisible();
+  await expect(page.locator(".timeline-list .timeline-group")).toHaveCount(wallGroupCount);
+  await expect(page.locator(".timeline-list .timeline-card")).toHaveCount(wallCardCount);
   await page.getByRole("button", { name: /Wall/ }).click();
   await expect(page.locator(".timeline-wall").first()).toBeVisible();
+  await expect(page.locator(".timeline-wall .timeline-group")).toHaveCount(wallGroupCount);
+  await expect(page.locator(".timeline-wall .timeline-card")).toHaveCount(wallCardCount);
 
   await messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ }).click();
   const timelineDetail = page.getByRole("dialog", { name: "WhatsApp message — Asha" });
@@ -149,7 +155,29 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
   await expect(timelineDetail).toHaveCount(0);
   await expect(messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ })).toBeFocused();
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("button", { name: /Timeline/ })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  const viewports = [
+    { name: "desktop", width: 1440, height: 900 },
+    { name: "tablet", width: 768, height: 1024 },
+    { name: "mobile", width: 390, height: 844 },
+  ];
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await expect(page.getByRole("button", { name: /Timeline/ })).toBeVisible();
+    await expect(page.locator(".timeline-workspace")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      `Timeline should not overflow horizontally at ${viewport.name} width (${viewport.width}px).`,
+    ).toBe(true);
+  }
+
+  await page.locator(".timeline-wall .timeline-group").filter({ hasText: conversationLabel })
+    .getByRole("button", { name: /WhatsApp message — Asha/ }).click();
+  const mobileDetail = page.getByRole("dialog", { name: "WhatsApp message — Asha" });
+  await expect(mobileDetail).toBeVisible();
+  const mobileDialogBounds = await mobileDetail.boundingBox();
+  expect(mobileDialogBounds).not.toBeNull();
+  expect(mobileDialogBounds!.x).toBeGreaterThanOrEqual(0);
+  expect(mobileDialogBounds!.x + mobileDialogBounds!.width).toBeLessThanOrEqual(391);
+  await page.keyboard.press("Escape");
+  await expect(mobileDetail).toHaveCount(0);
 });
