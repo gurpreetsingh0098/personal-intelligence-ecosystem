@@ -14,7 +14,7 @@ This guide defines the default browser workflow for the React/Vite application. 
 | [Impeccable](https://github.com/pbakaus/impeccable) | Design critique, responsive adaptation, accessibility/performance review and visual refinement. | **Design-review companion**, not a browser automation replacement. |
 | [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) | Deep Chrome network, console, performance trace and browser diagnostics. | **Optional specialist** when Playwright CLI diagnostics are insufficient. Do not run a second browser controller by default. |
 
-The application requires Node.js >=24, which satisfies the CLI's Node.js >=20 requirement and Playwright 1.65.2's supported runtime. These are tooling versions observed on 2026-11-30, not a promise to use `latest` indefinitely. Re-check releases and pin versions when updating.
+The application requires Node.js >=24, which satisfies the CLI's Node.js >=20 requirement and Playwright 1.65.2's supported runtime. These are tooling versions reviewed on 2026-12-09, not a promise to use `latest` indefinitely. Re-check releases and pin versions when updating.
 
 ## Local setup
 
