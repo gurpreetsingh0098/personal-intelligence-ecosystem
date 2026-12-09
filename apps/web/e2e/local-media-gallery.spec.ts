@@ -172,7 +172,10 @@ test("local video preview exposes native controls and waits for user-initiated p
   await expect(video).not.toHaveAttribute("autoplay");
   await expect(video).toHaveJSProperty("paused", true);
   await expect(source).toHaveAttribute("type", "video/webm");
-  await expect(source).toHaveAttribute("src", /\\/api\\/assets\\/.+\\/stream/);
+  const sourceUrl = await source.getAttribute("src");
+  if (!sourceUrl) throw new Error("The local video stream URL is missing.");
+  expect(sourceUrl).toContain("/api/assets/");
+  expect(sourceUrl.endsWith("/stream")).toBe(true);
 
   await video.evaluate(async (element) => {
     const player = element as HTMLVideoElement;
