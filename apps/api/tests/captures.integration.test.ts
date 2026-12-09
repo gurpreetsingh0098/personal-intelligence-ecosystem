@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { rm } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,6 +20,10 @@ import {
   recordCreatorProfileSnapshot,
   resolveOrCreateCreatorAccount,
 } from "../src/services/creator-service.js";
+import {
+  down as rollbackWhatsAppIdentityMigration,
+  up as applyWhatsAppIdentityMigration,
+} from "../src/db/migrations/012_whatsapp_conversation_identity.js";
 import { createDatabase } from "../src/db/database.js";
 import { migrateDatabase } from "../src/db/migrate.js";
 
@@ -134,6 +138,11 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await db.deleteFrom("whatsapp_import_attachments").execute();
+  await db.deleteFrom("whatsapp_source_message_links").execute();
+  await db.deleteFrom("whatsapp_source_messages").execute();
+  await db.deleteFrom("whatsapp_import_requests").execute();
+  await db.deleteFrom("whatsapp_import_batches").execute();
   await db.deleteFrom("creator_collection_members").execute();
   await db.deleteFrom("creator_collections").execute();
   await db.deleteFrom("content_creator_attributions").execute();
@@ -240,6 +249,883 @@ describe("POST /api/captures", () => {
 
     expect(invalidUrl.status).toBe(400);
     expect(empty.status).toBe(400);
+  });
+});
+
+describe("POST /api/imports/whatsapp/preview", () => {
+  async function libraryCounts() {
+    const [content, sources, assets] = await Promise.all([
+      db
+        .selectFrom("content_items")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("source_records")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("assets")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+    ]);
+    return { content: Number(content.total), sources: Number(sources.total), assets: Number(assets.total) };
+  }
+
+  async function storedObjectKeys() {
+    return (await assetStorage.listObjects(1_000, 2_000)).objects.map((object) => object.storageKey).sort();
+  }
+
+  it("returns a metadata-only archive preview without mutating MariaDB or the asset store", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/valid-export.zip", import.meta.url));
+    const beforeCounts = await libraryCounts();
+    const beforeObjects = await storedObjectKeys();
+
+    const response = await request(app)
+      .post("/api/imports/whatsapp/preview")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .send(archive)
+      .expect(200);
+
+    expect(response.body.preview).toMatchObject({
+      format: "zip",
+      sourceSha256: createHash("sha256").update(archive).digest("hex"),
+      sourceByteSize: archive.byteLength,
+      conversationLabel: "Product Team",
+      messageCount: 3,
+      urlCount: 2,
+    });
+    expect(response.body.preview.messages[0]).toMatchObject({
+      sequence: 0,
+      senderLabel: "Alex",
+      messageType: "user",
+      rawText: expect.any(String),
+      links: expect.any(Array),
+    });
+    expect(response.body.preview.attachments).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ filename: "IMG-20261207-WA0001.jpg", association: "matched" }),
+        expect.objectContaining({ filename: "voice-note.unknown", association: "unmatched" }),
+      ]),
+    );
+    for (const attachment of response.body.preview.attachments) {
+      expect(attachment).not.toHaveProperty("bytes");
+      expect(attachment).not.toHaveProperty("archivePath");
+    }
+
+    expect(await libraryCounts()).toEqual(beforeCounts);
+    expect(await storedObjectKeys()).toEqual(beforeObjects);
+  });
+
+  it("returns a stable unsafe-path error for a hostile archive without writing files or records", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/path-traversal.zip", import.meta.url));
+    const beforeCounts = await libraryCounts();
+    const beforeObjects = await storedObjectKeys();
+
+    const response = await request(app)
+      .post("/api/imports/whatsapp/preview")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "hostile.zip")
+      .send(archive)
+      .expect(400);
+
+    expect(response.body.error.code).toBe("ZIP_UNSAFE_PATH");
+    expect(await libraryCounts()).toEqual(beforeCounts);
+    expect(await storedObjectKeys()).toEqual(beforeObjects);
+  });
+
+  it("rejects unsupported content types and filenames", async () => {
+    await request(app)
+      .post("/api/imports/whatsapp/preview")
+      .send({ file: "not a binary export" })
+      .expect(415);
+
+    await request(app)
+      .post("/api/imports/whatsapp/preview")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.exe")
+      .send(Buffer.from("content"))
+      .expect(400);
+  });
+
+  it("rejects malformed ZIP data and preserves the parser error code", async () => {
+    const response = await request(app)
+      .post("/api/imports/whatsapp/preview")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .send(Buffer.from("not a ZIP archive"))
+      .expect(400);
+
+    expect(response.body.error.code).toBe("ZIP_INVALID");
+  });
+});
+
+describe("POST /api/imports/whatsapp/commit", () => {
+  async function persistedCounts() {
+    const [content, sources, assets, batches, messages, links, attachments, requests] = await Promise.all([
+      db
+        .selectFrom("content_items")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("source_records")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("assets")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("whatsapp_import_batches")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("whatsapp_source_messages")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("whatsapp_source_message_links")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("whatsapp_import_attachments")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+      db
+        .selectFrom("whatsapp_import_requests")
+        .select(({ fn }) => fn.countAll<number>().as("total"))
+        .executeTakeFirstOrThrow(),
+    ]);
+    return {
+      content: Number(content.total),
+      sources: Number(sources.total),
+      assets: Number(assets.total),
+      batches: Number(batches.total),
+      messages: Number(messages.total),
+      links: Number(links.total),
+      attachments: Number(attachments.total),
+      requests: Number(requests.total),
+    };
+  }
+
+  it("round-trips the conversation identity migration without changing a unique imported archive", async () => {
+    const exportBytes = Buffer.from(
+      "31/12/2025, 10:00 - Alex: Migration identity round trip https://example.com/migration\n",
+      "utf8",
+    );
+    const idempotencyKey = "whatsapp-identity-migration-round-trip";
+    const imported = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "WhatsApp Chat with Migration Team.txt")
+      .set("Idempotency-Key", idempotencyKey)
+      .send(exportBytes)
+      .expect(201);
+
+    const rawHash = createHash("sha256").update(exportBytes).digest("hex");
+    const identityHash = createHash("sha256").update(`${rawHash}:Migration Team`).digest("hex");
+    const keyHash = createHash("sha256").update(idempotencyKey).digest("hex");
+    const batchBefore = await db
+      .selectFrom("whatsapp_import_batches")
+      .select(["id", "source_sha256", "source_identity_sha256"])
+      .where("id", "=", imported.body.batchId)
+      .executeTakeFirstOrThrow();
+    expect(batchBefore).toEqual({
+      id: imported.body.batchId,
+      source_sha256: rawHash,
+      source_identity_sha256: identityHash,
+    });
+
+    await rollbackWhatsAppIdentityMigration(db);
+
+    const legacyRequest = await db
+      .selectFrom("whatsapp_import_requests")
+      .select("request_hash")
+      .where("idempotency_hash", "=", keyHash)
+      .executeTakeFirstOrThrow();
+    expect(legacyRequest.request_hash).toBe(rawHash);
+    const legacySources = await db
+      .selectFrom("source_records")
+      .select(["external_message_id", "idempotency_key", "request_hash"])
+      .where("platform", "=", "whatsapp")
+      .where("integration", "=", "whatsapp_export")
+      .orderBy("external_message_id")
+      .execute();
+    expect(legacySources).toHaveLength(3);
+    expect(legacySources.map((source) => source.external_message_id)).toEqual(
+      expect.arrayContaining([`batch:${rawHash}`, `${rawHash}:message:0`, `${rawHash}:message:0:link:0`]),
+    );
+    expect(legacySources.map((source) => source.idempotency_key)).toEqual(
+      expect.arrayContaining([
+        createHash("sha256").update(`whatsapp-export:${rawHash}:container`).digest("hex"),
+        createHash("sha256").update(`whatsapp-export:${rawHash}:message:0`).digest("hex"),
+        createHash("sha256").update(`whatsapp-export:${rawHash}:message:0:link:0`).digest("hex"),
+      ]),
+    );
+    expect(
+      legacySources.find((source) => source.external_message_id === `batch:${rawHash}`)?.request_hash,
+    ).toBe(rawHash);
+
+    await applyWhatsAppIdentityMigration(db);
+
+    const batchAfter = await db
+      .selectFrom("whatsapp_import_batches")
+      .select(["id", "source_sha256", "source_identity_sha256"])
+      .where("id", "=", imported.body.batchId)
+      .executeTakeFirstOrThrow();
+    expect(batchAfter).toEqual(batchBefore);
+    const migratedRequest = await db
+      .selectFrom("whatsapp_import_requests")
+      .select("request_hash")
+      .where("idempotency_hash", "=", keyHash)
+      .executeTakeFirstOrThrow();
+    expect(migratedRequest.request_hash).toBe(identityHash);
+    const migratedSources = await db
+      .selectFrom("source_records")
+      .select(["external_message_id", "idempotency_key"])
+      .where("platform", "=", "whatsapp")
+      .where("integration", "=", "whatsapp_export")
+      .orderBy("external_message_id")
+      .execute();
+    expect(migratedSources).toHaveLength(3);
+    expect(migratedSources.map((source) => source.external_message_id)).toEqual(
+      expect.arrayContaining([
+        `batch:${identityHash}`,
+        `${identityHash}:message:0`,
+        `${identityHash}:message:0:link:0`,
+      ]),
+    );
+    expect(migratedSources.map((source) => source.idempotency_key)).toEqual(
+      expect.arrayContaining([
+        createHash("sha256").update(`whatsapp-export:${identityHash}:container`).digest("hex"),
+        createHash("sha256").update(`whatsapp-export:${identityHash}:message:0`).digest("hex"),
+        createHash("sha256").update(`whatsapp-export:${identityHash}:message:0:link:0`).digest("hex"),
+      ]),
+    );
+
+    const retry = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "WhatsApp Chat with Migration Team.txt")
+      .set("Idempotency-Key", "whatsapp-identity-migration-alternate-key")
+      .send(exportBytes)
+      .expect(200);
+    expect(retry.body).toMatchObject({ batchId: imported.body.batchId, duplicate: true, status: "complete" });
+  });
+
+  it("keeps identical raw export bytes separate across conversation labels and blocks a lossy downgrade", async () => {
+    const exportBytes = Buffer.from(
+      "31/12/2025, 10:00 - Alex: Identical bytes, distinct conversations.\n",
+      "utf8",
+    );
+    const product = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "WhatsApp Chat with Product Team.txt")
+      .send(exportBytes)
+      .expect(201);
+    const design = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "WhatsApp Chat with Design Team.txt")
+      .send(exportBytes)
+      .expect(201);
+
+    expect(product.body).toMatchObject({ duplicate: false, conversationLabel: "Product Team" });
+    expect(design.body).toMatchObject({ duplicate: false, conversationLabel: "Design Team" });
+    expect(design.body.batchId).not.toBe(product.body.batchId);
+
+    const rawHash = createHash("sha256").update(exportBytes).digest("hex");
+    const productIdentity = createHash("sha256").update(`${rawHash}:Product Team`).digest("hex");
+    const designIdentity = createHash("sha256").update(`${rawHash}:Design Team`).digest("hex");
+    const batches = await db
+      .selectFrom("whatsapp_import_batches")
+      .select(["id", "conversation_label", "source_sha256", "source_identity_sha256"])
+      .where("id", "in", [product.body.batchId, design.body.batchId])
+      .execute();
+    expect(batches).toHaveLength(2);
+    expect(batches.every((batch) => batch.source_sha256 === rawHash)).toBe(true);
+    expect(batches.map((batch) => batch.conversation_label).sort()).toEqual(["Design Team", "Product Team"]);
+    expect(new Set(batches.map((batch) => batch.source_identity_sha256))).toEqual(
+      new Set([productIdentity, designIdentity]),
+    );
+
+    const sourceRows = await db
+      .selectFrom("source_records")
+      .select(["external_message_id", "idempotency_key"])
+      .where("platform", "=", "whatsapp")
+      .where("integration", "=", "whatsapp_export")
+      .execute();
+    expect(sourceRows).toHaveLength(4);
+    expect(new Set(sourceRows.map((source) => source.idempotency_key)).size).toBe(4);
+    expect(sourceRows.map((source) => source.external_message_id)).toEqual(
+      expect.arrayContaining([
+        `batch:${designIdentity}`,
+        `batch:${productIdentity}`,
+        `${designIdentity}:message:0`,
+        `${productIdentity}:message:0`,
+      ]),
+    );
+
+    await expect(rollbackWhatsAppIdentityMigration(db)).rejects.toThrow(
+      "Cannot safely downgrade WhatsApp conversation identity while identical raw archive bytes exist under different conversation labels.",
+    );
+    const preservedBatches = await db
+      .selectFrom("whatsapp_import_batches")
+      .select(["id", "conversation_label", "source_sha256", "source_identity_sha256"])
+      .where("id", "in", [product.body.batchId, design.body.batchId])
+      .execute();
+    expect(preservedBatches).toHaveLength(2);
+    expect(preservedBatches.every((batch) => batch.source_sha256 === rawHash)).toBe(true);
+  });
+
+  it("commits message bundles, ordered links and inert attachments, then retries idempotently", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/valid-export.zip", import.meta.url));
+    const response = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .set("Idempotency-Key", "whatsapp-export-fixture-001")
+      .send(archive)
+      .expect(201);
+
+    expect(response.body).toMatchObject({
+      duplicate: false,
+      status: "complete",
+      conversationLabel: "Product Team",
+      messageCount: 3,
+      urlCount: 2,
+      attachmentCount: 2,
+    });
+    const batchId = response.body.batchId as string;
+    const containerContentId = response.body.containerContentId as string;
+    const batch = await db
+      .selectFrom("whatsapp_import_batches")
+      .selectAll()
+      .where("id", "=", batchId)
+      .executeTakeFirstOrThrow();
+    expect(batch.status).toBe("complete");
+    expect(batch.raw_export_text).toContain("Alex");
+    const rawSourceHash = createHash("sha256").update(archive).digest("hex");
+    expect(batch.source_sha256).toBe(rawSourceHash);
+    expect(batch.source_identity_sha256).toBe(
+      createHash("sha256").update(`${rawSourceHash}:Product Team`).digest("hex"),
+    );
+
+    const messages = await db
+      .selectFrom("whatsapp_source_messages")
+      .selectAll()
+      .where("batch_id", "=", batchId)
+      .orderBy("sequence_no")
+      .execute();
+    expect(messages).toHaveLength(3);
+    expect(messages.map((message) => message.sequence_no)).toEqual([0, 1, 2]);
+    expect(messages[0]?.sender_label).toBe("Alex");
+    expect(messages[0]?.source_message_at).not.toBeNull();
+    expect(messages[0]?.raw_timestamp).toBeTruthy();
+    expect(messages[0]?.ingested_at).toBeTruthy();
+    expect(Date.parse(String(messages[0]?.source_message_at))).not.toBe(
+      Date.parse(String(messages[0]?.ingested_at)),
+    );
+
+    const links = await db
+      .selectFrom("whatsapp_source_message_links")
+      .innerJoin(
+        "whatsapp_source_messages",
+        "whatsapp_source_messages.id",
+        "whatsapp_source_message_links.source_message_id",
+      )
+      .select([
+        "whatsapp_source_messages.sequence_no",
+        "whatsapp_source_message_links.position",
+        "whatsapp_source_message_links.submitted_url",
+        "whatsapp_source_message_links.text_offset",
+      ])
+      .where("whatsapp_source_messages.batch_id", "=", batchId)
+      .orderBy("whatsapp_source_messages.sequence_no")
+      .orderBy("whatsapp_source_message_links.position")
+      .execute();
+    expect(links).toHaveLength(2);
+    expect(links.map((link) => link.position)).toEqual([0, 1]);
+    expect(new Set(links.map((link) => link.sequence_no)).size).toBe(1);
+    expect(links.every((link) => link.submitted_url.startsWith("https://"))).toBe(true);
+
+    const attachments = await db
+      .selectFrom("whatsapp_import_attachments")
+      .innerJoin("assets", "assets.id", "whatsapp_import_attachments.asset_id")
+      .select([
+        "whatsapp_import_attachments.attachment_index",
+        "whatsapp_import_attachments.filename",
+        "whatsapp_import_attachments.association",
+        "whatsapp_import_attachments.source_message_id",
+        "assets.content_id",
+        "assets.media_type",
+        "assets.role",
+      ])
+      .where("whatsapp_import_attachments.batch_id", "=", batchId)
+      .orderBy("whatsapp_import_attachments.attachment_index")
+      .execute();
+    expect(attachments).toHaveLength(2);
+    const matched = attachments.find((attachment) => attachment.association === "matched");
+    const unmatched = attachments.find((attachment) => attachment.association === "unmatched");
+    expect(matched?.source_message_id).not.toBeNull();
+    const matchedMessage = messages.find((message) => message.id === matched?.source_message_id);
+    expect(matched?.content_id).toBe(matchedMessage?.content_id);
+    expect(unmatched?.source_message_id).toBeNull();
+    expect(unmatched?.content_id).toBe(containerContentId);
+    expect(attachments.every((attachment) => attachment.media_type === "application/octet-stream")).toBe(
+      true,
+    );
+    expect(attachments.every((attachment) => attachment.role === "original")).toBe(true);
+
+    const beforeRetry = await persistedCounts();
+    const retry = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .set("Idempotency-Key", "whatsapp-export-fixture-001")
+      .send(archive)
+      .expect(200);
+    expect(retry.body).toMatchObject({ batchId, containerContentId, duplicate: true, status: "complete" });
+    expect(await persistedCounts()).toEqual(beforeRetry);
+
+    const differentRequestKey = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "renamed-export.zip")
+      .set("Idempotency-Key", "whatsapp-export-fixture-alternate-key")
+      .send(archive)
+      .expect(200);
+    expect(differentRequestKey.body).toMatchObject({
+      batchId,
+      containerContentId,
+      duplicate: true,
+      status: "complete",
+    });
+    const afterAlternateRequest = await persistedCounts();
+    expect({ ...afterAlternateRequest, requests: beforeRetry.requests }).toEqual(beforeRetry);
+    expect(afterAlternateRequest.requests).toBe(beforeRetry.requests + 1);
+  });
+
+  it("hides a partially uploaded import until an idempotent retry completes the batch", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/valid-export.zip", import.meta.url));
+    const originalStage = assetStorage.stage.bind(assetStorage);
+    const stageSpy = vi.spyOn(assetStorage, "stage");
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    stageSpy
+      .mockImplementationOnce((source, maxBytes) => originalStage(source, maxBytes))
+      .mockRejectedValueOnce(new Error("Simulated attachment storage failure."));
+
+    try {
+      await request(app)
+        .post("/api/imports/whatsapp/commit")
+        .set("Content-Type", "application/octet-stream")
+        .set("X-File-Name", "export.zip")
+        .set("Idempotency-Key", "whatsapp-export-retryable-visibility")
+        .send(archive)
+        .expect(500);
+
+      const batch = await db.selectFrom("whatsapp_import_batches").selectAll().executeTakeFirstOrThrow();
+      expect(batch.status).toBe("retryable");
+
+      const messages = await db
+        .selectFrom("whatsapp_source_messages")
+        .select("content_id")
+        .where("batch_id", "=", batch.id)
+        .execute();
+      const links = await db
+        .selectFrom("whatsapp_source_message_links")
+        .innerJoin(
+          "whatsapp_source_messages",
+          "whatsapp_source_messages.id",
+          "whatsapp_source_message_links.source_message_id",
+        )
+        .select("whatsapp_source_message_links.content_id")
+        .where("whatsapp_source_messages.batch_id", "=", batch.id)
+        .execute();
+      const importContentIds = [
+        ...new Set([
+          batch.container_content_id,
+          ...messages.map((message) => message.content_id),
+          ...links.map((link) => link.content_id),
+        ]),
+      ];
+      const savedAttachments = await db
+        .selectFrom("whatsapp_import_attachments")
+        .select("id")
+        .where("batch_id", "=", batch.id)
+        .execute();
+      expect(savedAttachments).toHaveLength(1);
+
+      const inboxBeforeRetry = await request(app).get("/api/inbox?limit=100").expect(200);
+      const inboxIdsBeforeRetry = inboxBeforeRetry.body.items.map((item: { id: string }) => item.id);
+      for (const contentId of importContentIds) {
+        expect(inboxIdsBeforeRetry).not.toContain(contentId);
+        await request(app).get(`/api/inbox/${contentId}`).expect(404);
+      }
+
+      const searchBeforeRetry = await request(app).get("/api/inbox?q=whatsapp").expect(200);
+      const searchIdsBeforeRetry = searchBeforeRetry.body.items.map((item: { id: string }) => item.id);
+      for (const contentId of importContentIds) {
+        expect(searchIdsBeforeRetry).not.toContain(contentId);
+      }
+
+      const retry = await request(app)
+        .post("/api/imports/whatsapp/commit")
+        .set("Content-Type", "application/octet-stream")
+        .set("X-File-Name", "export.zip")
+        .set("Idempotency-Key", "whatsapp-export-retryable-visibility")
+        .send(archive)
+        .expect(200);
+      expect(retry.body).toMatchObject({
+        batchId: batch.id,
+        duplicate: true,
+        status: "complete",
+      });
+
+      const inboxAfterRetry = await request(app).get("/api/inbox?limit=100").expect(200);
+      const inboxIdsAfterRetry = inboxAfterRetry.body.items.map((item: { id: string }) => item.id);
+      expect(inboxIdsAfterRetry).toEqual(expect.arrayContaining(importContentIds));
+      for (const contentId of importContentIds) {
+        await request(app).get(`/api/inbox/${contentId}`).expect(200);
+      }
+
+      const searchAfterRetry = await request(app).get("/api/inbox?q=whatsapp").expect(200);
+      const searchIdsAfterRetry = searchAfterRetry.body.items.map((item: { id: string }) => item.id);
+      expect(searchIdsAfterRetry).toContain(batch.container_content_id);
+    } finally {
+      stageSpy.mockRestore();
+      errorLog.mockRestore();
+    }
+  });
+
+  it("rejects reuse of an idempotency key with different export bytes without mutating the library", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/valid-export.zip", import.meta.url));
+    await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .set("Idempotency-Key", "whatsapp-export-conflict")
+      .send(archive)
+      .expect(201);
+    const before = await persistedCounts();
+    const otherExport = Buffer.from("31/12/2025, 10:00 - Alice: This is a different export.\n", "utf8");
+    const conflict = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "different.txt")
+      .set("Idempotency-Key", "whatsapp-export-conflict")
+      .send(otherExport)
+      .expect(409);
+    expect(conflict.body.error.code).toBe("IDEMPOTENCY_CONFLICT");
+    expect(await persistedCounts()).toEqual(before);
+  });
+
+  it("preserves imported message, source and asset provenance through per-item Trash and restore", async () => {
+    const archive = await readFile(new URL("./fixtures/whatsapp-export/valid-export.zip", import.meta.url));
+    const imported = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "export.zip")
+      .set("Idempotency-Key", "whatsapp-trash-restore-provenance")
+      .send(archive)
+      .expect(201);
+    const batchId = imported.body.batchId as string;
+    const containerContentId = imported.body.containerContentId as string;
+
+    const messageRows = await db
+      .selectFrom("whatsapp_source_messages")
+      .select(["id", "content_id"])
+      .where("batch_id", "=", batchId)
+      .orderBy("sequence_no")
+      .execute();
+    const messageIds = messageRows.map((message) => message.id);
+    const linkedRows = await db
+      .selectFrom("whatsapp_source_message_links")
+      .select("content_id")
+      .where("source_message_id", "in", messageIds)
+      .execute();
+    const contentIds = [
+      ...new Set([
+        containerContentId,
+        ...messageRows.map((message) => message.content_id),
+        ...linkedRows.map((link) => link.content_id),
+      ]),
+    ];
+    expect(contentIds.length).toBeGreaterThan(3);
+
+    const batchBefore = await db
+      .selectFrom("whatsapp_import_batches")
+      .selectAll()
+      .where("id", "=", batchId)
+      .executeTakeFirstOrThrow();
+    const messagesBefore = await db
+      .selectFrom("whatsapp_source_messages")
+      .selectAll()
+      .where("batch_id", "=", batchId)
+      .orderBy("sequence_no")
+      .execute();
+    const linksBefore = await db
+      .selectFrom("whatsapp_source_message_links")
+      .selectAll()
+      .where("source_message_id", "in", messageIds)
+      .orderBy("source_message_id")
+      .orderBy("position")
+      .execute();
+    const sourcesBefore = await db
+      .selectFrom("source_records")
+      .selectAll()
+      .where("content_id", "in", contentIds)
+      .orderBy("id")
+      .execute();
+    const attachmentsBefore = await db
+      .selectFrom("whatsapp_import_attachments")
+      .selectAll()
+      .where("batch_id", "=", batchId)
+      .orderBy("attachment_index")
+      .execute();
+    const assetsBefore = await db
+      .selectFrom("assets")
+      .selectAll()
+      .where("content_id", "in", contentIds)
+      .orderBy("id")
+      .execute();
+    expect(attachmentsBefore).toHaveLength(2);
+    expect(assetsBefore).toHaveLength(2);
+
+    const assetBytesBefore = new Map<string, Buffer>();
+    for (const asset of assetsBefore) {
+      const downloaded = await request(app).get(`/api/assets/${asset.id}/download`).expect(200);
+      assetBytesBefore.set(asset.id, Buffer.from(downloaded.body));
+    }
+
+    // Trash/restore is per content item; sibling message and link records do not cascade.
+    for (const contentId of contentIds) {
+      await request(app).delete(`/api/inbox/${contentId}`).expect(200, { success: true });
+      await request(app).delete(`/api/inbox/${contentId}`).expect(200, { success: true });
+      await request(app).get(`/api/inbox/${contentId}`).expect(404);
+    }
+
+    const trash = await request(app).get("/api/trash?limit=100").expect(200);
+    expect(trash.body.total).toBe(contentIds.length);
+    expect(trash.body.items.map((item: { id: string }) => item.id).sort()).toEqual([...contentIds].sort());
+
+    expect(
+      await db
+        .selectFrom("whatsapp_import_batches")
+        .selectAll()
+        .where("id", "=", batchId)
+        .executeTakeFirstOrThrow(),
+    ).toEqual(batchBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_source_messages")
+        .selectAll()
+        .where("batch_id", "=", batchId)
+        .orderBy("sequence_no")
+        .execute(),
+    ).toEqual(messagesBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_source_message_links")
+        .selectAll()
+        .where("source_message_id", "in", messageIds)
+        .orderBy("source_message_id")
+        .orderBy("position")
+        .execute(),
+    ).toEqual(linksBefore);
+    expect(
+      await db
+        .selectFrom("source_records")
+        .selectAll()
+        .where("content_id", "in", contentIds)
+        .orderBy("id")
+        .execute(),
+    ).toEqual(sourcesBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_import_attachments")
+        .selectAll()
+        .where("batch_id", "=", batchId)
+        .orderBy("attachment_index")
+        .execute(),
+    ).toEqual(attachmentsBefore);
+    expect(
+      await db.selectFrom("assets").selectAll().where("content_id", "in", contentIds).orderBy("id").execute(),
+    ).toEqual(assetsBefore);
+
+    for (const asset of assetsBefore) {
+      const downloaded = await request(app).get(`/api/assets/${asset.id}/download`).expect(200);
+      expect(Buffer.from(downloaded.body)).toEqual(assetBytesBefore.get(asset.id));
+    }
+
+    for (const contentId of contentIds) {
+      await request(app).post(`/api/trash/${contentId}/restore`).expect(200, { success: true });
+      await request(app).get(`/api/inbox/${contentId}`).expect(200);
+    }
+
+    for (const asset of assetsBefore) {
+      const downloaded = await request(app).get(`/api/assets/${asset.id}/download`).expect(200);
+      expect(Buffer.from(downloaded.body)).toEqual(assetBytesBefore.get(asset.id));
+    }
+    expect(
+      await db
+        .selectFrom("whatsapp_import_batches")
+        .selectAll()
+        .where("id", "=", batchId)
+        .executeTakeFirstOrThrow(),
+    ).toEqual(batchBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_source_messages")
+        .selectAll()
+        .where("batch_id", "=", batchId)
+        .orderBy("sequence_no")
+        .execute(),
+    ).toEqual(messagesBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_source_message_links")
+        .selectAll()
+        .where("source_message_id", "in", messageIds)
+        .orderBy("source_message_id")
+        .orderBy("position")
+        .execute(),
+    ).toEqual(linksBefore);
+    expect(
+      await db
+        .selectFrom("source_records")
+        .selectAll()
+        .where("content_id", "in", contentIds)
+        .orderBy("id")
+        .execute(),
+    ).toEqual(sourcesBefore);
+    expect(
+      await db
+        .selectFrom("whatsapp_import_attachments")
+        .selectAll()
+        .where("batch_id", "=", batchId)
+        .orderBy("attachment_index")
+        .execute(),
+    ).toEqual(attachmentsBefore);
+    expect(
+      await db.selectFrom("assets").selectAll().where("content_id", "in", contentIds).orderBy("id").execute(),
+    ).toEqual(assetsBefore);
+
+    const emptyTrash = await request(app).get("/api/trash?limit=100").expect(200);
+    expect(emptyTrash.body.total).toBe(0);
+  });
+
+  it("keeps overlapping exports and repeated same-author messages in separate ordered provenance envelopes", async () => {
+    const repeatedMessage = "31/12/2025, 10:00 - Alex: Check this link https://example.com/shared";
+    const productExport = Buffer.from(`${repeatedMessage}\n${repeatedMessage}\n`, "utf8");
+    const designExport = Buffer.from(`${repeatedMessage}\n`, "utf8");
+
+    const product = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "WhatsApp Chat with Product Team.txt")
+      .set("Idempotency-Key", "whatsapp-overlap-product-team")
+      .send(productExport)
+      .expect(201);
+    const design = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "WhatsApp Chat with Design Team.txt")
+      .set("Idempotency-Key", "whatsapp-overlap-design-team")
+      .send(designExport)
+      .expect(201);
+
+    expect(product.body).toMatchObject({
+      duplicate: false,
+      conversationLabel: "Product Team",
+      messageCount: 2,
+      duplicateMessageCount: 1,
+    });
+    expect(design.body).toMatchObject({
+      duplicate: false,
+      conversationLabel: "Design Team",
+      messageCount: 1,
+      duplicateMessageCount: 0,
+    });
+    expect(design.body.batchId).not.toBe(product.body.batchId);
+
+    const messages = await db
+      .selectFrom("whatsapp_source_messages")
+      .select(["id", "batch_id", "sequence_no", "sender_label", "content_id"])
+      .where("batch_id", "in", [product.body.batchId, design.body.batchId])
+      .orderBy("batch_id")
+      .orderBy("sequence_no")
+      .execute();
+    expect(messages).toHaveLength(3);
+    expect(new Set(messages.map((message) => message.id)).size).toBe(3);
+    expect(
+      messages
+        .filter((message) => message.batch_id === product.body.batchId)
+        .map((message) => message.sequence_no),
+    ).toEqual([0, 1]);
+    expect(
+      messages
+        .filter((message) => message.batch_id === design.body.batchId)
+        .map((message) => message.sequence_no),
+    ).toEqual([0]);
+    expect(messages.every((message) => message.sender_label === "Alex")).toBe(true);
+
+    const linked = await db
+      .selectFrom("whatsapp_source_message_links")
+      .innerJoin(
+        "whatsapp_source_messages",
+        "whatsapp_source_messages.id",
+        "whatsapp_source_message_links.source_message_id",
+      )
+      .select([
+        "whatsapp_source_messages.batch_id",
+        "whatsapp_source_messages.sequence_no",
+        "whatsapp_source_message_links.content_id",
+        "whatsapp_source_message_links.submitted_url",
+      ])
+      .where("whatsapp_source_messages.batch_id", "in", [product.body.batchId, design.body.batchId])
+      .orderBy("whatsapp_source_messages.batch_id")
+      .orderBy("whatsapp_source_messages.sequence_no")
+      .execute();
+    expect(linked).toHaveLength(3);
+    expect(new Set(linked.map((link) => link.content_id)).size).toBe(1);
+    expect(linked.every((link) => link.submitted_url === "https://example.com/shared")).toBe(true);
+
+    const batches = await db
+      .selectFrom("whatsapp_import_batches")
+      .select(["id", "conversation_label", "source_sha256"])
+      .where("id", "in", [product.body.batchId, design.body.batchId])
+      .execute();
+    expect(batches).toHaveLength(2);
+    expect(new Set(batches.map((batch) => batch.source_sha256)).size).toBe(2);
+    expect(batches.map((batch) => batch.conversation_label).sort()).toEqual(["Design Team", "Product Team"]);
+  });
+
+  it("rejects exports without timestamped messages before creating an import batch", async () => {
+    const before = await persistedCounts();
+    const response = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "empty-export.txt")
+      .set("Idempotency-Key", "whatsapp-empty-export")
+      .send(Buffer.from("WhatsApp export with no timestamped messages.\n", "utf8"))
+      .expect(400);
+
+    expect(response.body.error.code).toBe("EXPORT_EMPTY");
+    expect(await persistedCounts()).toEqual(before);
+  });
+
+  it("rejects malformed archive data before creating an import batch", async () => {
+    const before = await persistedCounts();
+    const malformed = await request(app)
+      .post("/api/imports/whatsapp/commit")
+      .set("Content-Type", "application/octet-stream")
+      .set("X-File-Name", "broken.zip")
+      .send(Buffer.from("not a ZIP archive"))
+      .expect(400);
+    expect(malformed.body.error.code).toBe("ZIP_INVALID");
+    expect(await persistedCounts()).toEqual(before);
   });
 });
 

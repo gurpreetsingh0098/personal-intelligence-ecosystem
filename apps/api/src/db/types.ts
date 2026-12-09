@@ -66,6 +66,70 @@ export interface AssetGcCandidatesTable {
   byte_size: number;
 }
 
+export interface WhatsAppImportBatchesTable {
+  id: string;
+  container_content_id: string;
+  source_sha256: string;
+  source_identity_sha256: string;
+  source_format: "text" | "zip";
+  source_filename: string | null;
+  conversation_label: string | null;
+  source_byte_size: number;
+  raw_export_text: string;
+  message_count: number;
+  url_count: number;
+  attachment_count: number;
+  duplicate_message_count: number;
+  status: "processing" | "retryable" | "complete";
+  created_at: Generated<Date>;
+  completed_at: Generated<Date | null>;
+}
+
+export interface WhatsAppImportRequestsTable {
+  idempotency_hash: string;
+  batch_id: string;
+  request_hash: string;
+  created_at: Generated<Date>;
+}
+
+export interface WhatsAppSourceMessagesTable {
+  id: string;
+  batch_id: string;
+  content_id: string;
+  sequence_no: number;
+  raw_timestamp: string | null;
+  source_message_at: DateTimeColumn | null;
+  timestamp_confidence: "unambiguous-local" | "ambiguous" | "invalid" | "unknown";
+  sender_label: string | null;
+  message_type: "user" | "system";
+  fingerprint: string;
+  ingested_at: DateTimeColumn;
+}
+
+export interface WhatsAppSourceMessageLinksTable {
+  id: string;
+  source_message_id: string;
+  content_id: string;
+  position: number;
+  submitted_url: string;
+  text_offset: number;
+  created_at: Generated<Date>;
+}
+
+export interface WhatsAppImportAttachmentsTable {
+  id: string;
+  batch_id: string;
+  attachment_index: number;
+  asset_id: string;
+  source_message_id: string | null;
+  filename: string;
+  sha256: string;
+  byte_size: number;
+  association: "matched" | "ambiguous" | "unmatched";
+  candidate_message_sequences_json: string;
+  created_at: Generated<Date>;
+}
+
 export interface WebExtractionsTable {
   id: string;
   content_id: string;
@@ -199,6 +263,11 @@ export interface DatabaseSchema {
   content_creator_attributions: ContentCreatorAttributionsTable;
   content_items: ContentItemsTable;
   source_records: SourceRecordsTable;
+  whatsapp_import_batches: WhatsAppImportBatchesTable;
+  whatsapp_import_requests: WhatsAppImportRequestsTable;
+  whatsapp_source_messages: WhatsAppSourceMessagesTable;
+  whatsapp_source_message_links: WhatsAppSourceMessageLinksTable;
+  whatsapp_import_attachments: WhatsAppImportAttachmentsTable;
   assets: AssetsTable;
   asset_media: AssetMediaTable;
   asset_gc_candidates: AssetGcCandidatesTable;

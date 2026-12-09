@@ -1,0 +1,112 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+
+interface InboxSnapshot {
+  total: number;
+  ids: string[];
+}
+
+async function readInboxSnapshot(page: import("@playwright/test").Page): Promise<InboxSnapshot> {
+  return page.evaluate(async () => {
+    const response = await fetch("/api/inbox", { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error(`Inbox request failed with HTTP ${response.status}`);
+    const payload: unknown = await response.json();
+    if (
+      typeof payload !== "object" ||
+      payload === null ||
+      !("items" in payload) ||
+      !Array.isArray(payload.items) ||
+      !("total" in payload) ||
+      typeof payload.total !== "number"
+    ) {
+      throw new Error("Inbox response did not match its expected shape.");
+    }
+    const ids = payload.items.flatMap((item: unknown) => {
+      if (typeof item !== "object" || item === null || !("id" in item) || typeof item.id !== "string") {
+        return [];
+      }
+      return [item.id];
+    });
+    return { total: payload.total, ids };
+  });
+}
+
+test("WhatsApp export preview is read-only until explicit import and preserves its source-message context", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Your inbox" })).toBeVisible();
+
+  const beforePreview = await readInboxSnapshot(page);
+  const conversationLabel = `PIE E2E ${randomUUID().slice(0, 8)}`;
+  const exportBytes = await readFile(
+    new URL("../../api/tests/fixtures/whatsapp-export/android-export.txt", import.meta.url),
+  );
+
+  await page.getByRole("button", { name: "Import WhatsApp" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import WhatsApp chat" });
+  await expect(dialog).toBeVisible();
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: `WhatsApp Chat with ${conversationLabel}.txt`,
+    mimeType: "text/plain",
+    buffer: exportBytes,
+  });
+
+  await expect(dialog.getByText(`WhatsApp Chat with ${conversationLabel}.txt`)).toBeVisible();
+
+  const previewRequests: number[] = [];
+  const commitRequests: number[] = [];
+  page.on("request", (request) => {
+    const requestUrl = new URL(request.url());
+    if (request.method() !== "POST") return;
+    if (requestUrl.pathname === "/api/imports/whatsapp/preview") previewRequests.push(1);
+    if (requestUrl.pathname === "/api/imports/whatsapp/commit") commitRequests.push(1);
+  });
+
+  const previewResponsePromise = page.waitForResponse((response) => {
+    const responseUrl = new URL(response.url());
+    return response.request().method() === "POST" && responseUrl.pathname === "/api/imports/whatsapp/preview";
+  });
+  await dialog.getByRole("button", { name: "Preview export" }).click();
+  const previewResponse = await previewResponsePromise;
+  expect(previewResponse.status()).toBe(200);
+
+  const previewPayload: unknown = await previewResponse.json();
+  expect(previewPayload).toMatchObject({
+    preview: { messageCount: 8, urlCount: 2, duplicateMessageCount: 0 },
+  });
+  const preview = dialog.getByRole("region", { name: "WhatsApp export preview" });
+  await expect(preview).toBeVisible();
+  await expect(preview.getByRole("heading", { name: conversationLabel })).toBeVisible();
+  await expect(preview.getByText("Happy New Year 🎉")).toBeVisible();
+  await expect(
+    preview.getByText("Compare https://example.com/one, then https://example.com/two."),
+  ).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Import 8 messages" })).toBeEnabled();
+
+  // Preview must not write source messages, content items or assets.
+  expect(previewRequests).toHaveLength(1);
+  expect(commitRequests).toHaveLength(0);
+  expect(await readInboxSnapshot(page)).toEqual(beforePreview);
+
+  const commitResponsePromise = page.waitForResponse((response) => {
+    const responseUrl = new URL(response.url());
+    return response.request().method() === "POST" && responseUrl.pathname === "/api/imports/whatsapp/commit";
+  });
+  await dialog.getByRole("button", { name: "Import 8 messages" }).click();
+  const commitResponse = await commitResponsePromise;
+  expect(commitResponse.status()).toBe(201);
+  await expect(dialog).toHaveCount(0);
+
+  await expect(
+    page.getByRole("status").filter({ hasText: "Imported 8 WhatsApp messages, 2 links and 0 attachments." }),
+  ).toBeVisible();
+
+  const recentCaptures = page.getByRole("region", { name: "Recent captures" });
+  const importedMessage = recentCaptures.getByText("Happy New Year 🎉", { exact: true }).first();
+  await expect(importedMessage).toBeVisible();
+  await importedMessage.click();
+  await expect(page.getByRole("heading", { name: "Source history" })).toBeVisible();
+  await expect(page.getByText("From Asha")).toBeVisible();
+});

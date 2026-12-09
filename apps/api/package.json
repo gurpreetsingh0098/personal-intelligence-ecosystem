@@ -23,7 +23,8 @@
     "express": "^5.0.0",
     "zod": "^4.0.0",
     "kysely": "0.29.9",
-    "mysql2": "3.24.6"
+    "mysql2": "3.24.6",
+    "yauzl": "3.4.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
@@ -33,6 +34,7 @@
     "tsx": "^4.0.0",
     "typescript": "^7.0.2",
     "supertest": "7.3.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "@types/yauzl": "3.4.0"
   }
 }
