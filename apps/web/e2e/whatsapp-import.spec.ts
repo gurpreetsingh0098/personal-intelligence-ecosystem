@@ -128,7 +128,7 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
   await page.getByRole("button", { name: /List/ }).click();
   await expect(page.locator(".timeline-list").first()).toBeVisible();
   await page.getByRole("button", { name: /Wall/ }).click();
-  await expect(page.locator(".timeline-wall")).toBeVisible();
+  await expect(page.locator(".timeline-wall").first()).toBeVisible();
 
   await messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ }).click();
   const timelineDetail = page.getByRole("dialog", { name: "WhatsApp message — Asha" });
