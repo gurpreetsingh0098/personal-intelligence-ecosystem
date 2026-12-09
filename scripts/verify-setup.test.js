@@ -38,12 +38,14 @@ function makeGitFixture() {
 }
 
 test("parses Compose-compatible single-line env values and quoted secrets", () => {
-  const parsed = parseEnvFile([
-    "# comment",
-    "APP_PORT=8080",
-    'MARIADB_PASSWORD="local password with spaces"',
-    "MARIADB_ROOT_PASSWORD='root=value-with-equals'",
-  ].join("\n"));
+  const parsed = parseEnvFile(
+    [
+      "# comment",
+      "APP_PORT=8080",
+      'MARIADB_PASSWORD="local password with spaces"',
+      "MARIADB_ROOT_PASSWORD='root=value-with-equals'",
+    ].join("\n"),
+  );
 
   assert.deepEqual(parsed.errors, []);
   assert.equal(parsed.values.APP_PORT, "8080");
@@ -73,7 +75,9 @@ test("rejects the committed example passwords with key-specific safe guidance", 
   });
 
   assert.ok(
-    result.errors.some((message) => message.includes("MARIADB_PASSWORD") && /example|placeholder/i.test(message)),
+    result.errors.some(
+      (message) => message.includes("MARIADB_PASSWORD") && /example|placeholder/i.test(message),
+    ),
   );
   assert.ok(
     result.errors.some(
@@ -84,9 +88,15 @@ test("rejects the committed example passwords with key-specific safe guidance", 
 });
 
 test("requires both MariaDB credentials and rejects empty values", () => {
-  const result = validateConfiguration({ ...validValues, MARIADB_PASSWORD: "", MARIADB_ROOT_PASSWORD: undefined });
+  const result = validateConfiguration({
+    ...validValues,
+    MARIADB_PASSWORD: "",
+    MARIADB_ROOT_PASSWORD: undefined,
+  });
 
-  assert.ok(result.errors.some((message) => message.includes("MARIADB_PASSWORD") && /required/i.test(message)));
+  assert.ok(
+    result.errors.some((message) => message.includes("MARIADB_PASSWORD") && /required/i.test(message)),
+  );
   assert.ok(
     result.errors.some((message) => message.includes("MARIADB_ROOT_PASSWORD") && /required/i.test(message)),
   );
@@ -108,7 +118,9 @@ test("rejects weak and reused MariaDB credentials", () => {
   });
 
   assert.ok(weak.errors.some((message) => message.includes("MARIADB_PASSWORD") && /weak/i.test(message)));
-  assert.ok(sequential.errors.some((message) => message.includes("MARIADB_PASSWORD") && /weak/i.test(message)));
+  assert.ok(
+    sequential.errors.some((message) => message.includes("MARIADB_PASSWORD") && /weak/i.test(message)),
+  );
   assert.ok(reused.errors.some((message) => /must be different/i.test(message)));
 });
 
@@ -125,7 +137,9 @@ test("rejects invalid ports and mismatched application origin ports", () => {
   const badOriginPort = validateConfiguration({ ...validValues, APP_PORT: "8081" });
 
   assert.ok(badPort.errors.some((message) => message.includes("APP_PORT") && /1.*65535/i.test(message)));
-  assert.ok(badOriginPort.errors.some((message) => /APP_ORIGIN.*APP_PORT|APP_PORT.*APP_ORIGIN/i.test(message)));
+  assert.ok(
+    badOriginPort.errors.some((message) => /APP_ORIGIN.*APP_PORT|APP_PORT.*APP_ORIGIN/i.test(message)),
+  );
 });
 
 test("rejects malformed origins, public origins and invalid image references", () => {
@@ -243,7 +257,10 @@ test("runs Compose config in quiet mode only when requested", () => {
   assert.equal("APP_PORT" in invocation.options.env, false);
   assert.equal("app_port" in invocation.options.env, false);
   assert.equal("MARIADB_PASSWORD" in invocation.options.env, false);
-  assert.equal(invocation.args.some((argument) => ["up", "down", "build"].includes(argument)), false);
+  assert.equal(
+    invocation.args.some((argument) => ["up", "down", "build"].includes(argument)),
+    false,
+  );
 });
 
 test("reports a missing Docker CLI without leaking command output", () => {
@@ -255,7 +272,6 @@ test("reports a missing Docker CLI without leaking command output", () => {
 
   assert.ok(result.errors.some((message) => /Docker.*not found|install Docker/i.test(message)));
 });
-
 
 test("never includes configured credential values in the verification report", () => {
   const root = makeGitFixture();
@@ -280,7 +296,6 @@ test("never includes configured credential values in the verification report", (
     rmSync(root, { recursive: true, force: true });
   }
 });
-
 
 test("the checked-in example fails with safe placeholder remediation", () => {
   const root = makeGitFixture();
