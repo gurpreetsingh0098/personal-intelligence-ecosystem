@@ -18,7 +18,7 @@
 - **Previous task reconciliation:** issue #42 is CLOSED; PR #69 is MERGED as `f8d9065aaa152f39120fac028ec210f295d9ef95`. Do not duplicate Timeline API/UI work. PRs #67/#68 remain Draft parser/provenance groundwork; #39 and #57 remain Draft and are not touched by this task.
 - **Agent parallelism:** this session has no subagent/delegation runtime. Repository inspection was parallelized across independent GitHub reads; no multi-agent implementation or independent reviewer is claimed.
 - **Last confirmed activity:** 2026-12-10. No remote write is currently in flight.
-- **Next action:** add the test-first setup verifier and its CLI/CI integration, then inspect the complete diff and exact-head GitHub Actions evidence.
+- **Next action:** inspect the complete remote diff, run exact-head CI on Node 24, self-review, and enable auto-merge only after all gates pass.
 
 ## Repository snapshot
 
@@ -82,6 +82,16 @@
 
 - **PR:** [#57](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/57), OPEN / DRAFT, P1.
 - Android/PWA and iOS Shortcut device validation remains outstanding. It must not block archive import or Timeline work. No personal WhatsApp background monitoring or session automation.
+
+### #70 — Local secrets and Docker setup verifier
+
+- **Issue:** [#70](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/70), IN PROGRESS.
+- **Branch:** `feature/70-local-setup-verifier`.
+- **Implementation:** dependency-free Node CLI; safe MariaDB credential checks; placeholder/weak/reused secret detection; URL, port and image syntax checks; loopback default and explicit private-LAN opt-in warning; Git ignore/tracked-example validation; optional quiet Compose configuration only.
+- **Tests:** 18 focused tests pass under available Node v22.16.0. Node 24 runtime acceptance remains pending exact-head CI.
+- **Safety:** report output never includes configured values or resolved Compose configuration; no environment files or credentials are modified and no containers are started/stopped. The actual Docker CLI check was not available in the local environment; its invocation, quiet mode, sanitized environment and missing-CLI handling are unit tested.
+- **Documentation:** `docs/LOCAL_SETUP.md`; environment template links to it. The shared `README.md` is intentionally unchanged while open Draft PR #39 also modifies it.
+- **Scope boundary:** this preflight does not complete manual Windows Docker Desktop/NAS restore drills, target-PC/GPU benchmarks, or existing-database credential rotation checks.
 
 ## Verification boundaries
 

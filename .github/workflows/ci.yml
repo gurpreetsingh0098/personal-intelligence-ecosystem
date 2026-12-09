@@ -70,6 +70,9 @@ jobs:
       - name: Install locked workspace dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Run local setup verifier tests
+        run: npm run test:setup
+
       - name: Lint TypeScript and web code
         run: npm run lint
 
