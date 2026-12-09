@@ -109,4 +109,26 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
   await importedMessage.click();
   await expect(page.getByRole("heading", { name: "Source history" })).toBeVisible();
   await expect(page.getByText("From Asha")).toBeVisible();
+
+  await page.getByRole("button", { name: /Timeline/ }).click();
+  await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
+  const messageGroup = page.locator(".timeline-group").filter({ hasText: conversationLabel });
+  await expect(messageGroup).toBeVisible();
+  await expect(messageGroup.getByRole("heading", { name: "Asha" })).toBeVisible();
+  await expect(messageGroup.getByText("Happy New Year 🎉", { exact: true })).toBeVisible();
+  await expect(messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ })).toBeVisible();
+
+  await page.getByRole("button", { name: /List/ }).click();
+  await expect(page.locator(".timeline-list")).toBeVisible();
+  await page.getByRole("button", { name: /Wall/ }).click();
+  await expect(page.locator(".timeline-wall")).toBeVisible();
+
+  await messageGroup.getByRole("button", { name: /WhatsApp message — Asha/ }).click();
+  const timelineDetail = page.getByRole("dialog", { name: "WhatsApp message — Asha" });
+  await expect(timelineDetail).toBeVisible();
+  await expect(timelineDetail.getByText("Happy New Year 🎉", { exact: true })).toBeVisible();
+  await timelineDetail.getByRole("button", { name: "Close Timeline detail" }).click();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("button", { name: /Timeline/ })).toBeVisible();
 });
