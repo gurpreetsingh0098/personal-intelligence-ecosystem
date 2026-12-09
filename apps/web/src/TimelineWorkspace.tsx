@@ -570,7 +570,8 @@ export default function TimelineWorkspace() {
               {selected.card.content.summary ? (
                 <p className="timeline-detail-summary">{selected.card.content.summary}</p>
               ) : null}
-              {selected.card.content.rawText ? (
+              {selected.card.content.rawText &&
+              selected.card.content.rawText !== selected.group.message?.text ? (
                 <pre className="timeline-detail-text">{selected.card.content.rawText}</pre>
               ) : null}
               {cardUrl(selected.card) ? (

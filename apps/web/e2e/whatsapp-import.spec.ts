@@ -138,7 +138,9 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
   const sourceDate = timelineDetail.locator(".timeline-detail-header > div > p").last();
   await expect(sourceDate).toContainText("9:41 PM");
   await expect(sourceDate).toContainText("timezone not provided");
-  await expect(timelineDetail.getByText("Happy New Year 🎉", { exact: true })).toBeVisible();
+  const originalSourceMessage = timelineDetail.getByRole("region", { name: "Original source message" });
+  await expect(originalSourceMessage.getByText("Happy New Year 🎉", { exact: true })).toBeVisible();
+  await expect(timelineDetail.locator(".timeline-detail-text")).toHaveCount(0);
   const closeTimelineDetail = timelineDetail.getByRole("button", { name: "Close Timeline detail" });
   await expect(closeTimelineDetail).toBeFocused();
   await page.keyboard.press("Shift+Tab");
