@@ -11,23 +11,24 @@ import { creatorAttributionSchema } from "./creator.js";
 export const timelineMediaFilterSchema = z.enum(["all", "image", "video", "file", "link", "text"]);
 export const timelineQuerySchema = z
   .object({
-  page: z.coerce.number().int().min(1).max(10_000).default(1),
-  limit: z.coerce.number().int().min(1).max(48).default(24),
-  query: z.string().trim().max(120).default(""),
-  platform: contentPlatformSchema.optional(),
-  mediaType: timelineMediaFilterSchema.default("all"),
-  from: z.iso.date().optional(),
-  to: z.iso.date().optional(),
+    page: z.coerce.number().int().min(1).max(10_000).default(1),
+    limit: z.coerce.number().int().min(1).max(48).default(24),
+    query: z.string().trim().max(120).default(""),
+    platform: contentPlatformSchema.optional(),
+    mediaType: timelineMediaFilterSchema.default("all"),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
   })
   .superRefine((value, context) => {
-  if (value.from && value.to && value.from > value.to) {
+    if (value.from && value.to && value.from > value.to) {
       context.addIssue({
         code: "custom",
         message: "The start date must be on or before the end date.",
         path: ["from"],
       });
-  }
-});
+    }
+  });
+
 export const timelineCardSchema = z.object({
   relationship: z.enum(["message", "link", "content"]),
   position: z.number().int().nonnegative().nullable(),

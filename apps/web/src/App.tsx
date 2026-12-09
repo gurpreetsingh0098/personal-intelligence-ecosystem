@@ -386,9 +386,7 @@ export default function App() {
               setActiveWorkspace("timeline");
             }}
           >
-            <span className="nav-icon" aria-hidden="true">
-              ◷
-            </span>
+            <span className="nav-icon" aria-hidden="true">◷</span>
             <span>Timeline</span>
           </button>
           <button

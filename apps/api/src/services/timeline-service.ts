@@ -263,9 +263,7 @@ export async function getTimeline(
     LIMIT ${options.limit} OFFSET ${offset}
   `.execute(db);
   const entries = page.rows;
-  const messageIds = entries
-    .filter((entry) => entry.group_type === "message")
-    .map((entry) => entry.entry_id);
+  const messageIds = entries.filter((entry) => entry.group_type === "message").map((entry) => entry.entry_id);
   let links: LinkRow[] = [];
   if (messageIds.length) {
     const ids = sql.join(messageIds.map((id) => sql`${id}`));

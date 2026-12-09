@@ -3338,13 +3338,7 @@ describe("GET /api/timeline", () => {
       "Design references for the new landing page.",
       null,
     );
-    await addContent(
-      firstLinkId,
-      "link",
-      "First design reference",
-      null,
-      "https://example.com/first-design",
-    );
+    await addContent(firstLinkId, "link", "First design reference", null, "https://example.com/first-design");
     await addContent(
       secondLinkId,
       "link",
@@ -3352,7 +3346,8 @@ describe("GET /api/timeline", () => {
       null,
       "https://example.com/second-design",
     );
-    await db.insertInto("whatsapp_import_batches").values({
+    await db
+      .insertInto("whatsapp_import_batches").values({
       id: batchId,
       container_content_id: rootId,
       source_sha256: createHash("sha256").update("timeline-source").digest("hex"),
@@ -3370,7 +3365,8 @@ describe("GET /api/timeline", () => {
       created_at: ingestedAt,
       completed_at: ingestedAt,
     }).execute();
-    await db.insertInto("whatsapp_source_messages").values({
+    await db
+      .insertInto("whatsapp_source_messages").values({
       id: messageId,
       batch_id: batchId,
       content_id: rootId,
@@ -3383,7 +3379,8 @@ describe("GET /api/timeline", () => {
       fingerprint: createHash("sha256").update("timeline-message-fingerprint").digest("hex"),
       ingested_at: ingestedAt,
     }).execute();
-    await db.insertInto("whatsapp_source_message_links").values([
+    await db
+      .insertInto("whatsapp_source_message_links").values([
       {
         id: randomUUID(),
         source_message_id: messageId,
@@ -3403,7 +3400,8 @@ describe("GET /api/timeline", () => {
         created_at: ingestedAt,
       },
     ]).execute();
-    await db.insertInto("source_records").values([
+    await db
+      .insertInto("source_records").values([
       {
         id: randomUUID(),
         content_id: firstLinkId,
@@ -3432,7 +3430,8 @@ describe("GET /api/timeline", () => {
 
     const originalAssetId = randomUUID();
     const previewAssetId = randomUUID();
-    await db.insertInto("assets").values([
+    await db
+      .insertInto("assets").values([
       {
         id: originalAssetId,
         content_id: firstLinkId,
@@ -3456,7 +3455,8 @@ describe("GET /api/timeline", () => {
         created_at: ingestedAt,
       },
     ]).execute();
-    await db.insertInto("asset_media").values({
+    await db
+      .insertInto("asset_media").values({
       id: randomUUID(),
       content_id: firstLinkId,
       original_asset_id: originalAssetId,
@@ -3480,7 +3480,8 @@ describe("GET /api/timeline", () => {
       null,
       "https://example.org/article",
     );
-    await db.insertInto("source_records").values({
+    await db
+      .insertInto("source_records").values({
       id: randomUUID(),
       content_id: genericId,
       platform: "web",
@@ -3500,7 +3501,8 @@ describe("GET /api/timeline", () => {
       "Original date is uncertain.",
       null,
     );
-    await db.insertInto("whatsapp_import_batches").values({
+    await db
+      .insertInto("whatsapp_import_batches").values({
       id: unknownBatchId,
       container_content_id: unknownId,
       source_sha256: createHash("sha256").update("timeline-unknown-source").digest("hex"),
@@ -3518,7 +3520,8 @@ describe("GET /api/timeline", () => {
       created_at: ingestedAt,
       completed_at: ingestedAt,
     }).execute();
-    await db.insertInto("whatsapp_source_messages").values({
+    await db
+      .insertInto("whatsapp_source_messages").values({
       id: randomUUID(),
       batch_id: unknownBatchId,
       content_id: unknownId,

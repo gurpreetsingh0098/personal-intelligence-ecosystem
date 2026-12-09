@@ -112,7 +112,10 @@ test("WhatsApp export preview is read-only until explicit import and preserves i
 
   await page.getByRole("button", { name: /Timeline/ }).click();
   await expect(page.getByRole("heading", { name: "Timeline" })).toBeVisible();
-  const messageGroup = page.locator(".timeline-group").filter({ hasText: conversationLabel });
+  const messageGroup = page
+    .locator(".timeline-group")
+    .filter({ hasText: conversationLabel })
+    .filter({ hasText: "Happy New Year 🎉" });
   await expect(messageGroup).toBeVisible();
   await expect(messageGroup.getByRole("heading", { name: "Asha" })).toBeVisible();
   await expect(messageGroup.getByText("Happy New Year 🎉", { exact: true })).toBeVisible();

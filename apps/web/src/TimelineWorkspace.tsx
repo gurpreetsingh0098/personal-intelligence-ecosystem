@@ -109,32 +109,52 @@ export default function TimelineWorkspace() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => {
-      setState("loading");
-      setError("");
-      void getTimeline({
-        page, limit: 24, query,
-        platform: platform === "all" ? undefined : platform,
-        mediaType, from: from || undefined, to: to || undefined,
-      }, controller.signal).then((result) => {
-        setData(result);
-        setState("ready");
-      }).catch((requestError: unknown) => {
-        if (abortError(requestError)) return;
-        setError(
-          requestError instanceof Error ? requestError.message : "The Timeline could not be loaded.",
-        );
-        setState("error");
-      });
-    }, query.trim() && retryKey === 0 ? 220 : 0);
-    return () => { window.clearTimeout(timeout); controller.abort(); };
+    const timeout = window.setTimeout(
+      () => {
+        setState("loading");
+        setError("");
+        void getTimeline(
+          {
+            page,
+            limit: 24,
+            query,
+            platform: platform === "all" ? undefined : platform,
+            mediaType,
+            from: from || undefined,
+            to: to || undefined,
+          },
+          controller.signal,
+        )
+          .then((result) => {
+            setData(result);
+            setState("ready");
+          })
+          .catch((requestError: unknown) => {
+            if (abortError(requestError)) return;
+            setError(
+              requestError instanceof Error
+                ? requestError.message
+                : "The Timeline could not be loaded.",
+            );
+            setState("error");
+          });
+      },
+      query.trim() && retryKey === 0 ? 220 : 0,
+    );
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
   }, [from, mediaType, page, platform, query, retryKey, to]);
 
   useEffect(() => {
     if (!selected) return;
     closeRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); setSelected(null); }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setSelected(null);
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -144,7 +164,12 @@ export default function TimelineWorkspace() {
   }, [selected]);
 
   function clearFilters() {
-    setQuery(""); setPlatform("all"); setMediaType("all"); setFrom(""); setTo(""); setPage(1);
+    setQuery("");
+    setPlatform("all");
+    setMediaType("all");
+    setFrom("");
+    setTo("");
+    setPage(1);
   }
   function open(group: TimelineGroupDto, card: TimelineCardDto, trigger: HTMLButtonElement) {
     restoreFocusRef.current = trigger;
@@ -193,9 +218,20 @@ export default function TimelineWorkspace() {
             aria-label="Search Timeline"
             placeholder="Search your saved library"
             value={query}
-            onChange={(event) => { setQuery(event.target.value); setPage(1); }} />
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(1);
+            }}
+          />
           {query ? (
-            <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); setPage(1); }}>
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                setQuery("");
+                setPage(1);
+              }}
+            >
               ×
             </button>
           ) : null}
@@ -204,18 +240,32 @@ export default function TimelineWorkspace() {
           <span>Platform</span>
           <select
             value={platform}
-            onChange={(event) => { setPlatform(event.target.value); setPage(1); }}
+            onChange={(event) => {
+              setPlatform(event.target.value);
+              setPage(1);
+            }}
           >
-            {PLATFORMS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            {PLATFORMS.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="timeline-filter-field">
           <span>Media</span>
           <select
             value={mediaType}
-            onChange={(event) => { setMediaType(event.target.value as TimelineMediaFilter); setPage(1); }}
+            onChange={(event) => {
+              setMediaType(event.target.value as TimelineMediaFilter);
+              setPage(1);
+            }}
           >
-            {MEDIA.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            {MEDIA.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="timeline-filter-field timeline-date-field">
@@ -278,7 +328,11 @@ export default function TimelineWorkspace() {
           <span className="timeline-state-symbol" aria-hidden="true">⌕</span>
           <h2>No matching timeline entries</h2>
           <p>Try broadening your search or clearing one of the filters.</p>
-          <button type="button" className="secondary-button" onClick={clearFilters}>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={clearFilters}
+          >
             Clear filters
           </button>
         </section>
