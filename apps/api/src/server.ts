@@ -4,6 +4,7 @@ import { createDatabase, pingDatabase } from "./db/database.js";
 import { createApp } from "./app.js";
 import { LocalAssetStore } from "./services/asset-store.js";
 import { ProcessorWebPageExtractor } from "./services/processor-client.js";
+import { ProcessorMediaAssetProcessor } from "./services/media-processor-client.js";
 
 async function startServer(): Promise<{ server: Server; close: () => Promise<void> }> {
   const db = createDatabase(appConfig);
@@ -16,6 +17,7 @@ async function startServer(): Promise<{ server: Server; close: () => Promise<voi
       assetStorage: new LocalAssetStore(appConfig.ASSET_STORAGE_ROOT),
       assetMaxBytes: appConfig.ASSET_MAX_BYTES,
       webExtractor: new ProcessorWebPageExtractor(appConfig.PROCESSOR_URL),
+      mediaProcessor: new ProcessorMediaAssetProcessor(appConfig.MEDIA_PROCESSOR_URL),
     });
 
     const server = await new Promise<Server>((resolve, reject) => {
