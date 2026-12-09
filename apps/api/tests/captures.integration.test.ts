@@ -3579,7 +3579,7 @@ describe("GET /api/timeline", () => {
     expect(response.body.groups.map((group: { id: string }) => group.id)).toEqual([
       messageId,
       genericId,
-      unknownId,
+      unknownMessageId,
     ]);
     expect(response.body.groups[0]).toMatchObject({
       type: "message",
@@ -3611,9 +3611,13 @@ describe("GET /api/timeline", () => {
       sourceAt: null,
       message: { timestampConfidence: "unknown", rawTimestamp: "unknown locale" },
     });
+    expect(response.body.groups[2].cards[0].content.id).toBe(unknownId);
 
     const whatsappOnly = await request(app).get("/api/timeline?platform=whatsapp").expect(200);
-    expect(whatsappOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId, unknownId]);
+    expect(whatsappOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([
+      messageId,
+      unknownMessageId,
+    ]);
     const imagesOnly = await request(app).get("/api/timeline?mediaType=image").expect(200);
     expect(imagesOnly.body.groups.map((group: { id: string }) => group.id)).toEqual([messageId]);
     const linksOnly = await request(app).get("/api/timeline?mediaType=link").expect(200);
