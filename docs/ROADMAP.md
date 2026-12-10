@@ -19,7 +19,7 @@
 - [x] Add a portable Docker-first Compose deployment for the existing API, web app, processor and migration job; preserve durable named volumes and gate startup on health.
 - [x] Verify Windows Docker Desktop TXT upload persistence across API-container restart and full container removal/recreation (manual user report, 2026-11-30).
 - [ ] Complete a manual paired database/asset restore drill on Windows Docker Desktop and validate named-volume durability and restore on the target NAS, including host-reboot/crash cases.
-- [ ] Add local secret/configuration validation and setup verification.
+- [x] Add local secret/configuration validation and setup verification — PR #71 merged; Node 24 tests and setup checks integrated into CI.
 
 **Docker-first and paired backup/restore verification:** all four permanent CI jobs passed in [GitHub Actions run 46358524267](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/46358524267) for commit `de11402e7dc1315dbfc635f5909665c32fca6911` on November 30, 2026. The Docker job built the API/web/processor images, started the full stack, passed migration/health/HTTP gates, and restored a disposable MariaDB + asset-volume backup. The test then verified metadata/checksum and compared the downloaded asset byte-for-byte. TypeScript/API integration, Python and Windows NTFS asset-store jobs also passed. Windows Docker Desktop TXT upload persistence across API restart and container recreation was manually reported successful on 2026-11-30. Manual Windows restore, target NAS and host-reboot/crash validation remain open.
 
