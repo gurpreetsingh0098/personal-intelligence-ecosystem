@@ -29,7 +29,7 @@
     "verify:setup": "node scripts/verify-setup.js"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@playwright/test": "1.65.2"
   }
 }
