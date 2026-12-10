@@ -10,23 +10,24 @@
 
 ## Active task guard
 
-- **Agent execution:** IN PROGRESS — issue #70, local secrets and Docker setup verifier. The previous active task (#42) is reconciled as merged; no implementation is underway on another task in this repository.
-- **Task scope:** dependency-free Node.js 24 preflight CLI, deterministic unit tests, npm/CI wiring, infra/.env.example, and a focused deployment setup guide. Avoid README edits while open draft PR #39 also carries README changes; document the workflow in a new focused guide and link it from the env template instead.
-- **Branch:** `feature/70-local-setup-verifier`, created from main `f8d9065aaa152f39120fac028ec210f295d9ef95`; [PR #71](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/71) is OPEN / ready for review, with squash auto-merge to be enabled only after final-head CI passes.
-- **Last verified main commit:** `f8d9065aaa152f39120fac028ec210f295d9ef95` (merge commit for PR #69).
-- **Latest main CI:** [run #48392130628](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48392130628), all five jobs completed successfully on the current main head.
-- **Previous task reconciliation:** issue #42 is CLOSED; PR #69 is MERGED as `f8d9065aaa152f39120fac028ec210f295d9ef95`. Do not duplicate Timeline API/UI work. PRs #67/#68 remain Draft parser/provenance groundwork; #39 and #57 remain Draft and are not touched by this task.
-- **Agent parallelism:** this session has no subagent/delegation runtime. Repository inspection was parallelized across independent GitHub reads; no multi-agent implementation or independent reviewer is claimed.
-- **Last confirmed activity:** 2026-12-10. No remote write is currently in flight.
-- **Current PR head before checkpoint sync:** `3c6789d6d6020f0c32340c5666d2b4439700a1eb`. Node 24 setup tests, Biome lint/format, API/web and contracts typechecks, API/web build, API integration tests, Python tests and Windows NTFS tests passed on this code-equivalent PR head; Docker Compose and Playwright jobs were still running.
-- **Next action:** verify the final checkpoint-synced PR head through all CI jobs, then enable squash auto-merge only after every required gate passes.
+- **Agent execution:** RUNNING — issue #44, YouTube cards with the official embedded player. #70 is reconciled as COMPLETED; #39 remains WAITING — EXTERNAL in its existing draft because it is heavily diverged and still has unverified local Windows/Docker prerequisites.
+- **Task scope:** reuse the first-party strict URL parser and fixtures from the existing #67 groundwork; add a validated nullable YouTube descriptor to Timeline API cards; add user-activated official privacy-enhanced YouTube playback, explicit data-egress disclosure, responsive 16:9 presentation, persistent Open original fallback, and deterministic API/browser tests. Do not download/copy/cache audiovisual content or add a provider SDK.
+- **Overlap boundary:** keep changes out of `apps/api/src/db/types.ts`, `apps/api/src/app.ts`, `apps/api/tests/captures.integration.test.ts`, `apps/web/src/App.tsx`, `apps/web/src/lib/api.ts`, and `apps/web/src/styles.css` where possible because open PR #39 modifies these. Prefer isolated Timeline component, contract/service, new CSS, and new test files.
+- **Branch:** `feature/44-youtube-official-player`, created from current `main` `9994200880825aba49a7f5142a75feaf527f47c9`. No PR has been created yet.
+- **Previous completed task:** issue #70 is CLOSED; [PR #71](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/71) is MERGED on 2026-12-09 as `9994200880825aba49a7f5142a75feaf527f47c9`.
+- **#70 verification:** infrastructure POC [run #48435618588](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48435618588) passed all three jobs. Main CI [run #48435618725](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/actions/runs/48435618725) has TypeScript, Python/Ruff, Windows NTFS and Playwright jobs successful; Docker Compose application/paired-restore job was still in progress at last read.
+- **Timeline prerequisite:** issue #42 CLOSED; PR #69 merged as `f8d9065aaa152f39120fac028ec210f295d9ef95`; its merged renderer is on current main.
+- **Draft reconciliation:** PR #67 (YouTube parser) is OPEN / DRAFT and branch `feature/44-youtube-provider-adapter` is 3 ahead / 100 behind current main. Its small parser/tests/fixtures are reusable reference only; this task lands on a clean branch based on current main. PR #68 Meta is OPEN / DRAFT, 6 ahead / 100 behind. PR #39 is OPEN / DRAFT, 75 ahead / 113 behind; do not reimplement its job model or overlap its changed paths. PR #57 remains optional P1.
+- **Agent parallelism:** no subagent/delegation runtime is available in this session; independent GitHub reads were parallelized. Do not claim independent multi-agent review.
+- **Last confirmed activity:** 2026-12-10. No remote write remains in flight after this checkpoint claim.
+- **Next action:** implement the YouTube Timeline descriptor and user-activated player in vertical slices; add deterministic API/Playwright coverage; review and verify exact-head Actions.
 
 ## Repository snapshot
 
-- **Snapshot date:** 2026-12-10 (reconciled after exact-head verification of PR #69).
+- **Snapshot date:** 2026-12-10 (reconciled after PR #71 merged and issue #70 closed).
 - **Repository:** `gurpreetsingh0098/personal-intelligence-ecosystem`.
 - **Default branch:** `main`.
-- **Current observed main head:** `f8d9065aaa152f39120fac028ec210f295d9ef95` (PR #69 merged; current main push CI run #48392130628 passed all five jobs).
+- **Current observed main head:** `9994200880825aba49a7f5142a75feaf527f47c9` (PR #71 merged; PR #69 Timeline and PR #71 setup verifier are on main).
 - **Project boundary:** this checkpoint applies only to PIE, not Folio / Local Design Library.
 
 ## Reconciled delivery state
@@ -86,10 +87,10 @@
 
 ### #70 — Local secrets and Docker setup verifier
 
-- **Issue:** [#70](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/70), IN PROGRESS.
-- **Branch:** `feature/70-local-setup-verifier`.
+- **Issue:** [#70](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/70), CLOSED.
+- **PR:** [#71](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/pull/71), MERGED to main on 2026-12-09 as `9994200880825aba49a7f5142a75feaf527f47c9`.
 - **Implementation:** dependency-free Node CLI; safe MariaDB credential checks; placeholder/weak/reused secret detection; URL, port and image syntax checks; loopback default and explicit private-LAN opt-in warning; Git ignore/tracked-example validation; optional quiet Compose configuration only.
-- **Tests:** 18 focused tests pass under available Node v22.16.0. Node 24 setup tests and Biome lint/format passed in GitHub Actions, along with API/web and contracts typechecks, build, API integration tests, Python tests and Windows NTFS tests; the full Docker Compose and Playwright lanes are tracked against the active PR head.
+- **Tests:** 18 focused tests passed under Node 24 CI; Biome, API/web/contracts typechecks, build, API integration tests, Python tests, Windows NTFS and Playwright passed. The PR's infrastructure POC passed all three jobs. Main push CI Docker Compose application/paired-restore lane was still running at the time of this checkpoint.
 - **Safety:** report output never includes configured values or resolved Compose configuration; no environment files or credentials are modified and no containers are started/stopped. The actual Docker CLI check was not available in the local environment; its invocation, quiet mode, sanitized environment and missing-CLI handling are unit tested.
 - **Documentation:** `docs/LOCAL_SETUP.md`; README Docker getting-started section links to the guide and verifier command; `infra/.env.example` points to the guide. The README change is in a separate section from the workspace-description hunk in Draft PR #39.
 - **Scope boundary:** this preflight does not complete manual Windows Docker Desktop/NAS restore drills, target-PC/GPU benchmarks, or existing-database credential rotation checks.
@@ -102,3 +103,11 @@
 - **Environment limits:** this session has no local repository checkout because outbound DNS to GitHub is unavailable. The available local Node runtime is v22.16.0, not the repository's required Node 24; Node 24 acceptance must therefore be verified in GitHub Actions. No local Docker Desktop, target NAS, physical mobile device or screen-reader validation is claimed.
 - Keep the manual Windows Docker Desktop/NAS restore drill, target-PC/GPU benchmarks and other Phase 0 validation items open; a static setup verifier does not complete them.
 - Use the precise status vocabulary from `docs/DEVELOPMENT-CONTINUITY.md`: NOT STARTED, IN PROGRESS, IMPLEMENTED — UNVERIFIED, VERIFIED — NOT MERGED, MERGED — VERIFIED, BLOCKED, UNKNOWN — RECONCILE.
+### #44 — YouTube official player integration
+
+- **Issue:** [#44](https://github.com/gurpreetsingh0098/personal-intelligence-ecosystem/issues/44), IN PROGRESS.
+- **Branch:** `feature/44-youtube-official-player` from main `9994200880825aba49a7f5142a75feaf527f47c9`.
+- **Scope:** YouTube URL descriptor, Timeline DTO/API provenance, explicit user activation before the official privacy-enhanced iframe, privacy disclosure, native player controls, responsive 16:9 layout and Open original fallback. No provider metadata API or media download.
+- **Reuse:** port the strict standard-library URL parser and sanitized fixtures from Draft PR #67; do not merge its stale branch.
+- **Dependencies:** #42 is merged; #44 is independent of #39. Keep #39's durable job/event implementation separate.
+- **Next:** test parser and API descriptor, then browser interaction/iframe gating; update this record at each coherent milestone.
