@@ -204,7 +204,7 @@ services:
       - backend
 
   valkey:
-    image: ${VALKEY_IMAGE:-valkey/valkey:9.2.1-alpine}
+    image: ${VALKEY_IMAGE:-valkey/valkey:9.2.2-alpine}
     profiles: ["queue"]
     restart: unless-stopped
     command: ["valkey-server", "--appendonly", "yes"]
